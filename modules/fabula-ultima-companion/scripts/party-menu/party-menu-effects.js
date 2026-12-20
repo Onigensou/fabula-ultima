@@ -317,6 +317,17 @@ function affinityStep(change) {
   return m ? Number(m[1]) : null;
 }
 
+/**
+ * `aeAffinityBreak(code)`: VU / NA / RS becomes the code, IM / AB is kept. Like a step it
+ * depends on the bearer's other effects, which a dry run does not see in full, so the
+ * code itself is shown.
+ */
+function affinityBreak(change) {
+  if (change.mode !== MODES.OVERRIDE) return null;
+  const m = /aeAffinityBreak\s*\(\s*['"](VU|NA|RS|IM|AB)['"]\s*\)/i.exec(String(change.value ?? ""));
+  return m ? m[1].toUpperCase() : null;
+}
+
 /** UUIDs ("Actor.abc,Actor.def") read as names. */
 function namesFor(raw) {
   const parts = String(raw).split(",").map((x) => x.trim()).filter(Boolean);
@@ -335,7 +346,9 @@ function amountsOf(eff, change, ctx) {
       text: `${label}: ${n} step${n === 1 ? "" : "s"} ${word}`,
       chip: { k: el ? "" : label, v: `${n} ${word}`, el, bad: step < 0 } }];
   }
-  return dryApply(eff, change, ctx).map(({ key, value, neutral, failed }) => {
+  const broken = affinityBreak(change);
+  const reads = broken ? [{ key: change.key, value: broken, failed: false }] : dryApply(eff, change, ctx);
+  return reads.map(({ key, value, neutral, failed }) => {
     const label = keyLabel(key);
     if (failed) return { key, label, mode: change.mode, text: `${label}: ?`, chip: { k: label, v: "?" }, active: true };
     const n = typeof value === "number" ? value : Number(value);

@@ -53,6 +53,7 @@
  */
 
 import { expandForceSemantics } from "./_harness-force.js";
+import { stampMenuPicks } from "./_harness-menu-picks.js";
 
 // NOTE: deps are dynamically re-imported per-call with a cache-bust so the
 // harness ALWAYS exercises the latest disk state — the whole point of a test
@@ -411,7 +412,7 @@ async function buildPerformsActionPayload(ar) {
   return payloadForTrigger;   // trigger: "creature_performs_action"
 }
 
-async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept, dCombat, deps, picks = null }) {
+async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept, dCombat, deps, picks = null, harnessNumbers = null }) {
   if (!accept) return ar;
   if (!Array.isArray(ar?.perTargetResults) || !ar.perTargetResults.length) return ar;
   if (!ar.hasDamage && ar.kind !== "Attack") return ar;
@@ -488,8 +489,16 @@ async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept,
   // whose chain opens an `open_action_menu` would prompt for real and hang the
   // pass. Stamping the caller's `picks` into the SAME field is what makes the
   // Warning Shot / Bone Crusher family testable at all.
+  // Gets them the way live does (previewReactionMenu, which refuses a pick the caster cannot pay);
+  // a refused candidate is dropped and reported in `refusedPicks`.
+  const refusedPicks = [];
   if (Array.isArray(picks) && picks.length) {
-    for (const c of byKey.values()) c.chosenMenuPicks = [...picks];
+    for (const [k, c] of [...byKey.entries()]) {
+      // The chooser is the candidate's own reactor, as at the live Apply-click.
+      const chooser = (c.reactorActorUuid ? await fromUuid(c.reactorActorUuid).catch(() => null) : null) ?? attackerActor;
+      const r = await stampMenuPicks(c, picks, { casterActor: chooser, payload: c.payloadAtFire, dCombat, harnessNumbers });
+      if (r.refused) { refusedPicks.push(r.refused); byKey.delete(k); } else byKey.set(k, r.candidate);
+    }
   }
   // One row per (carrier, rowKey) — the per-target loop above sees the same
   // candidate once per target, and that repetition is noise, not signal.
@@ -504,7 +513,7 @@ async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept,
   const applied = [...byKey.values()];
   // Even with nothing accepted the scan record is the useful output for a
   // NEGATIVE test ("was it offered, and if not, why") — so it rides along.
-  if (!applied.length) return freezeActionResult({ ...ar, reactionScanLog });
+  if (!applied.length) return freezeActionResult({ ...ar, reactionScanLog, ...(refusedPicks.length ? { refusedPicks } : {}) });
   let recomputed = ar.perTargetResults;
   try {
     // Single post-decision recompute — matches production CONFIRM. The `applied`
@@ -525,6 +534,7 @@ async function applyAcceptedReactionsToActionResult({ ar, attackerActor, accept,
     acceptedCardReactions: applied,
     evaluatedCardReactions: applied.map((c) => ({ carrierUuid: c.carrierUuid, rowKey: c.rowKey })),
     reactionScanLog,
+    ...(refusedPicks.length ? { refusedPicks } : {}),
   });
 }
 
@@ -609,6 +619,8 @@ async function probeCardReactions({
   // scan, so a skill-only probe cannot see most of what exists.
   attack = false, attackMode = "main", npcAttackItemUuid = null,
   force = null, round = 1, triggers = null, picks = null,
+  // Answers for prompt_number / roll_dice rows ({ prompt_var: n }), read together with `picks`.
+  harnessNumbers = null,
   // Optional: probe with a GM override bag in force, so a GM edit can be shown
   // to reach the same mutation the reaction does.
   gmOverride = null,
@@ -637,7 +649,7 @@ async function probeCardReactions({
       ? await runDirectorAttackCompute({
           attackerTokenUuid: casterTokenUuid, targetTokenUuids, mode: attackMode, npcAttackItemUuid, force, depsToken })
       : await runDirectorSkillCompute({
-          skillUuid, casterTokenUuid, targetTokenUuids, force, picks, depsToken });
+          skillUuid, casterTokenUuid, targetTokenUuids, force, picks, harnessNumbers, depsToken });
     if (!computed.ok) return { ok: false, reason: "compute_failed", computed };
     ar = computed.actionResult;
   }
@@ -766,7 +778,13 @@ async function probeCardReactions({
   for (const cand of candidates) {
     // Menu picks are cached on the candidate at Apply-click in play; without them
     // an open_action_menu chain prompts for real and hangs a headless run.
-    const c = (Array.isArray(picks) && picks.length) ? { ...cand, chosenMenuPicks: [...picks] } : cand;
+    const sp = await stampMenuPicks(cand, picks, { casterActor: (cand.reactorActorUuid ? await fromUuid(cand.reactorActorUuid).catch(() => null) : null) ?? attackerActor, payload: cand.payloadAtFire, harnessNumbers });
+    if (sp.refused) {
+      results.push({ key: `${cand.rowKey}::${cand.carrierUuid}`, carrierName: cand.carrierName ?? null, rowKey: cand.rowKey ?? null, ref: cand.ref ?? null,
+        available: cand.available !== false, fired: false, firesIfForced: false, changed: false, refusedPicks: sp.refused });
+      continue;
+    }
+    const c = sp.candidate;
     const after = await probeOneAcceptedSet({ ar, accepted: [c], attackerActor, round, deps, gmOverride });
     const diff = probeDiff(baseline, after);
     results.push({
@@ -849,6 +867,8 @@ async function probeTargetedReactions({
   // chain containing one PROMPTS FOR REAL and hangs the run — installHeadlessGates
   // deliberately does not cover open_action_menu.
   picks = null,
+  // Answers for prompt_number / roll_dice rows ({ prompt_var: n }), read together with `picks`.
+  harnessNumbers = null,
   preApply = null, seed = null, override = null,
   // Performer-side candidates (e.g. a probeCardReactions `includeRaw` candidate)
   // accepted in the baseline AND alongside every defender candidate, so a
@@ -885,7 +905,7 @@ async function probeTargetedReactions({
       // skill (Invocation) auto-picks its first available option, so a probe
       // "with Pyro Blast" silently computed Aero Blast and every element gate on
       // the defender side read the wrong element (2026-09-19, Field aura probe).
-      : await runDirectorSkillCompute({ skillUuid, casterTokenUuid: attackerTokenUuid, targetTokenUuids, force, picks, depsToken });
+      : await runDirectorSkillCompute({ skillUuid, casterTokenUuid: attackerTokenUuid, targetTokenUuids, force, picks, harnessNumbers, depsToken });
     if (!computed?.ok) return { ok: false, reason: "compute_failed", computed };
     const ar = computed.actionResult;
     const attackerActor = ar?.attackerActorRef ? await fromUuid(ar.attackerActorRef).catch(() => null) : null;
@@ -1039,11 +1059,18 @@ async function probeTargetedReactions({
       // (which is a DIFFERENT creature for Protect), and one keyed on the
       // trigger took the unclassified branch. Under test the defender-side rule
       // was therefore never the rule being exercised.
-      const stamped = { ...cand, reactorActorUuid: reactor.uuid, reactorActorName: reactor.name,
+      const stamped0 = { ...cand, reactorActorUuid: reactor.uuid, reactorActorName: reactor.name,
         reactorIsField: !!reactor.flags?.["fabula-ultima-companion"]?.isField,
         subjectActorUuid: subject.actorUuid, subjectTokenUuid: subject.tokenUuid ?? null,
-        phaseTrigger: trigger, payloadAtFire: payload,
-        ...(Array.isArray(picks) && picks.length ? { chosenMenuPicks: [...picks] } : {}) };
+        phaseTrigger: trigger, payloadAtFire: payload };
+      const sp = await stampMenuPicks(stamped0, picks, { casterActor: reactor, payload, harnessNumbers });
+      if (sp.refused) {
+        results.push({ key: `${cand.rowKey}::${cand.carrierUuid}::${reactor.uuid}`, reactor: reactor.name, carrierName: cand.carrierName ?? null,
+          rowKey: cand.rowKey ?? null, ref: cand.ref ?? null, trigger, available: cand.available !== false,
+          fired: false, firesIfForced: false, changed: false, refusedPicks: sp.refused });
+        continue;
+      }
+      const stamped = sp.candidate;
 
       const after = await probeOneAcceptedSet({ ar, accepted: [...extra, stamped], attackerActor, round, deps });
       const mutDiff = probeDiff(baseline, after);
@@ -1056,7 +1083,7 @@ async function probeTargetedReactions({
         // page is captured instead of committed while still reporting success.
         // Every later measurement in the session would be void.
         fireRes = await withHarnessTimeout(
-          deps.firePreAcceptedCandidate({ director: null, casterActor: reactor, candidate: stamped, payload }),
+          deps.firePreAcceptedCandidate({ director: null, casterActor: reactor, candidate: stamped, payload: stamped.payloadAtFire ?? payload }),
           `targeted reaction ${reactor.name}/${cand.carrierName}`,
         );
       } catch (e) { fireErr = String(e?.message ?? e); }
@@ -1147,6 +1174,8 @@ async function probeReactorTrigger({
   // Apply-click cache) so a chain with an open_action_menu replays them instead
   // of prompting — and, inside a chain_repeat, one pick is consumed per pass.
   picks = null,
+  // Answers for prompt_number / roll_dice rows ({ prompt_var: n }), read together with `picks`.
+  harnessNumbers = null,
   depsToken = null,
 } = {}) {
   const _wg = _guardWrites("probeReactorTrigger");
@@ -1204,6 +1233,12 @@ async function probeReactorTrigger({
 
   const results = [];
   for (const cand of cands) {
+    const sp = await stampMenuPicks(cand, picks, { casterActor: reactor, payload: finalPayload, harnessNumbers });
+    if (sp.refused) {
+      results.push({ carrierName: cand.carrierName ?? null, carrierKind: cand.carrierKind ?? null, rowKey: cand.rowKey ?? null, ref: cand.ref ?? null,
+        trigger, available: cand.available !== false, fired: false, firesIfForced: false, wroteDocuments: false, refusedPicks: sp.refused });
+      continue;
+    }
     const { captures, restore } = await installWriteCaptures();
     let fireErr = null, fireRes = null;
     try {
@@ -1212,8 +1247,8 @@ async function probeReactorTrigger({
       // instead of committed, while still reporting success.
       fireRes = await withHarnessTimeout(
         deps.firePreAcceptedCandidate({ director: null, casterActor: reactor,
-          candidate: (Array.isArray(picks) && picks.length) ? { ...cand, chosenMenuPicks: [...picks] } : cand,
-          payload: finalPayload }),
+          candidate: sp.candidate,
+          payload: sp.candidate.payloadAtFire ?? finalPayload }),
         `reactor trigger ${reactor.name}/${cand.carrierName}`,
       );
     } catch (e) { fireErr = String(e?.message ?? e); }
@@ -1275,9 +1310,9 @@ async function probeReactorTrigger({
 async function probeGmReactionOverride({
   skillUuid = null, casterTokenUuid = null, targetTokenUuids = null,
   attack = false, attackMode = "main", npcAttackItemUuid = null,
-  force = null, round = 1, picks = null, carrierName = null, depsToken = null,
+  force = null, round = 1, picks = null, harnessNumbers = null, carrierName = null, depsToken = null,
 } = {}) {
-  const probe = await probeCardReactions({ skillUuid, casterTokenUuid, targetTokenUuids, attack, attackMode, npcAttackItemUuid, force, round, picks, depsToken });
+  const probe = await probeCardReactions({ skillUuid, casterTokenUuid, targetTokenUuids, attack, attackMode, npcAttackItemUuid, force, round, picks, harnessNumbers, depsToken });
   // A COST-unavailable candidate that would fire is a legitimate subject here —
   // overruling a price is exactly what force is for, and the editor offers those
   // rows. So `only_fires_if_forced` is not a dead end for THIS test, unlike for
@@ -2571,7 +2606,7 @@ async function runDirectorSkillSimulate(args = {}) {
       const attackerActor = await fromUuid(args.casterTokenUuid).then((d) => d?.actor ?? null).catch(() => null);
       if (attackerActor) {
         ar = await applyAcceptedReactionsToActionResult({
-          ar, attackerActor, accept: args.acceptReactions, picks: Array.isArray(args.picks) ? args.picks : null,
+          ar, attackerActor, accept: args.acceptReactions, picks: Array.isArray(args.picks) ? args.picks : null, harnessNumbers: args.harnessNumbers ?? null,
           dCombat: harnessCombat.dCombat,
           deps,
         });
@@ -3180,7 +3215,7 @@ async function runDirectorAttackSimulate(args = {}) {
           const attackerActor = await fromUuid(args.attackerTokenUuid).then((d) => d?.actor ?? null).catch(() => null);
           if (attackerActor) {
             ar = await applyAcceptedReactionsToActionResult({
-              ar, attackerActor, accept: args.acceptReactions, picks: Array.isArray(args.picks) ? args.picks : null,
+              ar, attackerActor, accept: args.acceptReactions, picks: Array.isArray(args.picks) ? args.picks : null, harnessNumbers: args.harnessNumbers ?? null,
               dCombat: harnessCombat.dCombat,
               deps,
             });

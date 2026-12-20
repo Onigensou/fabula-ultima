@@ -2982,8 +2982,12 @@ function buildDamagePreviewHTML({ damage, roll, legendSuffix = "" }) {
   // — and anyone who knows the base (the tooltip prints it) reads the fumble off
   // the low bound. base is HR-free whatever the roll did.
   const dmgFloor = Math.max(0, (Number(damage.base) || 0) + (Number(damage.cardReactionBonus) || 0));
+  // A restore whose amount depends on who receives it, with targets that differ:
+  // the headline is the spread, each row prints its own figure.
+  const restoreRange = isHealing && damage.amountRange ? damage.amountRange : null;
   const shown = showRange
     ? `${dmgFloor + 1}–${dmgFloor + maxHR}`   // en dash, matching the accuracy band
+    : restoreRange ? `${restoreRange.min}–${restoreRange.max}`
     : ((roll?.isFumble && !concealed) ? "—" : (damage.finalIfHit ?? 0));
   const hrPill = (damage.ignoreHR || showRange || (roll?.isFumble && !concealed)) ? "" : `<span class="hr-pill">+HR</span>`;
   const label = isHealing
@@ -2995,7 +2999,7 @@ function buildDamagePreviewHTML({ damage, roll, legendSuffix = "" }) {
   // Calculation tooltip — surfaces base damage + HR contribution + how
   // affinity will mutate the final number per target.
   const baseVal = Number(damage.base ?? 0) || 0;
-  const baseStr = baseVal >= 0 ? `+${baseVal}` : `${baseVal}`;
+  const baseStr = restoreRange ? `${restoreRange.min} to ${restoreRange.max}` : baseVal >= 0 ? `+${baseVal}` : `${baseVal}`;
   const hrVal = roll?.isFumble ? 0 : (roll?.hr ?? 0);
   // HR line — when HR is forced to 0, name the ACTUAL source (Two-Weapon vs a
   // free-action grant like Hawkeye take-aim / Soaring Strike) via
@@ -3014,6 +3018,8 @@ function buildDamagePreviewHTML({ damage, roll, legendSuffix = "" }) {
   const cardReactionBonus = Number(damage.cardReactionBonus ?? 0) || 0;
   const formula = showRange
     ? `<p style="margin-top:6px;"><b>Final on hit:</b> HR + ${baseVal}${cardReactionBonus > 0 ? ` + ${cardReactionBonus} (passive)` : ""} = <b>${dmgFloor + 1} to ${dmgFloor + maxHR}</b></p>`
+    : restoreRange
+    ? `<p style="margin-top:6px;"><b>Final:</b> <b>${restoreRange.min} to ${restoreRange.max}</b>, by target</p>`
     // A concealed ignoreHR action keeps its exact number (no HR to hide) but must
     // still not print the fumble line.
     : (roll?.isFumble && !concealed)
@@ -4391,7 +4397,7 @@ export function applyCardTargetMutationDelta(rootEl, delta) {
       const healFieldset = rootEl.querySelector(".fud-bf-dmg");
       if (healFieldset) {
         const oldShown = parseInt(healFieldset.querySelector(".fud-bf-dmg-number")?.textContent ?? "", 10);
-        const patchedHeal = { ...delta.healHeadlineObj, base: delta.grantHeadline, finalIfHit: delta.grantHeadline };
+        const patchedHeal = { ...delta.healHeadlineObj, base: delta.grantHeadline, finalIfHit: delta.grantHeadline, amountRange: null };
         const newHTML = buildDamagePreviewHTML({ damage: patchedHeal, roll: delta.healHeadlineRoll ?? null });
         if (newHTML) {
           healFieldset.outerHTML = newHTML;

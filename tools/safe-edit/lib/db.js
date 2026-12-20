@@ -31,7 +31,9 @@ async function openCollection(collection, world = DEFAULT_WORLD, opts = {}) {
   // Only `actors` matters: that is where skills live, and it is the collection
   // the regression golden is built from. Read-only opens (world-export walks
   // every collection) never trip it — the wrapper fires on write, not on open.
-  return collection === "actors" ? witnessed(db, `safe-edit ${collection}`) : db;
+  // Only the live world, too: a write to a scratch copy or another world cannot
+  // change what the golden is checked against, and would only re-run the sweep.
+  return collection === "actors" && world === DEFAULT_WORLD ? witnessed(db, `safe-edit ${collection}`) : db;
 }
 
 async function withCollection(collection, world, fn) {

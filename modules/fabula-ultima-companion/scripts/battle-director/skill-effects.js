@@ -1714,9 +1714,10 @@ export function analyzeChainCost(effectTable, startLabel, actor, skill = null, p
         // can't be opened to anything — surface the CHEAPEST option's shortfall
         // so the pill disables (Gadgets: all infusions cost 2 IP → unusable at
         // 0 IP). A cost-free option is always affordable, so one free choice
-        // keeps the menu open. Per-option costs are still enforced at pick time;
-        // this only gates the all-unaffordable case. (Ref-based options only —
-        // inline-object option costs stay choice-gated via the variable flag.)
+        // keeps the menu open. A single option the actor cannot pay for is dimmed
+        // in the menu itself (buildMenuOptions); this only gates the
+        // all-unaffordable case. (Ref-based options only — inline-object option
+        // costs stay choice-gated via the variable flag.)
         if (optRefs.length) {
           let anyAffordable = false;
           let cheapest = null;
@@ -7705,6 +7706,11 @@ async function applyAdjustGrantEffect(row, ctx) {
 // heal −50%, Vismagus self-suppress) is per target and stays in the apply loop /
 // per-target preview — it is NOT part of this caster-side figure.
 //
+// RECIPIENT-RELATIVE amounts: an amount that names a TARGET_* identifier
+// ("ceil(TARGET_MAX_HP * 0.03)") is resolved once per recipient, with that
+// recipient as the target. Everything else in the formula (SL, MAX_HP, SUBJECT_*,
+// VAR_*…) still reads the caster and the trigger. See grantReadsRecipient.
+//
 // The restore-bonus / grant-adjust only apply when there's a numeric amount, a
 // caster to read the restore parts from (ctx.reactorActor at apply, or a threaded
 // ctx.liveAttacker at preview), and a positive HP/MP restore. Without a caster
@@ -7731,7 +7737,25 @@ function warnMissingAmount(kind, row, fieldLabel, value) {
   );
 }
 
-export function describeGrant(row, ctx = {}) {
+// Does this grant row's amount depend on WHO receives it? True when the formula
+// names a TARGET_* identifier and the row can reach someone else. Two exceptions:
+//   - target_ref "self" / blank: the caster is the only recipient and MAX_HP already
+//     reads them, so TARGET_* keeps its usual meaning there (the trigger's subject:
+//     "recover HP equal to half the fallen creature's Max HP").
+//   - TARGET_WAS_IN_CRISIS is a snapshot of the trigger event, never of a recipient.
+// ACTION_TARGET_*, ANY_TARGET_* etc. are whole-action reads and don't count.
+const EVENT_ONLY_TARGET_IDS = new Set(["TARGET_WAS_IN_CRISIS"]);
+const isRecipientId = (name) => /^TARGET_[A-Z]/.test(name) && !EVENT_ONLY_TARGET_IDS.has(name);
+export function grantReadsRecipient(row) {
+  const ref = String(row?.target_ref ?? "").trim().toLowerCase();
+  if (!ref || ref === "self") return false;
+  return (String(row?.grant_amount ?? "").match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).some(isRecipientId);
+}
+
+// `recipient` ({ actorUuid, tokenUuid }) matters only to a recipient-relative row:
+// its TARGET_* identifiers then read that creature. Without one they read the
+// trigger's subject, so callers must pass it (grantApply, attachHealEffects).
+export function describeGrant(row, ctx = {}, recipient = null) {
   const resource = String(row.grant_resource ?? "").trim().toLowerCase();
   const targetRef = row.target_ref ?? null;
   const casterActor = ctx.reactorActor ?? ctx.liveAttacker ?? null;
@@ -7740,10 +7764,19 @@ export function describeGrant(row, ctx = {}) {
   // actor IS the caster, so it equals CHAR_LEVEL, but exposing CASTER_LEVEL keeps
   // invocation authoring consistent across deal_damage + grant rows).
   const _casterLevel = Number(casterActor?.system?.props?.level ?? 0) || 0;
-  const resolver = ctx.resolver
+  let resolver = ctx.resolver
     ?? (casterActor
       ? buildSkillResolver({ actor: casterActor, payload: ctx.payload, skill: ctx.skill, round: ctx.dCombat?.round ?? 0, vars: { CASTER_LEVEL: _casterLevel } })
       : null);
+  if (recipient?.actorUuid && resolver != null && grantReadsRecipient(row)) {
+    const base = resolver;
+    const ofRecipient = buildSkillResolver({
+      actor: casterActor, skill: ctx.skill, round: ctx.dCombat?.round ?? 0,
+      // subjectSnapshot belongs to the trigger's subject, so it must not stand in for the recipient.
+      payload: { ...(ctx.payload ?? {}), subjectActorUuid: recipient.actorUuid, subjectTokenUuid: recipient.tokenUuid ?? null, subjectSnapshot: null },
+    });
+    resolver = (name, args) => (isRecipientId(name) ? ofRecipient : base)(name, args);
+  }
   let amount = resolver != null
     ? evaluateFormula(row.grant_amount, resolver, 0)
     : _previewAmount(row.grant_amount, ctx);
@@ -7859,8 +7892,15 @@ async function applyReviveOnUndead({ actor, token, row, ctx }) {
 // Sync dispatcher (see consumeResourceRun for why this is NOT async): preview →
 // the heal/grant chip; apply → the async write path's promise.
 function grantRun(row, ctx) {
-  const { resource, targetRef, amount } = describeGrant(row, ctx);
+  let { resource, targetRef, amount } = describeGrant(row, ctx);
   if (ctx?.mode === "preview") {
+    // Recipient-relative: one number only when every known recipient gets the same.
+    // Otherwise the formula, as _previewAmount does when it can't resolve: never the
+    // trigger subject's figure.
+    if (grantReadsRecipient(row)) {
+      const each = new Set((ctx.recipients ?? []).map((r) => describeGrant(row, ctx, r).amount));
+      amount = each.size === 1 ? [...each][0] : String(row.grant_amount);
+    }
     // hp/mp render as a heal chip; other resources (fp/ip/shield/charge) as grant.
     if (resource === "hp" || resource === "mp") {
       return { type: "heal", resource, value: amount,
@@ -7888,14 +7928,20 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
   if (!tokens.length) {
     return { ok: false, kind: "grant", reason: "no-targets" };
   }
-  if (amount === 0) {
+  // Recipient-relative row: one caster-side amount per recipient.
+  const perRecipient = grantReadsRecipient(row)
+    ? new Map(tokens.filter((t) => t?.actor).map((t) => [t, describeGrant(row, ctx,
+        { actorUuid: t.actor.uuid, tokenUuid: t.uuid ?? t.document?.uuid ?? null }).amount]))
+    : null;
+  const amounts = perRecipient ? [...perRecipient.values()] : [amount];
+  if (amounts.every((v) => v === 0)) {
     log(`skill-effects.grant: amount evaluated to 0 (row "${row.effect_label}"); skipping write`);
     return { ok: true, kind: "grant", applied: [], reason: "zero-amount" };
   }
 
   // Expiration Date (Merchant): a healing potion / delicacy the Merchant created may deal poison damage instead.
   // The amount is the skill's own (half level + SL x 10, halved on 2+ targets); poison can't be retyped.
-  if (resource === "hp" && amount > 0 && ctx?.mode !== "preview" && !ctx?.captureMode) {
+  if (resource === "hp" && amounts.some((v) => v > 0) && ctx?.mode !== "preview" && !ctx?.captureMode) {
     let exp = null;
     try { exp = await globalThis.FUCompanion?.api?.merchant?.expiredFor?.(ctx, tokens); }
     catch (e) { warn("skill-effects.grant: Expiration Date ask threw", e); }
@@ -7910,9 +7956,7 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
   }
 
   const applied = [];
-  const suppressSelfHpHeal = !!ctx.payload?.vismagusHpPaid
-    && resource === "hp"
-    && amount > 0;
+  const suppressSelfHpHeal = !!ctx.payload?.vismagusHpPaid && resource === "hp";
   // Apply-from-profile: for the PRIMARY grant (the one the COMPUTE profile previewed),
   // the per-target amount is already final — incoming-heal mult, Vismagus suppress, and
   // the per-target grant bonus are all baked into perTargetResults[].grantAmount. Consume
@@ -7930,20 +7974,24 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
       warn(`skill-effects.grant: token has no actor (${token.uuid})`);
       continue;
     }
+    // The caster-side amount for THIS recipient (the same for all on an ordinary row).
+    const baseAmount = perRecipient ? perRecipient.get(token) : amount;
+    // Nothing to give, unless a card boost (adjust_grant) raised this recipient's figure.
+    if (perRecipient && baseAmount === 0 && !(fromProfile?.get(token.uuid) > 0)) continue;
     // Vismagus self-heal suppression — if the caster paid HP for the
     // spell, they can't ALSO recover HP from it. Other targets unaffected.
-    if (suppressSelfHpHeal && actor.uuid === ctx.reactorActor?.uuid) {
+    if (suppressSelfHpHeal && baseAmount > 0 && actor.uuid === ctx.reactorActor?.uuid) {
       log(`skill-effects.grant: Vismagus suppresses caster self-heal on row "${row.effect_label}"`);
       continue;
     }
     // Undead / Zombie heal reversal (A1): a positive HP heal lands as damage of the
-    // caster-side amount (heal_receiving_* not applied). `amount` is the caster-side
+    // caster-side amount (heal_receiving_* not applied). `baseAmount` is the caster-side
     // figure from describeGrant — the same one the profile previewed as reversed.
     // On the primary grant the profile's per-target figure wins (it already
     // skipped heal_receiving for a reversed row, and carries any card mutation).
-    if (shouldReverseHeal(actor, { resource, amount, row })) {
+    if (shouldReverseHeal(actor, { resource, amount: baseAmount, row })) {
       const revAmount = (fromProfile && fromProfile.has(token.uuid))
-        ? (Number(fromProfile.get(token.uuid)) || 0) : amount;
+        ? (Number(fromProfile.get(token.uuid)) || 0) : baseAmount;
       const rev = await applyReversedHealDamage({ actor, token, amount: revAmount, row, ctx });
       if (rev) applied.push(rev);
       continue;
@@ -7959,10 +8007,10 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
       // (Vitality Up +5). MP recovery takes the same treatment through its own
       // key pair (Wither -50% mana gain) — the two resources are scoped
       // separately so a status can dampen one without touching the other.
-      recipAmount = amount;
-      if (amount > 0) {
-        if (resource === "hp")      recipAmount = applyHealReceiving(actor, amount);
-        else if (resource === "mp") recipAmount = applyMpReceiving(actor, amount);
+      recipAmount = baseAmount;
+      if (baseAmount > 0) {
+        if (resource === "hp")      recipAmount = applyHealReceiving(actor, baseAmount);
+        else if (resource === "mp") recipAmount = applyMpReceiving(actor, baseAmount);
       }
       // Performer-side per-target heal boosts (Cognitive Focus "+SL×2 to my focus")
       // are NOT re-derived here — they ride the adjust_grant card-mutation and are
@@ -8031,7 +8079,7 @@ async function grantApply(row, ctx, { resource, targetRef, amount }) {
       }
     }
   }
-  log(`skill-effects.grant: row "${row.effect_label}" applied ${amount} ${resource} to ${applied.length} actor(s)`);
+  log(`skill-effects.grant: row "${row.effect_label}" applied ${amounts.join("/")} ${resource} to ${applied.length} actor(s)`);
   return { ok: true, kind: "grant", applied };
 }
 
@@ -9379,6 +9427,9 @@ async function applyApplyAeEffect(row, ctx) {
   // value folds to null (same as the old Number()→NaN→template-default behavior).
   const { buildSkillResolver, evaluateFormula } = await getSkillFormulas();
   const applied = [];
+  // Pool mode: which template each `applied` entry came from. { at: applied.length when the draw was made, template };
+  // an entry belongs to the last draw made at or before its index (a target that got nothing leaves no entry).
+  const poolDraws = [];
   for (const token of tokens) {
     const actor = token.actor;
     if (!actor) continue;
@@ -9433,6 +9484,7 @@ async function applyApplyAeEffect(row, ctx) {
         warn(`skill-effects.apply_ae: pool AE "${pickName}" not found on "${row.effect_label}" — skipping ${actor.name}`);
         continue;
       }
+      poolDraws.push({ at: applied.length, template });
     }
     // Lever B dup-visibility guard. If an earlier chain step queued a create
     // that this row's dup/skip/remove/replace logic would need to see (same
@@ -9884,7 +9936,7 @@ async function applyApplyAeEffect(row, ctx) {
         // They are function calls, so `looksLikeNumericFormula` says yes and the
         // bake would fold the whole directive to "0" — the same corruption, one
         // level up. Leave them verbatim for the gate to interpret.
-        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeAttrCap)\s*\(/i.test(ch.value)) continue;
+        if (/\b(?:aeWhen|aeUuidWhen|aeStatusWhen|aeEquippedWhen|aeNotEquippedWhen|aeSlotEquippedWhen|aeAffinityFloor|aeAffinityStep|aeAffinityCap|aeAffinityStrip|aeAffinityBreak|aeAttrCap)\s*\(/i.test(ch.value)) continue;
         if (!isFormulaString(ch.value)) continue;
         // Only bake values that actually LOOK like a numeric formula. A bare
         // word string-literal change ("melee", "Light", "ranged" — used by
@@ -10116,7 +10168,9 @@ async function applyApplyAeEffect(row, ctx) {
         // whole point. Only absolute overrides (Guard's "RS to all") must
         // yield to a native IM/AB.
         // aeAffinityCap (Anomaly: "reduced to Neutral") exists to reach IM/AB too.
-        if (/\baeAffinity(?:Step|Cap|Strip|Lock)\s*\(/i.test(String(c?.value ?? ""))) return true;
+        // aeAffinityBreak keeps IM/AB by itself, and must stay on the effect in case
+        // another effect lowers that IM/AB while this one lasts.
+        if (/\baeAffinity(?:Step|Cap|Strip|Break|Lock)\s*\(/i.test(String(c?.value ?? ""))) return true;
         const native = String(nativeProps[m[1]] ?? "").trim().toUpperCase();
         if (native === "IM" || native === "AB") {
           log(`apply_ae: ${actor.name} natively ${native} on ${m[1]} — dropping "${data.name}" affinity override (preserve IM/AB)`);
@@ -10198,10 +10252,8 @@ async function applyApplyAeEffect(row, ctx) {
   // deliberately NOT a global hook. Applied once via a self-targeted recursive
   // call with skip-dup; recursion-safe (the reciprocal carries no reciprocalAe
   // of its own + the _reciprocalApply guard). See [[project_grappled_advanced_debuff]].
-  // Post-loop references use `sharedTemplate` (single-template mode) — the
-  // loop-local `template` is out of scope here, and in pool mode there is no
-  // single template, so reciprocal / status-emit (single-template features)
-  // are null-safely skipped.
+  // Single-template mode only: in pool mode `sharedTemplate` is null and the
+  // reciprocal is null-safely skipped.
   const reciprocalName = String(sharedTemplate?.flags?.[FLAG_NS]?.reciprocalAe ?? "").trim();
   if (reciprocalName && applied.length && !ctx._reciprocalApply && ctx.reactorActor) {
     try {
@@ -10226,58 +10278,64 @@ async function applyApplyAeEffect(row, ctx) {
   // queueStatusEvent; the settle loop dispatches observer-aware. Crisis is
   // emitted by crisis-reactor at its own create site — skip it here so the
   // ledger never carries a duplicate Crisis event.
-  if (sharedTemplate && Array.isArray(sharedTemplate.statuses) && sharedTemplate.statuses.length && applied.length) {
-    const statusName = sharedTemplate.name ?? "Effect";
-    if (statusName !== "Crisis") {
-      const bd = globalThis.FUCompanion?.api?.experimental?.battleDirector;
-      const director = ctx.director ?? bd?.getActiveDirector?.() ?? null;
-      if (director?.ctx) {
-        if (!Array.isArray(director.ctx._postResolveTriggers)) director.ctx._postResolveTriggers = [];
-        const causeActorUuid = ctx.appliedByActorUuid ?? ctx.reactorActor?.uuid ?? null;
-        const causeTokenUuid = ctx.appliedByTokenUuid ?? ctx.reactorToken?.uuid ?? null;
-        // A separate Chain re-applies its statuses strike by strike. Everyone
-        // else's "a status landed" passives hear each creature's status ONCE per
-        // action; the move's repeats reach only its own rows (chainOwnOnly). A
-        // status from any other source is never held back.
-        const chainCo = chainCoalescerOfAction(director);
-        const fromMoveStrike = !!(ctx.payload?.chainRepeat || ctx.payload?.chainOwnOnly);
-        for (const a of applied) {
-          if (!a || a.removed || !a.actorUuid) continue;
-          const subjActor = await fromUuid(a.actorUuid).catch(() => null);
-          if (!subjActor) continue;
-          const subjTok = subjActor.getActiveTokens?.()?.[0]?.document ?? null;
-          let chainScope = null;
-          if (chainCo?.statuses) {
-            const key = `${a.actorUuid}|${statusName}`;
-            if (fromMoveStrike && chainCo.statuses.has(key)) chainScope = chainCo.owner ? { chainOwnOnly: chainCo.owner } : "drop";
-            else chainCo.statuses.add(key);
-          }
-          if (chainScope === "drop") continue;
-          director.ctx._postResolveTriggers.push({
-            casterActor: subjActor,
-            trigger: "creature_status_applied",
-            payload: {
-              ...(chainScope ?? {}),
-              status: statusName,
-              // The status AE's tags (STATUS_HAS_TAG_<X>) — lets a row key off a
-              // FAMILY of statuses whose names differ (every Arcanum's merge AE
-              // carries "arcanum-merge": Arcane Regeneration / Arcane Circle).
-              statusTags: aeTagsOf(sharedTemplate).map((t) => String(t).toLowerCase()),
-              direction: "applied",
-              sourceActorUuid: a.actorUuid, sourceTokenUuid: subjTok?.uuid ?? null,
-              subjectActorUuid: a.actorUuid, subjectTokenUuid: subjTok?.uuid ?? null,
-              causeActorUuid, causeTokenUuid,
-              originLabel: statusName,
-              // The skill whose row applied it (PERFORMED_SKILL) — lets a
-              // reactor scope to "when YOUR Hinder lands" (Fell Resonance).
-              sourceSkillName: ctx.skill?.name ?? null,
-              // The action this status rode in on — reaction_max_scope "action"
-              // keys on it ("once per action", Contagion). Null outside an action.
-              damageInstance: (!ctx?.isPassive && director.state === "RESOLVE")
-                ? (director.ctx?.actionResult?._instanceId ?? null) : null,
-            },
-          });
+  // Pool mode (ae_name_pool / _alt / ae_pool_tag) emits by the same rules, each
+  // entry under the template drawn for that target.
+  const announcesStatus = (t) => Array.isArray(t?.statuses) && t.statuses.length > 0 && (t.name ?? "Effect") !== "Crisis";
+  const templateOfEntry = (i) => sharedTemplate ?? poolDraws.findLast((d) => d.at <= i)?.template ?? null;
+  if (applied.some((_, i) => announcesStatus(templateOfEntry(i)))) {
+    const bd = globalThis.FUCompanion?.api?.experimental?.battleDirector;
+    const director = ctx.director ?? bd?.getActiveDirector?.() ?? null;
+    if (director?.ctx) {
+      if (!Array.isArray(director.ctx._postResolveTriggers)) director.ctx._postResolveTriggers = [];
+      const causeActorUuid = ctx.appliedByActorUuid ?? ctx.reactorActor?.uuid ?? null;
+      const causeTokenUuid = ctx.appliedByTokenUuid ?? ctx.reactorToken?.uuid ?? null;
+      // A separate Chain re-applies its statuses strike by strike. Everyone
+      // else's "a status landed" passives hear each creature's status ONCE per
+      // action; the move's repeats reach only its own rows (chainOwnOnly). A
+      // status from any other source is never held back.
+      const chainCo = chainCoalescerOfAction(director);
+      const fromMoveStrike = !!(ctx.payload?.chainRepeat || ctx.payload?.chainOwnOnly);
+      for (const [i, a] of applied.entries()) {
+        // `skipped` = drawn or named, but nothing was written (cannot be reapplied,
+        // or this same event already counted): no status landed, so nobody hears it.
+        if (!a || a.removed || a.skipped || !a.actorUuid) continue;
+        const landed = templateOfEntry(i);
+        if (!announcesStatus(landed)) continue;
+        const statusName = landed.name ?? "Effect";
+        const subjActor = await fromUuid(a.actorUuid).catch(() => null);
+        if (!subjActor) continue;
+        const subjTok = subjActor.getActiveTokens?.()?.[0]?.document ?? null;
+        let chainScope = null;
+        if (chainCo?.statuses) {
+          const key = `${a.actorUuid}|${statusName}`;
+          if (fromMoveStrike && chainCo.statuses.has(key)) chainScope = chainCo.owner ? { chainOwnOnly: chainCo.owner } : "drop";
+          else chainCo.statuses.add(key);
         }
+        if (chainScope === "drop") continue;
+        director.ctx._postResolveTriggers.push({
+          casterActor: subjActor,
+          trigger: "creature_status_applied",
+          payload: {
+            ...(chainScope ?? {}),
+            status: statusName,
+            // The status AE's tags (STATUS_HAS_TAG_<X>) — lets a row key off a
+            // FAMILY of statuses whose names differ (every Arcanum's merge AE
+            // carries "arcanum-merge": Arcane Regeneration / Arcane Circle).
+            statusTags: aeTagsOf(landed).map((t) => String(t).toLowerCase()),
+            direction: "applied",
+            sourceActorUuid: a.actorUuid, sourceTokenUuid: subjTok?.uuid ?? null,
+            subjectActorUuid: a.actorUuid, subjectTokenUuid: subjTok?.uuid ?? null,
+            causeActorUuid, causeTokenUuid,
+            originLabel: statusName,
+            // The skill whose row applied it (PERFORMED_SKILL) — lets a
+            // reactor scope to "when YOUR Hinder lands" (Fell Resonance).
+            sourceSkillName: ctx.skill?.name ?? null,
+            // The action this status rode in on — reaction_max_scope "action"
+            // keys on it ("once per action", Contagion). Null outside an action.
+            damageInstance: (!ctx?.isPassive && director.state === "RESOLVE")
+              ? (director.ctx?.actionResult?._instanceId ?? null) : null,
+          },
+        });
       }
     }
   }
@@ -11393,6 +11451,17 @@ export function interpolateMenuText(str, ctx) {
   });
 }
 
+// True when this menu's pick was already made and is only being replayed: the
+// pre_activate capture (by menu label) or a reaction's apply-click queue
+// (ctx.menuPicks). previewReactionMenu IS the apply-click, so picks handed to it
+// up front are a first choice, not a replay.
+function isMenuReplay(row, ctx) {
+  if (ctx?.menuPreviewPass) return false;
+  const captured = ctx?.capturedMenuPicksByLabel?.[row?.effect_label];
+  if (Array.isArray(captured) && captured.length) return true;
+  return Array.isArray(ctx?.menuPicks) && ctx.menuPicks.length > (ctx._harnessPicksCursor ?? 0);
+}
+
 function buildMenuOptions(row, ctx) {
   // Dynamic option source: generate the option list from live actor data instead
   // of authored refs/inline. The open_action_menu machinery (pre-card capture,
@@ -11457,6 +11526,26 @@ function buildMenuOptions(row, ctx) {
       return true;
     }
   };
+  // An option whose own chain costs more than the chooser has is shown DIMMED with
+  // the shortfall ("Low IP"), never offered as a pick: a rider's damage is folded
+  // in at CONFIRM, before its consume_resource row runs, so an unpayable option
+  // would otherwise grant its damage for free and only then abort. Same cost walk
+  // as the pill and the menu's own gate (analyzeChainCost: Deep Pockets, Symbol of
+  // Creation). Always dimmed, even under `menu_hide_disabled`: the reason is the
+  // useful part. NOT checked while replaying picks made earlier (RESOLVE) — the
+  // price may already be paid by then.
+  const costTable = ctx?.runtimeEffectTable ?? ctx?.skill?.system?.props?.effect_table ?? null;
+  const replaying = isMenuReplay(row, ctx);
+  const optionShortfall = (ref) => {
+    if (replaying || !costTable || !ctx?.reactorActor) return null;
+    try {
+      const c = analyzeChainCost(costTable, ref, ctx.reactorActor, ctx.skill ?? null, ctx.payload ?? {});
+      return c.ok && !c.sufficient ? (c.badge || "Can't afford") : null;
+    } catch (e) {
+      warn(`skill-effects.open_action_menu: cost check threw for option "${ref}" — showing anyway`, e);
+      return null;
+    }
+  };
   let options = [];
   let optionRows = [];
   if (refs.length) {
@@ -11492,8 +11581,10 @@ function buildMenuOptions(row, ctx) {
       const color = (rowColors[i] && rowColors[i] !== "")
         ? rowColors[i]
         : (refRow.menu_color ?? null);
+      const short = _gatePass ? optionShortfall(ref) : null;
       options.push({ label, description: desc ? String(desc) : null, icon: icon || null, color: color || null,
-        disabled: !_gatePass, badge: _gatePass ? null : String(refRow?.disabled_reason ?? "Unavailable") });
+        disabled: !_gatePass || !!short, unaffordable: !!short,
+        badge: _gatePass ? short : String(refRow?.disabled_reason ?? "Unavailable") });
       optionRows.push(refRow);
     }
   }
@@ -11793,6 +11884,7 @@ async function selectMenuPicks(row, ctx, options) {
     const pos = remainingIdx.indexOf(idx);
     if (pos !== -1) remainingIdx.splice(pos, 1);
   };
+  const firstPayable = () => remainingIdx.find((i) => !options[i].unaffordable) ?? remainingIdx[0];
 
   for (let pick = 0; pick < pickCount; pick++) {
     const queue = Array.isArray(ctx?.harnessPicks) ? ctx.harnessPicks
@@ -11829,14 +11921,24 @@ async function selectMenuPicks(row, ctx, options) {
       }
       if (idx < 0 || idx >= options.length || !remainingIdx.includes(idx)) {
         warn(`skill-effects.open_action_menu: pre-chosen pick ${JSON.stringify(next)} did not match a remaining option — falling back to first remaining`);
-        idx = remainingIdx[0];
+        idx = firstPayable();
+      }
+      // A player cannot click a dimmed row, so a queued pick must not take it either.
+      if (options[idx]?.unaffordable) {
+        warn(`skill-effects.open_action_menu: pre-chosen pick "${options[idx].label}" refused — ${options[idx].badge}`);
+        return { chosenIndices: [], cancelled: true };
       }
       log(`skill-effects.open_action_menu: pre-chosen pick → "${options[idx].label}"`);
     } else if (ctx.isPassive && row.skip_when_passive === true) {
       // Option-menus PROMPT by default even in a passive ctx (firePreAcceptedCandidate
       // runs Applied "ask" chains with isPassive:true). Only auto-pick when the row
       // explicitly opts in with skip_when_passive:true. Mirrors targeting's knob.
-      idx = remainingIdx[0];
+      idx = firstPayable();
+      // firstPayable falls back to a dimmed option when nothing is payable: refuse it like a queued unaffordable pick.
+      if (options[idx]?.unaffordable) {
+        warn(`skill-effects.open_action_menu: passive auto-pick refused — nothing payable ("${options[idx].label}": ${options[idx].badge})`);
+        return { chosenIndices: [], cancelled: true };
+      }
       log(`skill-effects.open_action_menu: passive + skip_when_passive — auto-picking "${options[idx].label}"`);
     } else {
       const baseSubtitle = row.menu_subtitle ? interpolateMenuText(String(row.menu_subtitle), ctx) : null;
@@ -11874,6 +11976,12 @@ async function selectMenuPicks(row, ctx, options) {
         break;
       }
       idx = remainingIdx[pickedLocal];
+      // Same guard as the multi-select branch: a dimmed / unknown row is never a valid pick.
+      if (!options[idx] || options[idx].disabled) {
+        warn(`skill-effects.open_action_menu: picked option ${JSON.stringify(pickedLocal)} is disabled or unknown — refused`);
+        if (pick === 0) return { chosenIndices: [], cancelled: true };
+        break;
+      }
     }
     takeIndex(idx);
   }
@@ -11924,7 +12032,7 @@ function describeMenuOptionEffect(optionRow, ctx) {
 // ctx.menuPicks) plus human-readable effect descriptors (for the card's Effect
 // panel). COMMITS NOTHING — the AEs / costs apply later at RESOLVE. Returns
 // { ok, cancelled, hasMenu, picks: string[], effects: [...] }.
-export async function previewReactionMenu({ casterActor, candidate, payload, dCombat, picks = null, isPassive = false, remotePrompt = null } = {}) {
+export async function previewReactionMenu({ casterActor, candidate, payload, dCombat, picks = null, isPassive = false, remotePrompt = null, harnessNumbers = null } = {}) {
   if (!candidate?.ref || !casterActor) return { ok: true, cancelled: false, hasMenu: false, picks: [], effects: [] };
 
   // Resolve the carrier's effect_table (mirror firePreAcceptedCandidate).
@@ -11961,9 +12069,12 @@ export async function previewReactionMenu({ casterActor, candidate, payload, dCo
     // Optional pre-supplied picks (tests / auto-callers) → selectMenuPicks
     // consumes them instead of prompting. Omitted in real apply-click use.
     menuPicks: Array.isArray(picks) ? picks : null,
+    // Test harness only (stampMenuPicks): answers for prompt_number / roll_dice rows. Null in live play.
+    harnessNumbers,
     // Route the option-menu to the reaction owner's client (player apply).
     remotePrompt: remotePrompt ?? null,
   });
+  ctx.menuPreviewPass = true;   // this IS the choice: `picks` here are not a replay (isMenuReplay)
 
   // Collect open_action_menu rows reachable from candidate.ref (chain-aware,
   // skipping free_mode rows which run a separate flow). Read-only walk.

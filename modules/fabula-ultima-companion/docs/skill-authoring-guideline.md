@@ -273,6 +273,16 @@ inventing something. 590 configured skills, 416 reaction rows, 1808 effect rows.
   resolve against the TARGET; in `grant`, against the CASTER.** Preview must use
   the same resolver per kind, or the card shows one number and apply deals
   another. *(Flame Claw once previewed 22 and dealt 11.)*
+  Exception: in a `grant`, `TARGET_*` ids (`TARGET_MAX_HP`, `TARGET_LEVEL`,
+  `TARGET_AE_CHARGES_<NAME>`…) read EACH RECIPIENT, card and apply alike:
+  `ceil(TARGET_MAX_HP * 0.03)` is 3% of the healed creature's own Max HP. Not on
+  `target_ref: self`, where they stay the trigger's subject (use `MAX_HP` there).
+
+- **G1b — "Becomes Vulnerable unless Immune or Absorbing" is
+  `aeAffinityBreak("VU")`** on `affinity_N`, mode 5. A plain `VU` is cancelled by
+  any RS the bearer gets, `aeAffinityStep("-1")` weakens IM / AB, and
+  `aeAffinityCap("VU")` removes them. It is judged on the finished grade, so it
+  also breaks an IM that another effect has lowered to RS or below.
 
 - **G2 — Two formula evaluators exist** (BD = `skill-formulas.js`; passive AE =
   `oni.ReactionFormula`). Authoring a formula on the wrong side silently yields 0.

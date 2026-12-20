@@ -63,7 +63,7 @@ gets them without shipping LevelDB:
 
 | Identifier | Meaning |
 |---|---|
-| `WELLSPRING_<ELEM>_AVAILABLE` | 1 if the Field carries `wellspring_<elem>` **or the asking creature does** (air/earth/fire/bolt/ice/dark/light) |
+| `WELLSPRING_<ELEM>_AVAILABLE` | 1 if the Field carries `wellspring_<elem>` **or the asking creature does** (air/earth/fire/bolt/ice/dark/light/poison) |
 | `WELLSPRING_COUNT` | how many the asking creature can draw from |
 | `FIELD_HAS_<NAME>` | 1 if an enabled Field AE matches by name, tag or status id (`FIELD_HAS_SCORCHING_GROUND`, `FIELD_HAS_HAZARD`) |
 | `FIELD_FLAG_<KEY>` | numeric value of the Field's AE-applied flag `flags.<ns>.<key>` |

@@ -24,7 +24,7 @@ export const SKILL_FORMULAS_SCHEMA = 14; // 14: ACTED_THIS_ROUND. 13: ATTACKER_C
 //   Identifiers: SL, MAX_HP, CUR_HP, MAX_MP, CUR_MP, MAX_IP, CUR_IP,
 //                BOND_STRENGTH, BOND_COUNT, BOND_COUNT_<EMOTION>,
 //                STATUS_COUNT, DAMAGE_DEALT, HP_DEALT, MP_DEALT,
-//                SHIELD_DEALT, ROUND, ACTION_TARGET_COUNT,
+//                SHIELD_DEALT, ROUND, IN_CONFLICT, ACTION_TARGET_COUNT,
 //                ADDED_TARGET_COUNT.
 //                Unknown identifiers resolve to 0 (fail-open, matches legacy).
 //
@@ -770,7 +770,7 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "WELLSPRING_LIGHT_AVAILABLE": return wellspringAvailable("light", actor);
       // How many wellsprings THIS actor can draw from right now (field ∪ self).
       case "WELLSPRING_COUNT": {
-        const elems = ["air", "earth", "fire", "bolt", "ice", "dark", "light"];
+        const elems = ["air", "earth", "fire", "bolt", "ice", "dark", "light", "poison"];
         return elems.reduce((n, e) => n + (wellspringAvailable(e, actor) ? 1 : 0), 0);
       }
       // Number of ENABLED effects on the Field actor (0 when there is no Field).
@@ -1316,6 +1316,10 @@ export function buildSkillResolver({ actor = null, payload = null, skill = null,
       case "CONSUMED_FRAGMENT_HP": return Number(payload?._chainVars?.consumed_fragment_hp) || 0;
       // Combat state
       case "ROUND": return Math.max(0, Number(round ?? 0) || 0);
+      // IN_CONFLICT: 1 while a director combat exists, INCLUDING the Free Round (round 0, where ROUND is 0);
+      // 0 with none. Reads the ambient dCombat (same source as MP_SPENT_THIS_TURN), so it does not depend on
+      // the `round` ctx the caller passed. Use it, not `ROUND > 0`, for "only in a battle".
+      case "IN_CONFLICT": return globalThis.__fudActiveDCombat ? 1 : 0;
       // The fight's stage as a boss rule counts it (boss-rules/boss-rules.js stage()):
       // Nidhogg = his crystal's crack stage, 0 intact, 1 / 2 / 3 at or below 75 / 50 /
       // 25 % of its HP (design doc §3: each crack unlocks a harder pattern). 0 in any

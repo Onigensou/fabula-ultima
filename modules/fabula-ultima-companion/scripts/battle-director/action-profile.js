@@ -31,7 +31,7 @@ import { deriveCheck, decideHit, buildCheckDistribution, checkHitChance } from "
 import { applyGmDamageInput, gmDamageInput, applyGmPrimaryOverrides } from "./gm-card-override.js";
 import { volleyShotContext, volleyPrimary, volleyShareOps, volleyFinalShare } from "./chain-strikes.js";
 import { previewEffectRow, resolveDamageElementOverride,
-  computeSenderDamageBonuses, applyDamageOp, describeGrant,
+  computeSenderDamageBonuses, applyDamageOp, describeGrant, grantReadsRecipient,
   getConditionAffinityFor, previewEffectDamage } from "./skill-effects.js";
 import { MASSIVE_KEYWORD, massiveShare, massiveDefenseBonus } from "./massive-keyword.js";
 import { carrierDamageMults } from "./carrier-attack.js";
@@ -1202,21 +1202,32 @@ async function attachHealEffects({ rows, view, ar, targets, resolver, liveAttack
   // (attributed to each AE source, e.g. "Secret Formula") feed the Healing
   // tooltip's itemized breakdown, mirroring the damage side. Per-recipient
   // scaling (incoming-heal mult, Vismagus suppress) stays in the loop below.
-  const grant = describeGrant(grantRow, {
+  const grantCtx = {
     resolver, liveAttacker,
     actionResult: { kind: ar?.kind, grantAdjust: ar?.grantAdjust },
-  });
+  };
+  const grant = describeGrant(grantRow, grantCtx);
   const grantResource = grant.resource;
-  const grantAmount = grant.amount;
-  const restoreParts = grant.restoreParts;
+  // Recipient-relative amount (TARGET_* in the formula): one per target, the same
+  // call grantApply makes. The headline carries the highest, plus the spread as
+  // `amountRange` when the targets differ, so it never prints one target's figure
+  // as if it were everyone's.
+  const perRecipient = grantReadsRecipient(grantRow)
+    ? (targets ?? []).map((e) => describeGrant(grantRow, grantCtx, e)) : null;
+  const amounts = perRecipient ? perRecipient.map((g) => g.amount) : [grant.amount];
+  const headlineAmount = amounts.length ? Math.max(...amounts) : 0;
+  const amountRange = amounts.some((v) => v !== headlineAmount)
+    ? { min: Math.min(...amounts), max: headlineAmount } : null;
+  const restoreParts = perRecipient ? (perRecipient[amounts.indexOf(headlineAmount)]?.restoreParts ?? []) : grant.restoreParts;
   // Any RESTORABLE resource (hp/mp/ip/shield/zero_power/…) gets a restore preview —
   // resolved from the shared registry, so adding a resource there makes it render
   // here automatically. Non-restorable / unknown resources → no preview headline.
   const resDef = resolveResourceDef(grantResource);
-  if (!(grantAmount > 0) || !resDef?.restorable) return { healingObj: null };
+  if (!(headlineAmount > 0) || !resDef?.restorable) return { healingObj: null };
   const canonRes = resDef.key;
 
-  for (const e of targets) {
+  for (const [i, e] of targets.entries()) {
+    const grantAmount = perRecipient ? amounts[i] : grant.amount;
     const tActor = await fromUuid(e.actorUuid).catch(() => null);
     const cur = Number(tActor?.system?.props?.[resDef.prop] ?? 0) || 0;
     // null max for uncapped resources → the card's "FULL · NO EFFECT" check
@@ -1274,12 +1285,13 @@ async function attachHealEffects({ rows, view, ar, targets, resolver, liveAttack
     }
   }
   const healingObj = {
-    base: grantAmount, element: canonRes, resource: canonRes,
+    base: headlineAmount, element: canonRes, resource: canonRes,
     resourceLabel: resDef.label, resourceColour: resDef.colour,
     // Primary grant row label — lets RESOLVE's grantApply match THIS grant and
     // apply the precomputed per-target amount from the profile (single source).
     sourceLabel: grantRow.effect_label,
-    ignoreHR: true, finalIfHit: grantAmount, declaresHealing: canonRes === "hp", isHealing: true,
+    ignoreHR: true, finalIfHit: headlineAmount, declaresHealing: canonRes === "hp", isHealing: true,
+    ...(amountRange ? { amountRange } : {}),
     // Itemized restore-modifier sources (e.g. "Secret Formula: +20") — the
     // Healing tooltip renders these under "Base bonus", same as damage baseParts.
     baseParts: restoreParts,
@@ -1292,7 +1304,7 @@ async function attachHealEffects({ rows, view, ar, targets, resolver, liveAttack
 // EffectPreviews. Pure preview — no writes. Self vs target routing is by
 // target_ref ("self" → selfEffects). Phase 0: a flat list per row; per-target
 // fan-out happens in the profile builder once target resolution is wired.
-function gatherEffectPreviews({ view, resolver, targetResolver = null, chainVars = null, casterActor = null }) {
+function gatherEffectPreviews({ view, resolver, targetResolver = null, chainVars = null, casterActor = null, targets = null }) {
   const selfEffects = [];
   const targetedEffects = [];
   const tbl = view?.effect_table ?? {};
@@ -1313,8 +1325,11 @@ function gatherEffectPreviews({ view, resolver, targetResolver = null, chainVars
     // ctx.resolver), so they KEEP the caster resolver — swapping them would
     // introduce the opposite preview/apply mismatch. Self rows = caster (the
     // bearer). No formula semantics change: this only aligns preview to apply.
+    // A grant whose amount names TARGET_* is the exception: it is resolved per
+    // recipient, so the action's targets go along when the row is aimed at them.
     const rowResolver = (!isSelf && targetResolver && kind === "deal_damage") ? targetResolver : resolver;
-    const pv = previewEffectRow(row, { resolver: rowResolver, targetRef: row.target_ref ?? null, chainVars, casterActor });
+    const pv = previewEffectRow(row, { resolver: rowResolver, targetRef: row.target_ref ?? null, chainVars, casterActor,
+      recipients: ref === "action_targets" || ref === "hit_action_targets" ? targets : null });
     if (!pv) continue;
     if (isSelf || pv.type === "cost" || pv.type === "equip") selfEffects.push(pv);
     else targetedEffects.push(pv);
@@ -1497,7 +1512,7 @@ export async function computeActionProfile(input) {
   const targetResolver = firstTargetActor
     ? buildSkillResolver({ actor: firstTargetActor, payload: { targets, _chainVars: chainVars }, skill, round: ctx?.round ?? 0 })
     : null;
-  const { selfEffects, targetedEffects } = gatherEffectPreviews({ view, resolver, targetResolver, chainVars, casterActor: liveAttacker });
+  const { selfEffects, targetedEffects } = gatherEffectPreviews({ view, resolver, targetResolver, chainVars, casterActor: liveAttacker, targets });
 
   // Effect-damage Result (user 2026-12-05): an action with NO Check whose damage comes from deal_damage rows aimed at
   // its targets (Rahu's Eclipse) gets a per-target forecast — each row read against that target, through the same
