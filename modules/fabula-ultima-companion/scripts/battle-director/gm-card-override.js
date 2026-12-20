@@ -318,6 +318,11 @@ export function composeGmRoll(ar, gmOverride, deriveCheckFn, attackerProps = nul
   return {
     ...eng,
     ...derived,
+    // The Opportunity follows the GM's dice, like every other replaced roll
+    // (check_reroll, action-profile). Spread from the engine's roll it kept the
+    // ORIGINAL dice's answer, so a crit made by the edit offered no Opportunity
+    // (bug 12-19 #13) and a crit edited away still offered one.
+    opportunities: derived.isCrit && !derived.isFumble,
     dA, dB,
     // Marks this roll as GM-authored for the card's accuracy fieldset, which
     // otherwise cannot tell a hand-set roll from a rerolled one.

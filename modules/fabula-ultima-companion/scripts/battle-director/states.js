@@ -320,6 +320,7 @@ export const TRANSITIONS = Object.freeze({
         if (ctx.pendingUndying) {
           ctx.pendingUndying = null;
           ctx.endOfCombat = false;
+          ctx.battleEndDecided = null;
           ctx.endOfRound  = false;
           ctx.abortReason = null;
           return;
@@ -329,6 +330,7 @@ export const TRANSITIONS = Object.freeze({
         ctx.pendingFollowup = null;
         // Clear stale end-of-combat markers so the fresh conflict starts clean.
         ctx.endOfCombat = false;
+        ctx.battleEndDecided = null;
         ctx.endOfRound  = false;
         ctx.abortReason = null;
       },

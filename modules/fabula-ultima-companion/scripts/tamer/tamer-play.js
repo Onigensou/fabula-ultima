@@ -360,7 +360,14 @@ async function recruitFlow(tamer, talk, info, price, ctx) {
   if (!toBox && !R.roomFor(st.creatures, creature, cap, rel.concat(boxed))) return await refuseFlow(tamer, talk, info, ctx, "no-room");
   await pay(tamer, price);
   const res = await storeOp(tamer, "recruit", { creature, release: rel, box: boxed, toBox });
-  if (!res?.ok) { console.warn(TAG, "recruit op", res); return { ok: false, kind: "tamer_talk", reason: res?.reason }; }
+  if (!res?.ok) {
+    // The store refused (or timed out): the talk must not stay open on a creature still in the fight (bug 12-19 #21:
+    // "talk Slime F left open"); the next Negotiate starts clean.
+    console.warn(TAG, "recruit op", res);
+    try { await storeOp(tamer, "talkClear"); } catch { /* */ }
+    if (talk.clockId) await dropClock(talk.clockId);
+    return { ok: false, kind: "tamer_talk", reason: res?.reason };
+  }
   if (talk.clockId) await dropClock(talk.clockId);
   const anim = await play(tamer, { m: "tm_recruit", att: R.ATTITUDES.indexOf(talk.attitude), out: 0, art: { a: artOf(creature) } }, { targets: [talk.targetTokenUuid] });
   await anim?.endPromise?.catch?.(() => {});
@@ -397,10 +404,26 @@ function chat(actor, html) { try { ChatMessage.create({ speaker: ChatMessage.get
  */
 export async function leaveBattle(info, { exp = true } = {}) {
   const d = activeDirector();
+  // Any other Tamer still talking to this creature loses the talk with it: a talk on a creature no longer in the
+  // battle stayed open (bug 12-19 #21) and its clock with it.
+  await dropTalksOn(info?.tokenUuid);
   const api = globalThis.FUCompanion?.api?.experimental?.battleDirector;
   if (exp && d?.ctx) (d.ctx.tamerKeepExp ??= []).push(info.actorUuid ? (await fromUuid(info.tokenUuid).catch(() => null))?.actor ?? null : null);
   try { if (api?.removeCombatant && info.tokenUuid) await api.removeCombatant({ tokenUuid: info.tokenUuid }); } catch (e) { console.warn(TAG, "remove", e); }
   if (!exp && d) { try { await recomputeExp(d); } catch (e) { console.warn(TAG, "exp", e); } }
+}
+/** clear every combatant Tamer's talk whose creature is `tokenUuid` (its clock too, and a held talk move) */
+async function dropTalksOn(tokenUuid) {
+  if (!tokenUuid) return;
+  try {
+    const s0 = takeTalk(tokenUuid); if (s0) await release(s0.hooks.card, "refuse", { cancel: true });
+    for (const c of activeDirector()?.dCombat?.combatants ?? []) {
+      const a = c?.actorDoc; const t = a && stateOf(a).talk;
+      if (!t || t.targetTokenUuid !== tokenUuid) continue;
+      await storeOp(a, "talkClear");
+      if (t.clockId) await dropClock(t.clockId);
+    }
+  } catch (e) { console.warn(TAG, "talk sweep", e); }
 }
 async function recomputeExp(d) {
   const { rewardEnemyCombatants, isRewardRecipient } = await import("../battle-director/battle-end/battle-end-rewards.js");

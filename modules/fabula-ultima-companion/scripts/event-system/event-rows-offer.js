@@ -218,9 +218,13 @@
 #${TIP_ID} .ty { font-size: 11px; color: #7a5230; letter-spacing: .08em; text-transform: uppercase; }
 #${TIP_ID} ul { margin: 6px 0 0; padding-left: 16px; }
 #${TIP_ID} .fv { margin-top: 6px; font-style: italic; color: #5a3a1a; }
-.oni-offer-chip-items { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; }
-.oni-offer-chip-item { display: flex; gap: 6px; align-items: center; font-size: 12px; }
-.oni-offer-chip-item img { width: 26px; height: 26px; object-fit: contain; border: 0; }
+/* The GM's verdict panel lives in the event chip (top-left): the offered items scroll in a capped list so the
+   verdict buttons under them always stay on screen (bug 12-19: X_seal at the Nether Bridge pushed them off). */
+.oni-offer-chip-items { display: flex; flex-direction: column; gap: 4px; margin: 4px 0;
+  max-height: min(34vh, 240px); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.oni-offer-chip-item { display: flex; gap: 6px; align-items: center; font-size: 12px; flex: 0 0 auto; }
+.oni-offer-chip-item img { width: 26px; height: 26px; max-width: 26px; max-height: 26px; flex: 0 0 26px; object-fit: contain; border: 0; }
+.oni-offer-chip-note { max-height: 8em; overflow-y: auto; }
 .oni-offer-chip-note { font-size: 11px; opacity: .85; margin: 2px 0 4px; }
 @media (max-width: 640px) { #${BOX_ID} .ofr-body { grid-template-columns: minmax(0, 1fr); } }
 `;
@@ -433,6 +437,9 @@
   function buildGmPanel(sourceId) {
     const view = shown.get(sourceId);
     if (!view) return null;
+    // The panel's look lives in this module's sheet; a GM who never drew the player's box still needs it,
+    // or the item art renders at full size and pushes the verdict buttons off screen.
+    ensureStyle();
     const wrap = document.createElement("div");
     const main = isMainGM();
     const { box } = view;

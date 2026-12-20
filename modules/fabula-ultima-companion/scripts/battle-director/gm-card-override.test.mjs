@@ -84,9 +84,12 @@ eq("die sizes preserved", [r1.dA, r1.dB], [8, 6]);
 ok("marked as GM-authored", r1.gmSet === true);
 const rCrit = composeGmRoll(ar, { roll: { rA: 7, rB: 7 } }, deriveCheck);
 eq("matching high dice derive a CRIT", rCrit.isCrit, true);
+eq("a crit made by the edit offers the Opportunity", rCrit.opportunities, true);
+eq("an edit that is not a crit offers none", composeGmRoll({ ...ar, roll: { ...ar.roll, isCrit: true, opportunities: true } }, { roll: { rA: 6 } }, deriveCheck).opportunities, false);
 const rFum = composeGmRoll(ar, { roll: { rA: 1, rB: 1 } }, deriveCheck);
 eq("double ones derive a FUMBLE", rFum.isFumble, true);
 eq("fumble is not also a crit", rFum.isCrit, false);
+eq("a fumble offers no Opportunity", rFum.opportunities, false);
 // The bonus field is an ADJUSTMENT on top of the action's own bonus (here 1),
 // matching the damage adjustment — not a replacement for it.
 const rBonus = composeGmRoll(ar, { roll: { bonus: 10 } }, deriveCheck);
