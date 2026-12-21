@@ -246,6 +246,7 @@ worlds/*/sim-logs/
 !/tools/fvtt-playwright/scripts/multiclient-smoke.mjs
 !/tools/fvtt-playwright/scripts/multiclient-measure.mjs
 !/tools/fvtt-playwright/scripts/multiclient-diag.mjs
+!/tools/fvtt-playwright/scripts/multiclient-check.mjs
 !/tools/fvtt-playwright/package.json
 !/tools/fvtt-playwright/package-lock.json
 !/tools/fvtt-playwright/README.md
@@ -257,6 +258,8 @@ worlds/*/sim-logs/
 !/tools/snapshot-runner/lib/
 !/tools/snapshot-runner/www/
 !/tools/snapshot-runner/checks/
+# regression specs (playtest kit, 2026-12-21): one spec per bug that must stay fixed
+!/tools/snapshot-runner/specs/
 !/tools/snapshot-runner/shell/
 !/tools/snapshot-runner/README.md
 !/tools/snapshot-runner/runner.*.json

@@ -1,0 +1,28 @@
+// OPEN BUG (found 2026-12-21 by the Fafnir engine check, not fixed): MP spent on a skill's cost is
+// debited without a resource-ledger line, so creature_lose_resource {resource:"mp"} never fires for it.
+// Storm Gathering (Fafnir's phase latch) listens on exactly that and never latches. Any MP-cost row
+// on that trigger is dead for the same reason. When fixed: remove `open` + the knownOpen entry in
+// probe-battle-smoke.
+export default {
+  name: "ledger-mp-cost",
+  profile: "battle",
+  flags: { canvas: "off" },
+  open: "skill MP costs (debitCost) queue no creature_lose_resource: Storm Gathering never latches",
+  params: { enemies: ["Hellhound", "Imp"] },
+  check: async (SC, params) => {
+    const probe = FUCompanion.api.test?.probe;
+    if (!SC.pre("probe installed", !!probe)) return;
+    probe.start();
+    try {
+      await SC.startBattle({ enemies: params.enemies, maxRounds: 3, seed: 11 });
+      await SC.endBattle();
+    } finally { probe.stop(); }
+    const r = probe.report();
+    const gaps = r.warnings.filter((w) => w.code === "ledger-gap" && /\|mp\|loss$/.test(w.key));
+    // Precondition: someone actually spent MP in the fight (else the test proves nothing).
+    const mpLoss = r.resources.filter((x) => x.resource === "mp" && x.direction === "loss");
+    if (!SC.pre("someone lost MP during the fight", mpLoss.length > 0, r.resources)) return;
+    SC.info("MP lost vs ledgered", mpLoss);
+    SC.expect("every MP loss reached the ledger", gaps.map((w) => w.message), "eq", []);
+  },
+};
