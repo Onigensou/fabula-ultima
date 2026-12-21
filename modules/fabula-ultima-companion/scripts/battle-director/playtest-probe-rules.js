@@ -206,8 +206,10 @@ export function checkLedgerGaps(store, { minAmount = 1 } = {}) {
     if (ledgered > 0) continue;
     const verb = e.direction === "loss" ? "lost" : "recovered";
     const trig = e.direction === "loss" ? "creature_lose_resource" : "creature_gain_resource";
+    const at = e.samples.map((x) => x.context).filter(Boolean).slice(0, 2)
+      .map((c) => `R${c.round ?? "?"} ${c.state ?? "?"}${c.lastAction ? ` after "${c.lastAction}"` : ""}`).join("; ");
     const w = addWarning(store, "ledger-gap", k,
-      `${e.actorName} ${verb} ${e.amount} ${e.resource.toUpperCase()} over ${e.events} change(s), but no ${trig} {resource:"${e.resource}"} event was queued. Reactions on that trigger cannot see these changes.`,
+      `${e.actorName} ${verb} ${e.amount} ${e.resource.toUpperCase()} over ${e.events} change(s), but no ${trig} {resource:"${e.resource}"} event was queued. Reactions on that trigger cannot see these changes.${at ? ` Seen at: ${at}.` : ""}`,
       { ...e, ledgered });
     if (w) out.push(w);
   }

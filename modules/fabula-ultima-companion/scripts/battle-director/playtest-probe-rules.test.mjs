@@ -54,6 +54,12 @@ test("ledger gap: MP spent with no creature_lose_resource(mp) is flagged (Storm 
   assert.match(gaps[0].message, /Fafnir lost 60 MP/);
 });
 
+test("ledger gap names when it happened", () => {
+  const s = P.createProbeStore();
+  P.recordResourceDelta(s, { actorKey: "f", actorName: "Fairy", resource: "hp", before: 10, after: 25, context: { round: 2, state: "TURN_START", lastAction: "Hina: Heal" } });
+  assert.match(P.checkLedgerGaps(s)[0].message, /Seen at: R2 TURN_START after "Hina: Heal"/);
+});
+
 test("ledger: a partial mismatch is NOT a gap (overkill is capped)", () => {
   const s = P.createProbeStore();
   P.recordResourceDelta(s, { actorKey: "a", actorName: "A", resource: "hp", before: 10, after: 0 });

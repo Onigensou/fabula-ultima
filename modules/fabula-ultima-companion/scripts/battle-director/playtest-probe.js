@@ -30,6 +30,7 @@ let _store = R.createProbeStore();
 const _declaredActors = new Set();
 let _hooks = [];
 let _auto = false;
+let _lastState = null, _lastAction = null;   // context for ledger-gap samples
 
 const probe = {
   active: false,
@@ -120,11 +121,13 @@ function attachHooks() {
     if (probe.active) R.recordStarted(_store, { t: Date.now() });
   });
   on("fu-director-state", ({ state, prev }) => {
+    _lastState = state;
     if (probe.active) R.recordState(_store, { state, prev, t: Date.now() });
   });
   on("fu-director-action", (p) => {
     if (!probe.active) return;
     const d = _getActiveDirector();
+    _lastAction = `${p?.actorName ?? "?"}: ${p?.actionName ?? "?"}`;
     R.recordAction(_store, { by: p?.actorName, name: p?.actionName, kind: p?.actionKind, round: d?.dCombat?.round ?? null });
   });
   on("fu-director-stopped", () => {
@@ -143,6 +146,7 @@ function attachHooks() {
       R.recordResourceDelta(_store, {
         actorKey: actor.uuid, actorName: actor.name, resource,
         before: Number(actor.system?.props?.[prop]), after: Number(props[prop]),
+        context: { state: _lastState, round: _getActiveDirector()?.dCombat?.round ?? null, lastAction: _lastAction },
       });
     }
   });
