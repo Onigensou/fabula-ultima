@@ -75,12 +75,12 @@ const OPS = {
   },
   /** battle end: the beads and the Clarity picks are gone */
   end: (actor, st) => ({ state: { ...R.blank(st), load: [], log: st.log }, result: {} }),
-  /** release n beads, Core first. args { n, why } → { core, resolve } spent */
-  spend: (actor, st, { n = 0, why = "" } = {}) => {
+  /** release n beads, Core first. args { n, why, to } (to = one token uuid per bead, for the orbit's flight) → { core, resolve } spent */
+  spend: (actor, st, { n = 0, why = "", to = null } = {}) => {
     if (!st.active) return { error: "no-beads" };
     const r = R.spend(st, n);
     if (!r.ok) return { error: r.error };
-    return { state: logPush(r.state, { op: "spend", n, why, core: r.core, resolve: r.resolve }), result: { core: r.core, resolve: r.resolve, kinds: "c".repeat(r.core) + "r".repeat(r.resolve) } };
+    return { state: logPush(r.state, { op: "spend", n, why, core: r.core, resolve: r.resolve, ...(Array.isArray(to) && to.length ? { to: to.map(String).slice(0, 12) } : {}) }), result: { core: r.core, resolve: r.resolve, kinds: "c".repeat(r.core) + "r".repeat(r.resolve) } };
   },
   /** start of the Monk's turn: +2 Resolve (after the first release); the loadout is editable this turn */
   tick: (actor, st, { turnKey = null } = {}) => {

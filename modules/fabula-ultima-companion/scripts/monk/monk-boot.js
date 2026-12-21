@@ -1,7 +1,7 @@
 /**
  * Monk — boot: the bead store's socket (on import), the API, the plate chip, the Party Menu page, the passives' hooks
  * (battle start / end, the Clarity / Resonant Clarity / Crystal Clear effects, Beaded Weapon), and the Bead panel watcher
- * for spectators.
+ * for spectators, and the Soul Bead orbit round each Monk on the battle board (monk-orbit.js, every client).
  * API: FUCompanion.api.monk
  */
 import * as R from "./monk-rules.js";
@@ -9,6 +9,7 @@ import * as Store from "./monk-store.js";
 import { installGauge } from "./monk-gauge.js";
 import { openClassPage } from "./monk-classpage.js";
 import { installMonkPassives, battleStart, battleEnd, syncMonk, clearBeaded, desiredFor } from "./monk-passives.js";
+import { installMonkOrbit } from "./monk-orbit.js";
 import "./monk-panel-watch.js";   // the other players watch the Bead panel (socket on ready)
 
 function registerApi() {
@@ -23,3 +24,4 @@ function registerApi() {
   };
 }
 Hooks.once("init", () => { registerApi(); installGauge(); installMonkPassives(); });
+Hooks.once("ready", () => { try { installMonkOrbit(); } catch (e) { console.warn("[FU Monk] orbit install threw", e); } });

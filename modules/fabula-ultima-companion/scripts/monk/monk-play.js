@@ -163,6 +163,9 @@ export async function runSplit(row, ctx) {
   return { ok: true, kind: "monk_split", applied: [], value: chk.beads };
 }
 
+/** one token uuid per bead (the orbit flies each bead to its target) */
+const beadTargets = (split) => (Array.isArray(split) ? split.flatMap((s) => Array(Math.max(0, num(s?.hp) + num(s?.mp) + num(s?.n))).fill(String(s?.tokenUuid ?? ""))).filter(Boolean) : []);
+
 // ── monk_pay ─────────────────────────────────────────────────────────────
 export async function runPay(row, ctx) {
   const v = vars(ctx);
@@ -177,7 +180,7 @@ export async function runPay(row, ctx) {
     return { ok: true, kind: "monk_pay", applied: [] };
   }
   if (curMp(actor) < num(v.mk_mp)) { ui.notifications?.warn(`Not enough MP (${v.mk_mp} needed).`); return { ok: false, kind: "monk_pay", reason: "no-mp", abort: true }; }
-  const res = await storeOp(actor, "spend", { n: plan.beads, why: plan.mode });
+  const res = await storeOp(actor, "spend", { n: plan.beads, why: plan.mode, to: beadTargets(plan.split) });
   if (!res?.ok) { ui.notifications?.warn(`Your Soul Beads changed (${res?.reason ?? "failed"}).`); return { ok: false, kind: "monk_pay", reason: res?.reason ?? "failed", abort: true }; }
   v.mk_done = JSON.stringify({ kinds: res.kinds ?? "", n: plan.beads });
   return { ok: true, kind: "monk_pay", applied: [] };
@@ -327,7 +330,7 @@ export async function runFortress(row, ctx) {
   if (paidFortress.has(v)) return { ok: true, kind: "monk_fortress", reused: true };
   paidFortress.add(v);
   const beads = R.splitTotal(split), mp = R.mpFor(beads);
-  const res = await storeOp(actor, "spend", { n: beads, why: "fortress" });
+  const res = await storeOp(actor, "spend", { n: beads, why: "fortress", to: beadTargets(split) });
   if (!res?.ok) { console.warn(TAG, `Spiritual Fortress: the beads changed (${res?.reason})`); return { ok: false, kind: "monk_fortress", reason: res?.reason ?? "spend-failed" }; }
   try { await actor.update({ "system.props.current_mp": Math.max(0, curMp(actor) - mp) }); } catch (e) { console.warn(TAG, "Spiritual Fortress MP", e); }
   const skill = skillItem(actor, "fortress") ?? ctx.skill ?? null;
