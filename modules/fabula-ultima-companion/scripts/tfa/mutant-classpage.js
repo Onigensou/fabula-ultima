@@ -11,7 +11,10 @@ import { NS, FLAG_FORM_LOOK, FORMS, formsOf, formLookOf } from "./tfa-flags.js";
 
 const isMutant = (actor) => actor?.type === "character" && !!actor.items?.some?.((i) => i.name === "Theriomorphosis");
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const known = (actor) => FORMS.filter((f) => actor.items.some((i) => i.name.toLowerCase() === f));
+const known = (actor) => FORMS.map((f) => actor.items.find((i) => i.name.toLowerCase() === f)).filter(Boolean);
+const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
+// the page's sting on open (user 2026-12-21: "Monster 2"); navigation uses the menu's own cursor sounds (api.SND)
+const SND_OPEN = FORGE + "Sound/Monster2.ogg";
 
 export async function setTherioformLook(actor, { img = "", size = 100 } = {}) {
   if (!actor?.isOwner) return false;
@@ -33,7 +36,8 @@ function lookLeft(api) {
 }
 function lookRight(api) {
   const a = api.actor, look = formLookOf(a), live = formsOf(a), have = known(a);
-  const chips = have.length ? have.map((f) => `<span class="mu-chip${live.includes(f) ? " on" : ""}">${cap(f)}</span>`).join("") : `<span class="mut">No therioforms learned yet.</span>`;
+  const chips = have.length ? have.map((it) => { const f = it.name.toLowerCase(), on = live.includes(f);
+    return `<span class="mu-chip${on ? " on" : ""}" data-mu-nav data-tooltip="${api.esc(it.name)}${on ? " · active now" : ""}"><img src="${api.esc(it.img || "icons/svg/aura.svg")}" alt=""><b>${api.esc(cap(f))}</b></span>`; }).join("") : `<span class="mut">No therioforms learned yet.</span>`;
   return `<div class="fu-cls-mu"><div class="mu-h">${look.img ? "Your art is in" : "Form overlays"}</div>
     <p>${look.img ? "While any form is active, this art takes your battler's place in battle." : "While a form is active, its look is drawn on your battler: wings, claws, scales, glows."}</p>
     <p class="mut">Draw the art facing the same way as your battler, with the feet on the bottom edge. Size 100% = your battler's height.</p>
@@ -65,8 +69,12 @@ const CSS = `
 .fu-cls-mu .mu-b:hover:not([disabled]) { box-shadow: 0 0 0 2px #c99a3c; }
 .fu-cls-mu .mu-b:active:not([disabled]) { transform: scale(1.06,.92); }
 .fu-cls-mu .mu-size { display: flex; align-items: center; gap: 8px; font-weight: 700; } .fu-cls-mu .mu-size input { flex: 1; }
-.fu-cls-mu .mu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.fu-cls-mu .mu-chip { padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.45); border: 1px solid rgba(122,106,85,.35); font: 700 12px Inter, sans-serif; }
+.fu-cls-mu .mu-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fu-cls-mu .mu-chip { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 8px; background: rgba(255,255,255,.45);
+  border: 1px solid rgba(122,106,85,.35); font: 700 12px Inter, sans-serif; transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
+.fu-cls-mu .mu-chip img { width: 26px; height: 26px; border-radius: 6px; flex: none; border: 0; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.fu-cls-mu .mu-chip b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fu-cls-mu .mu-chip:hover { transform: translateY(-1px) scale(1.03); }
 .fu-cls-mu .mu-chip.on { background: linear-gradient(#cfe9a6, #8fc35a); border-color: #6c9a3a; }
 .fu-cls-mu .mut { opacity: .7; font-size: 12px; }
 `;
@@ -79,16 +87,22 @@ registerClassPage({
   tabs: () => [{ id: "look", label: "Therioform" }],
   left: lookLeft,
   right: lookRight,
+  enter(api) { api.play?.(SND_OPEN, 0.5); },
   async click(api, action) {
-    if (action === "mu-pick") { api.play?.(api.SND?.move); pick(api); return; }
-    if (action === "mu-clear") { await setTherioformLook(api.actor, { img: "" }); api.toast("Back to the form overlays"); api.render(); }
+    if (action === "mu-pick") { api.play?.(api.SND?.ok, 0.45); pick(api); return; }
+    if (action === "mu-clear") { api.play?.(api.SND?.back, 0.45); await setTherioformLook(api.actor, { img: "" }); api.toast("Back to the form overlays"); api.render(); }
   },
   mount(api) {
+    // the menu's cursor sound on hovering this page's controls
+    for (const el of api.root()?.querySelectorAll?.(".fu-cls-mu .mu-b:not([disabled]), .fu-cls-mu [data-mu-nav]") ?? []) {
+      if (el.__muNav) continue; el.__muNav = true;
+      el.addEventListener("pointerenter", () => api.play?.(api.SND?.move, 0.3));
+    }
     const el = api.root()?.querySelector?.("[data-mu-size]");
     if (!el || el.__mu) return;
     el.__mu = true;
     el.addEventListener("input", () => { const b = el.parentElement?.querySelector("b"); if (b) b.textContent = el.value + "%"; });
-    el.addEventListener("change", async () => { const cur = formLookOf(api.actor); if (!cur.img) return; await setTherioformLook(api.actor, { img: cur.img, size: el.value }); api.render(); });
+    el.addEventListener("change", async () => { api.play?.(api.SND?.move, 0.4); const cur = formLookOf(api.actor); if (!cur.img) return; await setTherioformLook(api.actor, { img: cur.img, size: el.value }); api.render(); });
   },
 });
 
