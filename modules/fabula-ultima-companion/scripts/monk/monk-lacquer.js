@@ -60,6 +60,14 @@ const CSS = `
 .fu-mklac .mkl-sec { padding: 10px 18px; }
 .fu-mklac .mkl-lbl { font: 600 11.5px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--mut); margin-bottom: 6px; display: flex; gap: 8px; align-items: baseline; }
 .fu-mklac .mkl-lbl b { color: var(--gold); letter-spacing: .04em; font-size: 12px; }
+.fu-mklac .mkl-foldh { width: 100%; background: none; border: 0; padding: 2px 0; margin-bottom: 0; cursor: pointer; text-align: left; align-items: center; pointer-events: auto; }
+.fu-mklac .mkl-foldh:hover { color: var(--txt); } .fu-mklac .mkl-foldh:focus-visible { outline: 1px solid var(--gold); }
+.fu-mklac .mkl-fold.open .mkl-foldh { margin-bottom: 6px; }
+.fu-mklac .mkl-chev { font-style: normal; color: var(--gold); display: inline-block; transition: transform .2s ease; width: 10px; }
+.fu-mklac .mkl-fold.open .mkl-chev { transform: rotate(90deg); }
+.fu-mklac .mkl-minis { margin-left: auto; display: inline-flex; gap: 4px; }
+.fu-mklac .mkl-mini { width: 20px; height: 20px; border-radius: 4px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--rim2); }
+.fu-mklac .mkl-mini.sh { box-shadow: 0 0 0 1px var(--rim2), 0 0 0 3px rgba(241,207,126,.35); }
 .fu-mklac .mkl-string { display: flex; gap: 12px; align-items: center; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--rim) 45%, transparent); background: #0005; border-radius: 2px; }
 .fu-mklac .mkl-string .fu-mkb { margin: -4px 0 -6px; }
 .fu-mklac .mkl-string .fu-mkb > * { transition: transform .3s ease; }

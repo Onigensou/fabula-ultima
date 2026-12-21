@@ -112,6 +112,8 @@ function rowsFrom(load) {
 
 // ───────── the one open panel on this client
 let _cur = null;
+// Clarity section open/closed (user 12-22: collapsed by default to save height; remembered until reload)
+let _clOpen = false;
 export const isPanelOpen = () => !!_cur && !_cur.watch;
 export const openPanelMode = () => (_cur && !_cur.watch ? _cur.mode : null);
 export function closePanel() { _cur?.cancel?.(); }
@@ -264,6 +266,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     r: "<b>Resolve bead.</b> After your first release, 2 land at the start of each of your turns, up to your limit. Every pair lights one Clarity benefit.",
     e: "<b>Empty place.</b> Your limit is half your WLP die. Empty places fill with Resolve beads at the start of your turns.",
     string: "<b>Soul Beads.</b> White-gold beads are Core, blue beads are Resolve. Releasing beads costs <span class='mp'>2 MP</span> per bead.",
+    clfold: "<b>Clarity.</b> Click to show or hide your Clarity benefits. The small icons are the benefits on now; a gold ring means it is shared.",
     slotReady: "<b>Pair ready.</b> A menu asks for this benefit at the start of your turn: first the kind, then the status or damage type.",
     slotNeed: "<b>Needs a pair.</b> Gather two more Resolve beads to light another benefit, up to your Clarity SL.",
     cc: "<b>Crystal Clear.</b> When every bead on your string is a Resolve bead: +2 to Defense, Magic Defense and Accuracy Checks.",
@@ -291,6 +294,11 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     if (a === "pair") return DESC.pair;
     return DESC[a] ?? "";
   }
+  // collapsed Clarity header: the lit benefits as small icons (+ a dot when shared)
+  function litMini(picks, lit) {
+    const ic = picks.slice(0, lit).map((L) => `<img class="mkl-mini${rowFaces(L).length ? " sh" : ""}" src="${optIcon(L.k, L.v)}" alt="${esc(optName(L.k, L.v))}">`).join("");
+    return ic ? `<span class="mkl-minis">${ic}</span>` : "";
+  }
   function clarityHTML() {
     const clSl = num(sk().clarity), lit = Math.min(litN(res()), setRows().length), picks = setRows(), pairsNow = Math.floor(res() / 2);
     const rows = [];
@@ -315,7 +323,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     const str = stringHTML({ core: core(), res: res(), lim: lim(), ...LAC.panelString, clarSl: clSl, pairs: true, land: H.landBeads });
     return `<div class="fu-mklac mkl-card${H.watch ? " ro" : ""}">${lacHead("Soul Beads", who ? `${who} · Monk` : "Monk", extra)}
       <div class="mkl-sec"><div class="mkl-string${res() < 2 ? " nopair" : ""}" style="--mk-drop:${LAC.noPairDrop}px" data-mkd="string">${str}<span class="mkl-cnt"><b class="c">${core()}</b> Core · <b class="r">${res()}</b> Resolve · limit ${lim()}${H.v.active ? "" : " · out of battle"}</span></div></div>
-      ${clSl ? `<div class="mkl-rule"></div><div class="mkl-sec"><div class="mkl-lbl">Clarity <b>SL ${clSl}</b> · ${lit} on</div>${rows.join("")}</div>`
+      ${clSl ? `<div class="mkl-rule"></div><div class="mkl-sec mkl-fold${_clOpen ? " open" : ""}"><button type="button" class="mkl-lbl mkl-foldh" data-mkfold="1" aria-expanded="${_clOpen}" data-mkd="clfold"><i class="mkl-chev">▸</i>Clarity <b>SL ${clSl}</b> · ${lit} on${_clOpen ? "" : litMini(picks, lit)}</button>${_clOpen ? rows.join("") : ""}</div>`
         : `<div class="mkl-rule"></div><div class="mkl-sec"><div class="mkl-nocl">Learn <b>Clarity</b> to gain benefits from your pairs of Resolve beads.</div></div>`}
       ${boxes.length ? `<div class="mkl-rule"></div><div class="mkl-sec mkl-duo">${boxes.join("")}</div>` : ""}
       <div class="mkl-desc" data-mkdesc="1">${descFor(H.hover) || DESC.string}</div></div>`;
@@ -528,6 +536,8 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   }
 
   host.addEventListener("click", (e) => {
+    // the Clarity fold works on every copy (owner, ally watch, GM): it only changes this screen
+    if (e.target.closest("[data-mkfold]")) { _clOpen = !_clOpen; paint(); return; }
     if (H.watch || done) return;
     if (Date.now() - lastDrag < 80) return;
     const opt = e.target.closest("[data-mkopt]");
