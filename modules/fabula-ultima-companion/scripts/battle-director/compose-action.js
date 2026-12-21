@@ -41,6 +41,7 @@ import { holdPlateDrawer, notePlateAnswered } from "./director-player-hud.js";
 import { tabAlert, tabAlertClear } from "./tab-alert.js";
 import { requestTargeting } from "./target-picker.js";
 import { pickWeaponMode, pickSwingRanges, applySwingRanges } from "./weapon-mode-picker.js";
+import { unarmedHintFor } from "../shared/unarmed.js";
 import { pickSkill, gatherSkillsForActor, filterBySkillTypes } from "./skill-picker.js";
 import { pickItem } from "./item-picker.js";
 import { getLinkedSkillUuid, gatherConsumables, gatherCreatables, readActorIp } from "./item-resource.js";
@@ -690,6 +691,8 @@ async function composeAttack({ director, snap, token, eligible, cancelSentinel, 
       // itself down if the race resolves against us.
       externalCancel: cancelSentinel,
       focusValue,
+      // Hands full while Akromorphosis / therioforms boost unarmed strikes: a greyed row says why.
+      unarmedHint: (() => { try { return unarmedHintFor(token?.actor ?? null); } catch { return null; } })(),
     }),
     cancelSentinel,
   );

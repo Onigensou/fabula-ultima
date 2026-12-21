@@ -101,6 +101,26 @@ export function isEmptyHand(actor, which) {
 export const hasUnarmedStrike = (actor) => isEmptyHand(actor, "main") || isEmptyHand(actor, "off");
 
 /**
+ * The Attack picker's greyed "Unarmed Strike" row (Mutant UX, 2026-12-21): a PC whose
+ * skills or live effects boost unarmed strikes (Akromorphosis, manifested therioforms,
+ * any live unarmed_* rule key) but whose hands are both full gets told why there is no
+ * unarmed strike to pick. Core p.129: only an empty hand strikes; freeing one takes the
+ * Equipment action. Null when the strike is available or nothing boosts it.
+ */
+export function unarmedHintFor(actor) {
+  if (!actor || getActorKind(actor) !== "pc" || hasUnarmedStrike(actor)) return null;
+  let boosted = false;
+  try {
+    boosted = (actor.items ?? []).some((i) => /^(greater )?akromorphosis$/i.test(String(i?.name ?? "").trim()))
+      || (actor.effects ?? []).some((e) => !e?.disabled && e?.flags?.[NS]?.tfaForm)
+      || ["unarmed_category", "unarmed_multi", "unarmed_targets_insight", "unarmed_reach_flying"].some((k) => liveValues(actor, k).length);
+  } catch { boosted = false; }
+  if (!boosted) return null;
+  const item = unarmedStrikeItem();
+  return { name: String(item?.name ?? "Unarmed Strike"), imageUrl: item?.img ?? null, reason: "Hands full: use Equipment to free a hand" };
+}
+
+/**
  * Does a weapon swing made with `uuid` count as an unarmed strike? `strict` leaves out weapons
  * that only share its category and Greater Akromorphosis (Therion Ripper).
  */

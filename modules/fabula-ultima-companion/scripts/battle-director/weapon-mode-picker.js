@@ -171,7 +171,7 @@ function pairMeta(first, second) {
   ], a === b ? a : `${a} &rarr; ${b}`);
 }
 
-export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWeapon = null, allowTriple = false, flailWeapon = null, allowFlailTwin = false, allowTwoWeapon = false, twoWeaponSolo = false, multiAttack = null, virtualAttacks = [], rangeBlock = null, modeBlock = null, externalCancel = null, focusValue = null }) {
+export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWeapon = null, allowTriple = false, flailWeapon = null, allowFlailTwin = false, allowTwoWeapon = false, twoWeaponSolo = false, multiAttack = null, virtualAttacks = [], rangeBlock = null, modeBlock = null, externalCancel = null, focusValue = null, unarmedHint = null }) {
   const arrow = `<i class="fa-solid fa-arrow-right" style="opacity:0.55; font-size:10.5px;"></i>`;
   const sections = [];
 
@@ -387,6 +387,25 @@ export async function pickWeaponMode({ director, mainWeapon, offWeapon, thirdWea
         items: versatile.map(([va, i]) => row(va, i)),
       });
     }
+  }
+
+  // Hands full while something boosts unarmed strikes (shared/unarmed.js unarmedHintFor): a greyed
+  // row that says why there is no unarmed strike, instead of it silently missing.
+  if (unarmedHint && sections.length) {
+    sections.push({
+      label: "Unarmed",
+      hint: null,
+      items: [{
+        value: "unarmed-hint",
+        imageUrl: safeUrl(unarmedHint.imageUrl),
+        fallbackIcon: "fa-hand-fist",
+        primary: escapeHtml(unarmedHint.name),
+        secondary: "Your empty hands strike. Both hands are holding a weapon right now.",
+        badges: [],
+        disabled: true,
+        stamp: escapeHtml(unarmedHint.reason),
+      }],
+    });
   }
 
   if (!sections.length) { warn("pickWeaponMode: no weapon options to show"); return null; }

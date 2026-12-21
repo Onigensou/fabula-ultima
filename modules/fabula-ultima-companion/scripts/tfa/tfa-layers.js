@@ -41,14 +41,17 @@ export function emitTfaLayersHidden(hidden) {
   try { _socket?.executeForOthers?.(ACTION_VIS, !!hidden); } catch { /* no socket */ }
 }
 
+// The root must NOT be a stacking context (no position / z-index / opacity on it): the light clips blend plus-lighter
+// with the battle canvas behind them, and an isolated root showed their opaque black frame as a box (Pterotheria,
+// 2026-12-21). z-index and the show/hide fade sit on the children instead.
 function ensureStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const el = document.createElement("style");
   el.id = STYLE_ID;
   el.textContent = `
-.fud-tfa-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: ${Z}; transition: opacity .45s ease; }
-.fud-tfa-layer.is-anim-hidden { opacity: 0 !important; }
-.fud-tfa-layer > * { position: fixed; pointer-events: none; image-rendering: pixelated; }
+.fud-tfa-layer { position: static; width: 0; height: 0; pointer-events: none; }
+.fud-tfa-layer > * { position: fixed; pointer-events: none; image-rendering: pixelated; z-index: ${Z}; transition: filter .45s ease; }
+.fud-tfa-layer.is-anim-hidden > *, .fud-tfa-layer.is-off > * { filter: opacity(0); }
 .fud-tfa-layer img { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; }
 .fud-tfa-layer .tfa-light { mix-blend-mode: plus-lighter; }
 .fud-tfa-layer canvas { left: 0; top: 0; }
@@ -186,9 +189,9 @@ function drop(tokenId) {
 function tick() {
   for (const [id, r] of _recs) {
     const token = canvas?.tokens?.get?.(id);
-    if (!token || token.destroyed) { if (++r.missing > 30) drop(id); else r.root.style.opacity = "0"; continue; }
+    if (!token || token.destroyed) { if (++r.missing > 30) drop(id); else r.root.classList.add("is-off"); continue; }
     r.missing = 0;
-    r.root.style.opacity = token.visible === false ? "0" : "1";
+    r.root.classList.toggle("is-off", token.visible === false);
     const b = body(token), now = Date.now() - r.t0, s = b.H / 130;
     if (r.mecha && !_hidden) meshHide(token);
     for (const fx of r.fx) { fx.flip = fx.flipOf(b); placeFx(fx, b, fx.at(b)); }
