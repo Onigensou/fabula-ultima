@@ -30,16 +30,66 @@
       "damage_bonus": "0",
       "description": "<p>When you remove a <strong>magiseed</strong> from your <strong>garden</strong>, you may choose one creature you can see: if that creature is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, they recover <strong>[5 + (SL × 5)] Hit Points</strong>.</p>",
       "duration": "",
+      "effect_table": {
+        "0": {
+          "$deleted": false,
+          "chain_steps": "tl_pick, tl_heal, tl_anim",
+          "effect_kind": "chain",
+          "effect_label": "tl_root"
+        },
+        "1": {
+          "$deleted": false,
+          "auto_confirm_when_obvious": true,
+          "candidate_source": "combat",
+          "count": "1",
+          "effect_kind": "targeting",
+          "effect_label": "tl_pick",
+          "exclude_defeated": true,
+          "iteration_mode": "together",
+          "mode": "exact",
+          "skip_when_passive": false,
+          "target_filter": "AE_COUNT_CRISIS > 0",
+          "target_prompt": "Tree of Life: a creature in Crisis recovers HP"
+        },
+        "2": {
+          "$deleted": false,
+          "effect_kind": "grant",
+          "effect_label": "tl_heal",
+          "grant_amount": "5 + SL * 5",
+          "grant_resource": "hp",
+          "on_empty": "skip",
+          "target_ref": "tl_pick"
+        },
+        "3": {
+          "$deleted": false,
+          "anim_take": "fl_heal",
+          "anim_variant": "{\"seed\":\"s-lily\",\"t\":2}",
+          "effect_kind": "floralist_anim",
+          "effect_label": "tl_anim",
+          "target_ref": "tl_pick"
+        }
+      },
       "heroic_requirement": "",
-      "implementation_note": "Automated: when a seed leaves your garden (full Clock, Graft, Wrathful Carnation, battle end), the panel lists the creatures in Crisis; pick one to recover 5 + SL × 5 HP, or Skip. No ask when nobody is in Crisis.",
+      "implementation_note": "Automated: when a magiseed leaves your garden (full Clock, Graft, Wrathful Carnation's uproot), Tree of Life is a reaction card in your hand while a creature is in Crisis. Play it, then pick the creature: it recovers 5 + SL × 5 HP. Pass skips it.",
       "isCheck": false,
       "isFacet": false,
       "isHeroic": false,
       "isOffensiveSpell": false,
+      "isReaction": true,
       "level": "1",
       "max_level": "5",
       "name": "Tree of Life",
       "optional_params": {},
+      "reaction_config_table": {
+        "0": {
+          "$deleted": false,
+          "condition_formula": "ANY_ALLY_IN_CRISIS + ANY_ENEMY_IN_CRISIS + AE_COUNT_CRISIS > 0",
+          "reaction_effect_ref": "tl_root",
+          "reaction_passive_mode": "ask",
+          "reaction_source": "self",
+          "reaction_trigger": "magiseed_leaves_garden"
+        }
+      },
       "rolled_atr1": "-",
       "rolled_atr2": "-",
       "skill_animation_mode": "default",

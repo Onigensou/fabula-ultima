@@ -1672,7 +1672,7 @@
           "heroic_requirement": "You must have mastered one or more Classes among Darkblade and Floralist, and must have acquired the Chloromancy Skill.",
           "id": "nfaBrambleheart1",
           "img": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Elsword/Rena/AnemosPassive1.png",
-          "implementation_note": "Automated: Resistant to light and poison. After you lose HP while in Crisis with a seed planted, the Garden panel asks to fill 1 section. Shadow Strike asks Dark or Poison; Poison adds 2 × your filled sections.",
+          "implementation_note": "Automated: Resistant to light and poison. After you lose HP while in Crisis with a seed planted (Clock not full), Brambleheart is a reaction card: play it to fill 1 section. Shadow Strike asks Dark or Poison; Poison adds 2 × your filled sections.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
@@ -1687,9 +1687,9 @@
           "reaction_config_table": {
             "0": {
               "$deleted": false,
-              "condition_formula": "FLAG_GARDEN_SEEDED == 1",
+              "condition_formula": "FLAG_GARDEN_SEEDED == 1 && FLAG_GARDEN_T < 4 && AE_COUNT_CRISIS > 0",
               "reaction_effect_ref": "bh_fill",
-              "reaction_passive_mode": "force",
+              "reaction_passive_mode": "ask",
               "reaction_resource_filter": "hp",
               "reaction_source": "self",
               "reaction_trigger": "creature_lose_resource"
@@ -1802,16 +1802,80 @@
           "damage_bonus": "0",
           "description": "<p>After you <strong>plant a magiseed</strong> through the <strong>Chloromancy</strong> Skill (not when using 【📜<strong>Graft】</strong>), you may <strong>choose one option</strong>:</p><ul><li>Perform a free 【⚔️Attack】 with an equipped weapon</li><li>Perform the 【📕Spell】 action for free, casting a spell with a total <strong>Mind Point</strong> cost equal to or lower than <strong>[5 + (SL × 5)]</strong> (you must still pay its MP cost).</li></ul><p>Treat the <strong>High Roll (HR)</strong> of your <strong>Accuracy Check</strong> or <strong>Magic Check</strong> as being equal to 0 when determining damage dealt by this attack or spell.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "bg_used, bg_atk_go",
+              "effect_kind": "chain",
+              "effect_label": "bg_atk"
+            },
+            "1": {
+              "$deleted": false,
+              "chain_steps": "bg_used, bg_spl_go",
+              "effect_kind": "chain",
+              "effect_label": "bg_spl"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "floralist_bg",
+              "effect_label": "bg_used"
+            },
+            "3": {
+              "$deleted": false,
+              "action_ref": "Attack",
+              "effect_kind": "free_action",
+              "effect_label": "bg_atk_go",
+              "free_hr_as_zero": true,
+              "menu_description": "Battle Gardening: a free attack (High Roll counts as 0).",
+              "menu_label": "Battle Gardening",
+              "source_label": "Battle Gardening"
+            },
+            "4": {
+              "$deleted": false,
+              "action_ref": "Spell",
+              "effect_kind": "free_action",
+              "effect_label": "bg_spl_go",
+              "free_hr_as_zero": true,
+              "max_mp_cost": "5 + SL * 5",
+              "menu_description": "Battle Gardening: a free spell up to 5 + SL × 5 MP (High Roll counts as 0).",
+              "menu_label": "Battle Gardening",
+              "source_label": "Battle Gardening"
+            }
+          },
           "heroic_requirement": "",
-          "implementation_note": "Automated: right after Chloromancy plants a seed (not after Graft), the Garden panel asks: a free attack with an equipped weapon, or a free spell up to 5 + SL × 5 MP (you pay its MP). High Roll counts as 0. Skip is fine.",
+          "implementation_note": "Automated: right after Chloromancy plants a seed (not after Graft), two reaction cards: Battle Gardening: Attack (a free attack with an equipped weapon) and Battle Gardening: Spell (a free spell up to 5 + SL × 5 MP; you pay its MP). High Roll counts as 0. Playing one closes both (one free action per plant); Pass skips them.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "3",
           "name": "Battle Gardening",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_BG == 0",
+              "reaction_effect_ref": "bg_atk",
+              "reaction_offer_label": "Battle Gardening: Attack",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_source_skill": "Chloromancy",
+              "reaction_trigger": "creature_finishes_action"
+            },
+            "1": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_BG == 0",
+              "reaction_cost_text": "The spell's MP",
+              "reaction_effect_ref": "bg_spl",
+              "reaction_offer_label": "Battle Gardening: Spell",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_source_skill": "Chloromancy",
+              "reaction_trigger": "creature_finishes_action"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>Free Spell MP Cap</strong></p></td></tr><tr><td><p>1</p></td><td><p>10</p></td></tr><tr><td><p>2</p></td><td><p>15</p></td></tr><tr><td><p>3</p></td><td><p>20</p></td></tr></tbody></table>",
@@ -2318,16 +2382,35 @@
           "damage_bonus": "0",
           "description": "<p>Once per turn when a <strong>magiseed</strong> leaves your <strong>garden</strong>, if that magiseed has one or more “<strong>at the end of your turn</strong>” effects, you may spend <strong>20 Mind Points</strong>. If you do, reproduce <strong>one</strong> of those effects (you may also choose an effect that doesn’t match the current sections of your <strong>Growth Clock</strong>).</p><p>Additionally, if you have acquired the 【📜<strong>Verdant Sway】</strong> Skill, your <strong>Rituals</strong> can now also influence and control <strong>soldier-Rank</strong> creatures belonging to the <strong>plant</strong> Species (but you are still unable to create them).</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "effect_kind": "floralist_greater",
+              "effect_label": "gc_go"
+            }
+          },
           "heroic_requirement": "You must have mastered the Floralist Class.",
-          "implementation_note": "Automated: once per turn when a seed with \"at the end of your turn\" rows leaves, the panel lists those rows; pay 20 MP to fire one now (any section). The plant-control part is story (ask the GM).",
+          "implementation_note": "Automated: once per turn, when a magiseed with \"at the end of your turn\" rows leaves your garden and you have 20 MP, Greater Chloromancy is a reaction card in your hand. Play it: the Garden panel lists the seed's rows; pick one, pay 20 MP, and it fires now (any section). Closing the panel gives the card back. The plant-control part is story (ask the GM).",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": true,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "1",
           "name": "Greater Chloromancy",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "FLAG_GARDEN_GREATER_OK == 1",
+              "reaction_cost_text": "20 MP",
+              "reaction_effect_ref": "gc_go",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "magiseed_leaves_garden"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_range": "",
@@ -2622,16 +2705,66 @@
           "damage_bonus": "0",
           "description": "<p>When you remove a <strong>magiseed</strong> from your <strong>garden</strong>, you may choose one creature you can see: if that creature is in <a class=\"content-link\" data-uuid=\"JournalEntry.GJevbCPM8cffm1QM\" data-id=\"GJevbCPM8cffm1QM\" data-type=\"JournalEntry\">Crisis</a>, they recover <strong>[5 + (SL × 5)] Hit Points</strong>.</p>",
           "duration": "",
+          "effect_table": {
+            "0": {
+              "$deleted": false,
+              "chain_steps": "tl_pick, tl_heal, tl_anim",
+              "effect_kind": "chain",
+              "effect_label": "tl_root"
+            },
+            "1": {
+              "$deleted": false,
+              "auto_confirm_when_obvious": true,
+              "candidate_source": "combat",
+              "count": "1",
+              "effect_kind": "targeting",
+              "effect_label": "tl_pick",
+              "exclude_defeated": true,
+              "iteration_mode": "together",
+              "mode": "exact",
+              "skip_when_passive": false,
+              "target_filter": "AE_COUNT_CRISIS > 0",
+              "target_prompt": "Tree of Life: a creature in Crisis recovers HP"
+            },
+            "2": {
+              "$deleted": false,
+              "effect_kind": "grant",
+              "effect_label": "tl_heal",
+              "grant_amount": "5 + SL * 5",
+              "grant_resource": "hp",
+              "on_empty": "skip",
+              "target_ref": "tl_pick"
+            },
+            "3": {
+              "$deleted": false,
+              "anim_take": "fl_heal",
+              "anim_variant": "{\"seed\":\"s-lily\",\"t\":2}",
+              "effect_kind": "floralist_anim",
+              "effect_label": "tl_anim",
+              "target_ref": "tl_pick"
+            }
+          },
           "heroic_requirement": "",
-          "implementation_note": "Automated: when a seed leaves your garden (full Clock, Graft, Wrathful Carnation, battle end), the panel lists the creatures in Crisis; pick one to recover 5 + SL × 5 HP, or Skip. No ask when nobody is in Crisis.",
+          "implementation_note": "Automated: when a magiseed leaves your garden (full Clock, Graft, Wrathful Carnation's uproot), Tree of Life is a reaction card in your hand while a creature is in Crisis. Play it, then pick the creature: it recovers 5 + SL × 5 HP. Pass skips it.",
           "isCheck": false,
           "isFacet": false,
           "isHeroic": false,
           "isOffensiveSpell": false,
+          "isReaction": true,
           "level": "1",
           "max_level": "5",
           "name": "Tree of Life",
           "optional_params": {},
+          "reaction_config_table": {
+            "0": {
+              "$deleted": false,
+              "condition_formula": "ANY_ALLY_IN_CRISIS + ANY_ENEMY_IN_CRISIS + AE_COUNT_CRISIS > 0",
+              "reaction_effect_ref": "tl_root",
+              "reaction_passive_mode": "ask",
+              "reaction_source": "self",
+              "reaction_trigger": "magiseed_leaves_garden"
+            }
+          },
           "rolled_atr1": "-",
           "rolled_atr2": "-",
           "skill_information": "<table style=\"width: 100%; text-align: center;\"><tbody><tr><td><p><strong>Level</strong></p></td><td><p><strong>HP Recovered</strong></p></td></tr><tr><td><p>1</p></td><td><p>10</p></td></tr><tr><td><p>2</p></td><td><p>15</p></td></tr><tr><td><p>3</p></td><td><p>20</p></td></tr><tr><td><p>4</p></td><td><p>25</p></td></tr><tr><td><p>5</p></td><td><p>30</p></td></tr></tbody></table>",

@@ -10,6 +10,838 @@
   },
   "effects": [
     {
+      "_id": "0gPfRdgHeTQyhd7d",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Sword, Melee · Accuracy DEX + INS +1 · Damage HR + 14 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "0gPfRdgHeTQyhd7d",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.0gPfRdgHeTQyhd7d"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/claymore.webp",
+      "name": "Module: Claymore",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "6vAZrrVMz0CEbhl4",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Sword, Melee · Accuracy DEX + INS +1 · Damage HR + 8 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "6vAZrrVMz0CEbhl4",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.6vAZrrVMz0CEbhl4"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/sword.webp",
+      "name": "Module: Sword",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "7czxs9jtumXAvrjs",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Dagger, Melee · Accuracy DEX + INS +1 · Damage HR + 6 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "7czxs9jtumXAvrjs",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.7czxs9jtumXAvrjs"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/blade.webp",
+      "name": "Module: Blade",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "9mKTyui4cgSQEZDN",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · 1 IP: damage back</p><p>After a creature aboard this personal vehicle is hit by a ranged attack, if you are driving this vehicle, you may spend 1 Inventory Point. If you do, the attacker suffers 10 physical damage (after their attack has been resolved). This amount increases by 5 damage if you are level 20 or higher, or by 10 damage if you are level 40 or higher.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "9mKTyui4cgSQEZDN",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.9mKTyui4cgSQEZDN"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/counterstrike.png",
+      "name": "Module: Counterstrike",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AiCJRuSsqnaqcPBF",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Arcane, Melee · Accuracy DEX + WLP · Damage HR + 8 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "AiCJRuSsqnaqcPBF",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.AiCJRuSsqnaqcPBF"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/arcane.webp",
+      "name": "Module: Arcane",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "AniBFOtXyW1DDcZn",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Passengers 1 · Distance ×2 · 1 weapon, 1 armor, any support modules.</p><p>If you use the Heart in the Engine Skill with this personal vehicle, ignore the MP cost.</p><p>Chosen once: it stays until Personal Vehicle is refunded to level 0.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "AniBFOtXyW1DDcZn",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.AniBFOtXyW1DDcZn"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/steed.png",
+      "name": "Frame: Steed",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "B5an0DDAmXNiNjrw",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Brawling, Melee · Accuracy DEX + INS · Damage HR + 8 physical</p><p>This weapon can be used to interact with the scene as if it were a free hand.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "B5an0DDAmXNiNjrw",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.B5an0DDAmXNiNjrw"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/claw.webp",
+      "name": "Module: Claw",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "BnfdIdlBHlTBggDz",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · </p><p>Each time you enable this module on your personal vehicle, choose a damage type: air, bolt, earth, fire or ice. Creatures aboard this personal vehicle are treated as being Resistant to the chosen damage type as long as this module remains enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "BnfdIdlBHlTBggDz",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.BnfdIdlBHlTBggDz"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/antielement.png",
+      "name": "Module: Anti-Element",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "Cbx8ZtaZnUAYrEqS",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Armor module · DEF DEX die + 2 · M.DEF INS die + 1</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "Cbx8ZtaZnUAYrEqS",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.Cbx8ZtaZnUAYrEqS"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/flexible.webp",
+      "name": "Module: Flexible Plating",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "cld640SltqZDpGs2",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · Act again on boarding</p><p>When you enter this personal vehicle on your turn during a conflict, you may immediately perform an additional action.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "cld640SltqZDpGs2",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.cld640SltqZDpGs2"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/rapid.png",
+      "name": "Module: Rapid Interface",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "cQEtgDuwnSnHvtY3",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Heavy, Melee · Accuracy DEX + INS · Damage HR + 12 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "cQEtgDuwnSnHvtY3",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.cQEtgDuwnSnHvtY3"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/axe.webp",
+      "name": "Module: Axe",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "czC4pywHdywiNUx5",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Spear, Melee · Accuracy DEX + INS · Damage HR + 10 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "czC4pywHdywiNUx5",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.czC4pywHdywiNUx5"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/spear.webp",
+      "name": "Module: Spear",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "E6CkNecoVswX321R",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Firearm, Ranged · Accuracy DEX + INS · Damage HR + 10 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled. Additionally, when you perform the Attack action and attack with this weapon module, you may perform two separate attacks instead of one (against the same target or against different targets). If you do, both attacks follow the rules for two-weapon fighting: each attack loses the multi property and cannot gain it, and you treat the High Roll of each Accuracy Check as being equal to 0 when determining damage.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "E6CkNecoVswX321R",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.E6CkNecoVswX321R"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/machinegun.png",
+      "name": "Module: Machine Gun",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "EA4wO8GxXGRArlFz",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · Passengers use the plating (Mecha and Steed only)</p><p>(Mecha and Steed frames only) While you are driving this personal vehicle, if it has a Heavy, Runic, or Standard Plating module enabled, all passengers aboard may treat their Defense and Magic Defense scores as being equal to those provided by the armor module in question (they may still use their normal scores if those are better).</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "EA4wO8GxXGRArlFz",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.EA4wO8GxXGRArlFz"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/expanded.png",
+      "name": "Module: Expanded Plating",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "FDQpGf7wF9XSHPhS",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · +1 passenger (Mecha and Steed only)</p><p>(Mecha and Steed only) This personal vehicle can transport an additional human-sized passenger.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "FDQpGf7wF9XSHPhS",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.FDQpGf7wF9XSHPhS"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/seat.png",
+      "name": "Module: Seat",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "FU96BXpCDKgifXGP",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · +2 speed checks</p><p>While driving this personal vehicle, you gain a +2 bonus to all Opposed Checks that rely on speed and rapid maneuvers.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "FU96BXpCDKgifXGP",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.FU96BXpCDKgifXGP"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/turbo.png",
+      "name": "Module: Turbo",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
       "_id": "FyFFS1Uq73DMrCdQ",
       "_stats": {
         "compendiumSource": null,
@@ -66,6 +898,1150 @@
       "system": {},
       "tint": "#ffffff",
       "transfer": true,
+      "type": "base"
+    },
+    {
+      "_id": "gDOhxpACp4dEOQis",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Heavy, Melee · Accuracy DEX + INS · Damage HR + 16 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "gDOhxpACp4dEOQis",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.gDOhxpACp4dEOQis"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/scythe.webp",
+      "name": "Module: Scythe",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "GtLI48TSZMnMiLw2",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Spear, Melee · Accuracy DEX + INS +1 · Damage HR + 14 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "GtLI48TSZMnMiLw2",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.GtLI48TSZMnMiLw2"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/trident.webp",
+      "name": "Module: Trident",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "htNEnRW77htMQZTG",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Armor module · DEF 12 · M.DEF 8 · martial</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "htNEnRW77htMQZTG",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.htNEnRW77htMQZTG"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/heavy.webp",
+      "name": "Module: Heavy Plating",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "IPKlEAb9wy3kwD8M",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · Flies · counts as two · counts as two</p><p>(counts as two enabled modules) This personal vehicle can fly, and its distance becomes ×3. While you are driving this personal vehicle, your melee attacks can target flying creatures, and none of the creatures inside the personal vehicle can be targeted by melee attacks unless the attacker is flying or is somehow able to reach flying targets. These benefits do not apply while the personal vehicle is inactive or grounded, while you are in Crisis, or while you are covering another creature with the Guard action. Additionally, if a creature aboard this personal vehicle suffers air, bolt or ice damage during a conflict, the benefits of this module cease until the start of your next turn.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "IPKlEAb9wy3kwD8M",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.IPKlEAb9wy3kwD8M"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/aerial.png",
+      "name": "Module: Aerial",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "jbAfjLc8KqfOw6fn",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module ·  (Exoskeleton and Mecha only)</p><p>(Exoskeleton and Mecha frames only) Each time you enable this module on your personal vehicle, choose one of its disabled weapon modules. As long as the chosen module is disabled and this module is enabled, you may use an action to perform a free attack with that weapon module.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "jbAfjLc8KqfOw6fn",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.jbAfjLc8KqfOw6fn"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/secondary.png",
+      "name": "Module: Secondary Offensive",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "llTnGf71KgtiAgI8",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · +2 brute-force checks (Exoskeleton and Mecha only)</p><p>(Exoskeleton and Mecha frames only) While driving this personal vehicle, you gain a +2 bonus to all Opposed Checks that rely on brute force or physical resistance.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "llTnGf71KgtiAgI8",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.llTnGf71KgtiAgI8"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/power.png",
+      "name": "Module: Power",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "lxPtfNv6JjXdFXJq",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Armor module · DEF 11 · M.DEF 10 · martial</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "lxPtfNv6JjXdFXJq",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.lxPtfNv6JjXdFXJq"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/standard.webp",
+      "name": "Module: Standard Plating",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "M1uEWfOWyFEVyAqn",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · counts as a shield (+2 DEF, +2 M.DEF) (Exoskeleton and Mecha only)</p><p>(Exoskeleton and Mecha frames only) While driving this personal vehicle, you gain a +2 bonus to Defense and a +2 bonus to Magic Defense. Additionally, this weapon module does not count as a \"weapon\": instead, it counts as an equipped shield. This module cannot be equipped in your main hand slot, unless you have acquired the Dual Shieldbearer Skill.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "M1uEWfOWyFEVyAqn",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.M1uEWfOWyFEVyAqn"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/shield.webp",
+      "name": "Module: Shield",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "nCYyyxkAPmvkl3hw",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Armor module · DEF 10 · M.DEF 11 · martial</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "nCYyyxkAPmvkl3hw",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.nCYyyxkAPmvkl3hw"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/runic.webp",
+      "name": "Module: Runic Plating",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "pU0aZO5RjlkNpKNA",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · Water and underwater</p><p>This personal vehicle can travel on water and underwater.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "pU0aZO5RjlkNpKNA",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.pU0aZO5RjlkNpKNA"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/seafarer.png",
+      "name": "Module: Seafarer",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "r1tVAhnY4f6X7zQT",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Arcane, Melee · Accuracy DEX + WLP · Damage HR + 12 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "r1tVAhnY4f6X7zQT",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.r1tVAhnY4f6X7zQT"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/esoteric.webp",
+      "name": "Module: Esoteric",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "RIfhqiK79BBtV7y7",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Firearm, Ranged · Accuracy DEX + INS · Damage HR + 10 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "RIfhqiK79BBtV7y7",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.RIfhqiK79BBtV7y7"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/rifle.png",
+      "name": "Module: Rifle",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "RvjvThKRilfVOnXh",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Flail, Melee · Accuracy DEX + INS · Damage HR + 10 physical</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "RvjvThKRilfVOnXh",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.RvjvThKRilfVOnXh"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/flail.webp",
+      "name": "Module: Flail",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "slyWXvgJPbFb1LzI",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · +2 Accuracy and Magic</p><p>While driving this personal vehicle, you gain a +2 bonus to your Accuracy Checks and to Magic Checks for offensive spells you cast.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "slyWXvgJPbFb1LzI",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.slyWXvgJPbFb1LzI"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/targeting.png",
+      "name": "Module: Advanced Targeting",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "STE42TgHavPuS85A",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Passengers 0 · Distance ×2 · 2 weapon, 1 armor, any support modules.</p><p>Chosen once: it stays until Personal Vehicle is refunded to level 0.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "STE42TgHavPuS85A",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.STE42TgHavPuS85A"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/mecha.png",
+      "name": "Frame: Mecha",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "vbAbCZzfAMdYh8Zp",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · MP back after spells</p><p>After you pay the MP cost of an Arcanum, spell, or verse, if you are driving this personal vehicle and have an arcane weapon equipped, you recover 5 Mind Points, or 10 Mind Points if the cost was equal to or higher than 30 MP.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "vbAbCZzfAMdYh8Zp",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.vbAbCZzfAMdYh8Zp"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/magistatic.png",
+      "name": "Module: Magistatic",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "vdsHTmJYKUKcBdzp",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Firearm, Melee · Accuracy DEX + INS · Damage HR + 8 fire</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "vdsHTmJYKUKcBdzp",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.vdsHTmJYKUKcBdzp"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/flamer.png",
+      "name": "Module: Flamer",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "XgC4Yt3oYjOgKvIp",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Bow, Ranged · Accuracy DEX + INS +1 · Damage HR + 12 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "XgC4Yt3oYjOgKvIp",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.XgC4Yt3oYjOgKvIp"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/bow.webp",
+      "name": "Module: Bow",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "XukwLEU5OZ6gLF8C",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · +2 to examine</p><p>While driving this personal vehicle, you gain a +2 bonus to Open Checks made to examine nearby creatures, items and locations.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "XukwLEU5OZ6gLF8C",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.XukwLEU5OZ6gLF8C"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/sensor.png",
+      "name": "Module: Sensor",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "YKGB5BQCXVmNlU3t",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Passengers 0 · Distance No modifier · 2 weapon, 1 armor, any support modules.</p><p>If you use the Compression Tech Skill with this personal vehicle, ignore the IP cost.</p><p>Chosen once: it stays until Personal Vehicle is refunded to level 0.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "YKGB5BQCXVmNlU3t",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.YKGB5BQCXVmNlU3t"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/exo_front.png",
+      "name": "Frame: Exoskeleton",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "yte2Csr2QRSXT2hS",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Weapon module · Firearm, Ranged · Accuracy DEX + INS · Damage HR + 14 physical · cumbersome</p><p>A personal vehicle with this module enabled cannot have any other weapon modules enabled.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "yte2Csr2QRSXT2hS",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.yte2Csr2QRSXT2hS"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/cannon.png",
+      "name": "Module: Cannon",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
+      "type": "base"
+    },
+    {
+      "_id": "zUXstvsTULoZmzNg",
+      "_stats": {
+        "compendiumSource": null,
+        "coreVersion": "12.343",
+        "createdTime": 1797858634883,
+        "duplicateSource": null,
+        "systemId": "custom-system-builder",
+        "systemVersion": "4.8.5"
+      },
+      "changes": [],
+      "description": "<p>Support module · Burrows · bright lights</p><p>This personal vehicle can burrow through the ground and is equipped with bright lights.</p>",
+      "disabled": true,
+      "duration": {
+        "combat": null,
+        "rounds": null,
+        "seconds": null,
+        "startRound": null,
+        "startTime": null,
+        "startTurn": null,
+        "turns": null
+      },
+      "flags": {
+        "custom-system-builder": {
+          "isFromTemplate": false,
+          "originalId": "zUXstvsTULoZmzNg",
+          "originalParentId": "JUkdf5oqk7yiMUmJ",
+          "originalUuid": "Item.JUkdf5oqk7yiMUmJ.ActiveEffect.zUXstvsTULoZmzNg"
+        },
+        "fabula-ultima-companion": {
+          "hidden": true,
+          "levelChoice": "personalvehicle"
+        },
+        "statuscounter": {
+          "config": {
+            "multiplyEffect": true,
+            "type": "default"
+          },
+          "value": 1,
+          "visible": false
+        }
+      },
+      "img": "modules/fabula-ultima-companion/assets/pilot/icons/excavation.png",
+      "name": "Module: Excavation",
+      "origin": null,
+      "sort": 0,
+      "statuses": [],
+      "system": {},
+      "tint": "#ffffff",
+      "transfer": false,
       "type": "base"
     }
   ],
