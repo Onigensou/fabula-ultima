@@ -65,13 +65,15 @@ function heartHTML(M) {
 /** The docked battle panel (mockup sPanelHTML). */
 export function panelHTML(M) {
   const v = M.v, F = FRAMES[v.frame], spec = M.view === "spectate" || M.readOnly, flex = M.view === "flex", col = skinCol(v);
+  // A peek (gauge chip) has a × ; Board / Call / Leave live in the action menu (Objective), never on the panel.
+  const x = M.peek ? `<button type="button" class="pv-btn pv-x" data-pvz="close" data-tooltip="Close (Esc)">×</button>` : "";
   const sub = () => { const n = passengerCap(v); return n ? ` · ${n} passenger${n > 1 ? "s" : ""}` : ""; };
   if (M.view === "out" || (spec && !v.aboard)) {
     const where = v.present ? "parked nearby · not aboard" : "stowed away";
-    const btn = spec ? `<span class="pv-pill watch">Watching · ${esc(M.name)}</span>` : v.present ? `<button type="button" class="pv-btn go" data-pvz="board" data-tooltip="Objective → Board">Board <small>Objective action</small></button>` : `<button type="button" class="pv-btn go" data-pvz="call" data-tooltip="Objective → Call Vehicle">Call <small>${v.frame === "exo" ? "free" : "2 IP"}${v.callFp ? " + 1 FP" : ""}</small></button>`;
+    const btn = spec ? `<span class="pv-pill watch">Watching · ${esc(M.name)}</span>` : "";
     return `<div class="pv-panel pv-park pvs-panel${spec ? " ro" : ""}" style="--sk:${col}"><div class="pv-top">${frameArt(M, v.frame)}<span class="pv-title"><b>${esc(v.name)}</b><small>${F.n} · ${where}</small></span>
-      <span class="pv-pill out">Not aboard</span>${btn}</div>
-      <div class="pv-hint">Your own weapons and armor are in use.${v.en.includes("rapid") && v.present ? " Rapid Interface: board on your turn and act again at once." : ""}</div></div>`;
+      <span class="pv-pill out">${v.present ? "Parked" : "Stowed"}</span>${btn}${x}</div>
+      <div class="pv-hint">${spec ? "Their own weapons and armor are in use." : `Your own weapons and armor are in use. ${v.present ? "Board" : "Call Vehicle"}: Objective, in your action menu on your turn.${v.en.includes("rapid") && v.present ? " Rapid Interface: board on your turn and act again at once." : ""}`}</div></div>`;
   }
   const main = v.hands.main, off = v.hands.off, fc = flex ? flexCount(M.flexBase, v) : null;
   const fx = [];
@@ -83,10 +85,10 @@ export function panelHTML(M) {
   if (v.sync?.name) fx.push(`<span class="pv-fx act">Synchronized · ${esc(v.sync.name)}</span>`);
   if (v.passengers?.length) fx.push(`<span class="pv-fx">Aboard: ${esc(v.passengers.map((p) => p.name).join(", "))}</span>`);
   const head = spec ? `<span class="pv-pill watch">Watching · ${esc(M.name)}</span>` : flex ? `<span class="pv-pill flex">${esc(M.flexLabel ?? "Flexible Configuration")} · out ${fc.out}/${M.sl.flex} · in ${fc.in}/${fc.out}</span>`
-    : `<span class="pv-pill on">Driving</span><button type="button" class="pv-btn" data-pvz="leave" ${M.canLeave ? "" : "disabled"}>Leave <small>free</small></button>`;
+    : `<span class="pv-pill on">Driving</span>`;
   const live = !spec && flex;
   return `<div class="pv-panel pvs-panel${spec ? " ro" : ""}${flex ? " flexing" : ""}" style="--sk:${col}">${M.view === "heart" && !spec ? heartHTML(M) : ""}
-    <div class="pv-top">${frameArt(M, v.frame)}<span class="pv-title"><b>${esc(v.name)}</b><small>${F.n}${sub()}</small></span>${capMeter(M)}${head}</div>
+    <div class="pv-top">${frameArt(M, v.frame)}<span class="pv-title"><b>${esc(v.name)}</b><small>${F.n}${sub()}</small></span>${capMeter(M)}${head}${x}</div>
     <div class="pvs-body">${silHTML(M, { live, tags: false, cls: " mini" })}
       <div class="pvs-sys">
         <div class="pvs-defs"><span><small>DEF</small><b>${esc(M.def)}</b></span><span><small>M.DEF</small><b>${esc(M.mdef)}</b></span><span class="wide"><small>Hands</small><b class="sm">${main ? esc(MOD[main].n) : "—"}${F.w > 1 ? ` / ${off ? esc(MOD[off].n) : "—"}` : ""}</b></span></div>

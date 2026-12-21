@@ -49,6 +49,7 @@ function ensureStyles() {
 .fud-tfa-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: ${Z}; transition: opacity .45s ease; }
 .fud-tfa-layer.is-anim-hidden { opacity: 0 !important; }
 .fud-tfa-layer > * { position: fixed; pointer-events: none; image-rendering: pixelated; }
+.fud-tfa-layer img { border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; }
 .fud-tfa-layer .tfa-light { mix-blend-mode: plus-lighter; }
 .fud-tfa-layer canvas { left: 0; top: 0; }
 `;

@@ -10,8 +10,8 @@ for (const s of ["Personal Vehicle", "Heart in the Engine", "Flexible Configurat
   const d = game.items.find((i) => i.name === s && i.type === "equippableItem").toObject(); delete d._id; await k.createEmbeddedDocuments("Item", [d]); }
 await k.update({ "system.props.current_mp": k.system.props.max_mp });
 await P.save(k, { frame: "mecha", name: "Ironclad", skin: 1, owned: ["machinegun", "standard", "counterstrike", "claymore", "targeting"], en: ["machinegun", "standard", "counterstrike"], hands: { main: "machinegun", off: null } });
-await P.showTurnPanel(k.id); await shot("out");
-await P.board(k); await P.showTurnPanel(k.id); await shot("drive");
+await P.peek(k); await shot("out");
+await P.board(k); await wait(400); await shot("drive");
 const pp = P.openPanelPick({ mode: "heart", actorId: k.id, heartSL: 1, steedFree: false, mp: 50, canPurge: false }); await shot("heart");
 document.querySelector('#fu-pilot-root [data-pvz="heart-skip"]')?.click(); await pp; await wait(500);
 const pf = P.openPanelPick({ mode: "flex", actorId: k.id, flexSL: 1, label: "Flexible Configuration" }); await shot("flex");

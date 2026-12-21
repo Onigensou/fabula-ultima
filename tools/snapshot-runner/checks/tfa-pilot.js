@@ -115,11 +115,11 @@ if (want("hud") && P) {
   const res = out.hud; const k = pc("Keren");
   try {
     await setupPilot(k, VEH);
-    await P.showTurnPanel(k.id); await wait(300);
+    await P.peek(k); await wait(300);   // the gauge chip's peek (the panel is closed by default)
     const root = document.getElementById("fu-pilot-root");
     res.panelPark = { there: !!root, text: root?.innerText?.replace(/\s+/g, " ").slice(0, 200), style: (document.querySelector("style[id^=fu-pilot]")?.textContent?.length ?? 0) > 1000 };
-    await P.board(k); await P.showTurnPanel(k.id); await wait(300);
-    res.panelDrive = { text: document.getElementById("fu-pilot-root")?.innerText?.replace(/\s+/g, " ").slice(0, 240), socks: document.querySelectorAll("#fu-pilot-root .pvs-sock").length, filled: document.querySelectorAll("#fu-pilot-root .pvs-sock .pvs-ico").length };
+    await P.board(k); await wait(400);   // the open peek follows the actor update
+    res.panelDrive = { text: document.getElementById("fu-pilot-root")?.innerText?.replace(/\s+/g, " ").slice(0, 240), socks: document.querySelectorAll("#fu-pilot-root .pvs-sock").length, noActionButtons: !document.querySelector("#fu-pilot-root [data-pvz=board],#fu-pilot-root [data-pvz=call],#fu-pilot-root [data-pvz=leave]"), filled: document.querySelectorAll("#fu-pilot-root .pvs-sock .pvs-ico").length };
     // panel pick (heart): resolves null on cancel
     const pp = P.openPanelPick({ mode: "heart", actorId: k.id, heartSL: 1, steedFree: false, mp: 50, canPurge: false });
     const heartBtn = () => document.querySelector('#fu-pilot-root [data-pvz="heart"][data-v="dmg"]');

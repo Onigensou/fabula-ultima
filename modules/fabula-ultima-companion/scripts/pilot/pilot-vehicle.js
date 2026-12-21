@@ -497,7 +497,30 @@ export async function runBattleStart(row, ctx) {
     { effect_label: "pv_bs_go", effect_kind: "pilot_board", no_rapid: true, menu_label: "Board now" },
     { effect_label: "pv_bs_no", effect_kind: "pilot_noop", menu_label: "Stay out" },
   ], ["pv_bs"], [], ctx, { sourceLabel: "Personal Vehicle" });
+  if (R.readVehicle(a).aboard) await askSeats(a, ctx);
   return done("pilot_battle_start", { res: res.map((x) => x.ok) });
+}
+/**
+ * Book p. 160: "characters may enter it immediately before the Initiative Check" — passengers too (user 12-21).
+ * The Pilot boarded at conflict start: each ally offered a seat answers Ride now / Stay out on their own client (a
+ * hero with no player online: the GM's menu). Stops asking once the seats are full.
+ */
+async function askSeats(pilot, ctx) {
+  const channel = ctx.remotePrompt?.channel ?? ctx.director?.intentChannel ?? null;
+  const combatId = ctx.remotePrompt?.combatId ?? ctx.director?.combatId ?? null;
+  for (const a of pcsOnSide(pilot)) {
+    const v = R.readVehicle(pilot);
+    if (!v.aboard || v.passengers.length >= R.passengerCap(v)) return;
+    if (!(a.effects?.contents ?? []).some((e) => e.name === NAMES.seat && e.flags?.[NS]?.pilotId === pilot.id)) continue;
+    const owner = (game.users?.contents ?? []).find((u) => !u.isGM && u.active && a.testUserPermission?.(u, "OWNER"));
+    const remotePrompt = owner && channel ? { channel, targetUserId: owner.id, combatId } : null;
+    await runRows([
+      { effect_label: "pv_rs", effect_kind: "open_action_menu", menu_title: `${a.name}: ride in ${v.name}?`, menu_subtitle: `${pilot.name} offers a seat before the Initiative Check.`, menu_pick_count: "1",
+        menu_option_refs: "pv_rs_go, pv_rs_no", menu_option_labels: "Ride now|Stay out", skip_when_passive: false },
+      { effect_label: "pv_rs_go", effect_kind: "pilot_ride_to", pilot_pick: pilot.id, menu_label: "Ride now" },
+      { effect_label: "pv_rs_no", effect_kind: "pilot_noop", menu_label: "Stay out" },
+    ], ["pv_rs"], [], { ...ctx, reactorActor: a, reactorToken: (ctx.reactorToken?.document ? a.getActiveTokens?.()?.[0] : tokenOf(a)) ?? null, remotePrompt, menuPicks: null }, { sourceLabel: "Personal Vehicle" });
+  }
 }
 
 // Heart in the Engine: the panel's own ask (approved HUD r1 heart view). 10 MP (Steed free).
