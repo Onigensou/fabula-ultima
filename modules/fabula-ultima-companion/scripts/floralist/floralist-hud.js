@@ -125,6 +125,16 @@ ${P} .fl-now .cl { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orie
 ${P} .fl-now b, ${P} .fl-next b { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font: 800 10.5px Inter, sans-serif; background: var(--sc); color: #10180e; }
 ${P} .fl-next { opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${P} .fl-next b { background: #e9e1cc; color: #5b4a30; }
+${P} .fl-now, ${P} .fl-next { position: relative; }
+${P} .fl-now.cut, ${P} .fl-now.full, ${P} .fl-next.cut, ${P} .fl-next.full { cursor: pointer; }
+${P} .fl-now.full .cl { display: block; -webkit-line-clamp: unset; overflow: visible; }
+${P} .fl-next.full { white-space: normal; opacity: .85; }
+${P} .fl-more { display: none; position: absolute; right: 5px; bottom: 3px; padding: 0 5px; border-radius: 5px; font: 800 9.5px/1.5 Inter, sans-serif; font-style: normal; background: #3a3228; color: #f6f1e6; box-shadow: -6px 0 6px 2px color-mix(in srgb, var(--sc) 20%, #fffaf0); }
+${P} .fl-next .fl-more { box-shadow: -6px 0 6px 2px #fffaf0; }
+${P} .cut > .fl-more, ${P} .full > .fl-more { display: block; }
+${P} .full > .fl-more { position: static; display: inline-block; margin-left: 6px; box-shadow: none; }
+${P} .cut > .fl-more::before { content: "more ▾"; }
+${P} .full > .fl-more::before { content: "less ▴"; }
 ${P} .fl-peek { display: flex; flex-direction: column; gap: 4px; font: 600 11.5px/1.3 Inter, sans-serif; max-height: 190px; overflow: auto; padding: 4px; }
 ${P} .fl-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 7px; padding: 4px 6px 4px 4px; border-radius: 7px;
   background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(58,50,40,.14); }
@@ -257,7 +267,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
   const G = spec.garden ?? { seed: null, t: 0, pick: {} };
   const icons = spec.icons ?? {};
   const mode = spec.mode ?? "peek";
-  const H = { hover: null, shown: null, pop: !!spec.pop, ro: watch, ask: spec.ask ?? null, waiting: false };
+  const H = { full: false, hover: null, shown: null, pop: !!spec.pop, ro: watch, ask: spec.ask ?? null, waiting: false };
   const p = () => !!G.seed && !!SEED[G.seed];
 
   const root = document.createElement("div");
@@ -304,6 +314,8 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
       <div class="fl-opts">${(a.options ?? []).map((o) => `<button type="button" class="fl-opt${o.pre || a.pre === o.id ? " pre" : ""}${o.dim ? " dim" : ""}" data-flz="pick" data-v="${esc(o.id)}">${o.sw ? `<span class="sw" style="background:${TCOL[o.sw] ?? "#ccc"}"></span>` : o.img ? `<img src="${esc(o.img)}" alt="">` : ""}<span><b>${esc(o.label)}</b>${fx(o.sub ?? "")}</span></button>`).join("")}</div></div>`;
   }
 
+  const TIP_GRAFT = "Graft (an action): swap the planted seed for another seed you have discovered. The Growth Clock keeps its filled sections.";
+  const TIP_THUMB = "Green Thumb: when the Growth Clock fills, you may fill 1 more or 1 fewer section. Once, until the Clock is empty again. Your magiseeds' damage also ignores Resistances.";
   function bedHTML() {
     const ro = H.ro, planted = p(), s = planted ? SEED[G.seed] : null, live = planted ? rowAt(s, G.t) : null, next = planted && G.t < 3 ? rowAt(s, G.t + 1) : null;
     const picking = !ro && (mode === "plant" || mode === "graft");
@@ -315,22 +327,23 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
       const same = planted && hv.id === G.seed;
       txt = `<div class="fl-peek"><div class="fl-peekh"><b>${esc(hv.n)}</b></div>${hv.rows.map((r) => {
         const st = !planted ? "" : same && G.t >= r.lo && G.t <= r.hi ? "now" : G.t + 1 >= r.lo && G.t + 1 <= r.hi && G.t < 4 ? "next" : same && r.hi < G.t ? "past" : "";
-        const tag = st === "now" ? "NOW" : st === "next" ? (same ? "NEXT" : "AFTER GRAFT") : "";
+        const tag = st === "now" ? "CURRENT" : st === "next" ? (same ? "NEXT" : "AFTER GRAFT") : "";
         return `<div class="fl-row${st ? " " + st : ""}" style="--rc:${hv.col}"><em>T ${r.lo}${r.hi !== r.lo ? "-" + r.hi : ""}</em><span>${tag ? `<i>${tag}</i>` : ""}${fx(r.text)}</span></div>`; }).join("")}${hv.extra ? `<div class="fl-row extra"><span>${fx(hv.extra)}</span></div>` : ""}</div>`;
     } else if (!planted) {
       txt = picking ? `<p class="fl-hint">Click a seed, then <b>Plant</b> (20 MP), or drag it onto the plot. Click a seed to read it.</p>`
         : `<p class="fl-hint">Plant a seed with <b>Chloromancy</b> (an action, 20 MP). A different seed on a plant with 1+ sections lit is <b>Graft</b> (the Clock stays).</p>`;
     } else {
-      txt = `<p class="fl-now"><span class="cl"><b>${G.t ? "Now" : "Planted"}</b>${G.t >= 4 ? "Full bloom: it leaves your garden now and the Clock empties." : live ? fx(live.text) : G.t ? "No effect at this section." : "T 1 starts after your next turn end."}</span></p>${next ? `<p class="fl-next"><b>Next</b>${fx(next.text)}</p>` : ""}`;
+      txt = `<p class="fl-now${H.full ? " full" : ""}" data-flx="1"><span class="cl"><b>${G.t ? "Current" : "Planted"}</b>${G.t >= 4 ? "Full bloom: it leaves your garden now and the Clock empties." : live ? fx(live.text) : G.t ? "No effect at this section." : "T 1 starts after your next turn end."}</span><i class="fl-more"></i></p>${next ? `<p class="fl-next${H.full ? " full" : ""}" data-flx="1"><b>Next</b>${fx(next.text)}<i class="fl-more"></i></p>` : ""}`;
     }
     const pickEl = planted ? G.pick?.[G.seed] : null;
-    const chips = planted && !hv ? [`<span class="fl-fx${G.t >= 1 ? "" : " off"}">${icons.graft ? `<img src="${esc(icons.graft)}" alt="">` : ""}Graft ${G.t >= 1 ? "ready" : "needs 1 section"}</span>`,
-      s.types && pickEl && live ? `<span class="fl-fx on"><span style="width:10px;height:10px;border-radius:50%;background:${TCOL[pickEl]}"></span>${TNAME[pickEl]}</span>` : "",
-      spec.thumb ? `<span class="fl-fx${G.thumbSpent ? " off" : " on"}">${icons.thumb ? `<img src="${esc(icons.thumb)}" alt="">` : ""}Green Thumb</span>` : ""].join("") : "";
+    const chips = planted && !hv ? [`<span class="fl-fx${G.t >= 1 ? "" : " off"}" data-tooltip="${esc(TIP_GRAFT + (G.t >= 1 ? " Ready now." : " Needs 1 filled section."))}">${icons.graft ? `<img src="${esc(icons.graft)}" alt="">` : ""}Graft ${G.t >= 1 ? "ready" : "needs 1 section"}</span>`,
+      s.types && pickEl && live ? `<span class="fl-fx on" data-tooltip="${esc(`Your party deals ${TNAME[pickEl].toLowerCase()} damage while this effect lasts.`)}"><span style="width:10px;height:10px;border-radius:50%;background:${TCOL[pickEl]}"></span>${TNAME[pickEl]}</span>` : "",
+      spec.thumb ? `<span class="fl-fx${G.thumbSpent ? " off" : " on"}" data-tooltip="${esc(TIP_THUMB + (G.thumbSpent ? " Used: back when the Clock empties." : " Ready."))}">${icons.thumb ? `<img src="${esc(icons.thumb)}" alt="">` : ""}Green Thumb</span>` : ""].join("") : "";
     const hvSame = planted && hv && hv.id === G.seed, hvEarly = planted && hv && !hvSame && G.t < 1;
     const goDis = !hv || hvSame || hvEarly;
     const goLbl = planted ? "Graft" : "Plant";
-    const goTip = !hv ? "Click a seed first" : hvSame ? "Already growing" : hvEarly ? "Needs 1 section lit" : planted ? "The Clock stays" : "20 MP";
+    const goWhy = !hv ? "Click a seed first." : hvSame ? "That seed is already growing." : hvEarly ? "Needs 1 filled section." : "";
+    const goTip = (planted ? TIP_GRAFT : "Plant (Chloromancy, an action, 20 MP): put the seed in your empty garden.") + (goWhy ? " " + goWhy : "");
     const shelf = ro || !picking ? "" : `<div class="fl-shelf">${known.map((id) => { const k = SEED[id], cur = planted && id === G.seed;
       return `<span class="fl-pkt${cur ? " cur" : ""}${hv && hv.id === id ? " hv" : ""}" data-seed="${id}" role="button" tabindex="0" aria-pressed="${!!(hv && hv.id === id)}" style="--pc:${k.col}" data-tooltip="${esc(k.n)}"><img src="${esc(k.icon)}" alt="" draggable="false"></span>`; }).join("")}<span class="fl-shl">${hv ? "or drag it onto the plot" : "click a seed to read it · drag onto the plot"}</span><button type="button" class="fl-go" data-flz="go" data-tooltip="${esc(goTip)}"${goDis ? " disabled" : ""}>${goLbl}</button></div>`;
     const plot = planted ? plotSprites(s) : (H.shown = null, picking && H.hover ? '<span class="fl-drop">Click to<br>plant</span>' : `<span class="fl-drop">${picking ? "Pick<br>a seed" : "Empty"}</span>`);
@@ -341,6 +354,11 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
 
   function paint() {
     morphInto(host, bedHTML());
+    for (const el of host.querySelectorAll("[data-flx]")) {
+      if (el.classList.contains("full")) continue;
+      const c = el.querySelector(".cl") ?? el;
+      el.classList.toggle("cut", c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1);
+    }
     hudHost.place();
     H.pop = false;
     if (mid) send({ op: "state", state: { G, ask: !!H.ask, hover: H.hover } });
@@ -359,6 +377,8 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
   }
 
   host.addEventListener("click", (e) => {
+    const fx1 = e.target.closest("[data-flx]");
+    if (fx1 && (fx1.classList.contains("cut") || fx1.classList.contains("full"))) { H.full = !H.full; paint(); return; }
     if (H.ro || hudHost.locked) return;
     const pl = e.target.closest("[data-drop]"); if (pl && H.hover) { drop(H.hover); return; }
     const z = e.target.closest("[data-flz]"); if (!z) return;
