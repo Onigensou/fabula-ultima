@@ -12,7 +12,8 @@
 //                                                       an ability still usable
 //   debuff   an FU condition (Burn, Slow, Wet…), tag `debuff`, or a timed
 //            effect whose numeric changes are all negative
-//   buff     tag `buff` / `guard` / `cover`, Guard, or any other timed effect
+//   buff     tag `buff` / `guard` / `cover`, Guard, any other timed effect, or a
+//            damage-type status (retypeElementOf, below)
 //   marker   everything else: food, camp results, standing passives
 //
 // Display opt-in for a marker (2026-12-05): an AE flagged
@@ -27,6 +28,17 @@
 // uncleansable and uncounted. Keep the key and its values free of the words
 // "buff" / "debuff" / "condition": the Active Effect Manager's last-resort
 // category guess greps the flags JSON for them.
+//
+// Damage-type statuses (2026-12-21, approved mockup "Floralist UX r1", section D):
+// an AE whose own reaction rows retype the bearer's damage (retypeElementOf: a
+// creature_will_deal_damage row, source self, whose chain reaches a
+// change_damage_element row with a literal element) is drawn as a BUFF even when
+// it carries no buff tag — Garden Bloom, the element dances, Symbol of Elements,
+// Inner Wellspring, Hookleaf Nightshade. Display only, like showAsStatus "boon":
+// it only lifts what would otherwise be a marker, and cleanses / counters still
+// read tags and category. status-cues.js draws its element glow, status-pop.js
+// pops "+Fire Damage". A per-action picker (VAR_<NAME>, Gadgets, Psychic Gifts)
+// is not a lasting retype, so it is not detected.
 //
 // Vocabulary rule (user, 2026-10-27): player-facing words are buff / debuff.
 //
@@ -178,7 +190,67 @@ export function classifyEffect(eff, statusConfig) {
   if (BUFF_TAGS.some((t) => tags.includes(t))) return TIER.BUFF;
   if ([...slugs].some((s) => BUFF_STATE_SLUGS.has(s))) return TIER.BUFF;
   if (isTimed(eff)) return changeSign(eff) < 0 ? TIER.DEBUFF : TIER.BUFF;
+  // A lasting damage-type change is news to the player: a buff pip (header).
+  if (retypeElementOf(eff)) return TIER.BUFF;
   return TIER.MARKER;
+}
+
+// ── Damage-type statuses (header) ────────────────────────────────────────────
+// The element words change_damage_element accepts (lt-terms.js DAMAGE keys), plus
+// the display names that drifted from them ("Inner Wellspring (Lightning)").
+export const RETYPE_ELEMENTS = Object.freeze(["physical", "air", "bolt", "dark", "earth", "fire", "ice", "light", "poison"]);
+const ELEMENT_ALIASES = { lightning: "bolt", thunder: "bolt", wind: "air", holy: "light", shadow: "dark" };
+const RETYPE_TRIGGER = "creature_will_deal_damage";
+
+// A CSB table as rows: an object keyed "0", "1"… or a plain array.
+function tableRows(t) {
+  if (!t || typeof t !== "object") return [];
+  return (Array.isArray(t) ? t : Object.values(t)).filter((r) => r && typeof r === "object");
+}
+const refList = (s) => String(s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+/** A literal element word → its canonical key, else null (VAR_<NAME> picks are not lasting). */
+export function elementKey(v) {
+  const s = String(v ?? "").trim().toLowerCase();
+  const k = ELEMENT_ALIASES[s] ?? s;
+  return RETYPE_ELEMENTS.includes(k) ? k : null;
+}
+
+/**
+ * The element an effect turns its bearer's damage into, else null. Reads the AE's
+ * own rows (flags.<ns>.reactionConfig): a creature_will_deal_damage reaction from
+ * the bearer (source self) whose effect ref — following chain steps — reaches a
+ * change_damage_element row with a literal element. Force and ask rows both count
+ * (Symbol of Elements and Inner Wellspring ask each time; the status still lasts).
+ */
+export function retypeElementOf(eff) {
+  const rc = eff?.flags?.[NS]?.reactionConfig;
+  if (!rc || typeof rc !== "object") return null;
+  const reactions = tableRows(rc.reaction_config_table ?? rc.reaction_effect_table);
+  if (!reactions.length) return null;
+  const byLabel = new Map();
+  for (const r of tableRows(rc.effect_table)) {
+    const l = String(r.effect_label ?? "").trim();
+    if (l && !byLabel.has(l)) byLabel.set(l, r);
+  }
+  const walk = (label, seen) => {
+    if (seen.has(label)) return null;
+    seen.add(label);
+    const row = byLabel.get(label);
+    if (!row) return null;
+    const kind = String(row.effect_kind ?? "").trim();
+    if (kind === "change_damage_element") return elementKey(row.change_element ?? row.damage_element ?? row.element);
+    if (kind === "chain") for (const step of refList(row.chain_steps)) { const el = walk(step, seen); if (el) return el; }
+    return null;
+  };
+  for (const r of reactions) {
+    if (String(r.reaction_trigger ?? "").trim() !== RETYPE_TRIGGER) continue;
+    const src = String(r.reaction_source ?? "self").trim().toLowerCase();
+    if (src && src !== "self") continue;
+    const seen = new Set();
+    for (const ref of refList(r.reaction_effect_ref)) { const el = walk(ref, seen); if (el) return el; }
+  }
+  return null;
 }
 
 /** Shown as a pip / tile in battle (debuffs and buffs; Ready has its own chip). */

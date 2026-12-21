@@ -176,4 +176,101 @@ t("showAsStatus: flagged marks are not cleansable and not counted", () => {
   assert.equal(String(inferCategory(burn)).toLowerCase(), "debuff");
 });
 
+// ── Damage-type statuses (2026-12-21): detection + buff tier ─────────────────
+// Fixtures are the REAL builders where they are pure (Floralist rows, Symbolist
+// effects), else copies of the world's AEs (dances, Inner Wellspring).
+const { retypeElementOf, elementKey } = await import("./status-classifier.js");
+const FR = await import("../floralist/floralist-rules.js");
+const { SYMBOLS, symbolEffects } = await import("../../data-migrations/_symbolist-data.js");
+const withRc = (reactionConfig, extra = {}) => fx({ flags: { [NS]: { reactionConfig, ...(extra.flags ?? {}) } }, ...extra.top });
+const danceRc = (el) => ({ name: `Dance (${el})`,
+  effect_table: { 0: { change_element: el, effect_kind: "change_damage_element", effect_label: "d_el" } },
+  reaction_config_table: { 0: { condition_formula: "max(ACTION_IS_ATTACK, ACTION_IS_SPELL)", reaction_effect_ref: "d_el", reaction_passive_mode: "force", reaction_source: "self", reaction_trigger: "creature_will_deal_damage" } } });
+const iwRc = (el) => ({
+  effect_table: { 0: { chain_steps: "iw_element, iw_ignore_rs", effect_kind: "chain", effect_label: "iw_retype" },
+    1: { change_element: el, effect_kind: "change_damage_element", effect_label: "iw_element" },
+    2: { action_keyword: "ignore_resistance", effect_kind: "apply_action_keyword", effect_label: "iw_ignore_rs" } },
+  reaction_config_table: { 0: { reaction_effect_ref: "iw_retype", reaction_passive_mode: "ask", reaction_source: "self", reaction_trigger: "creature_will_deal_damage" } } });
+
+t("retype: Garden Bloom (Floralist retypeReaction) reads its element, through the chain", () => {
+  for (const el of ["fire", "ice", "bolt", "air", "earth", "light", "dark", "poison"]) {
+    const e = withRc(FR.retypeReaction(el), { top: { name: `${FR.RETYPE_PREFIX}${el}` } });
+    assert.equal(retypeElementOf(e), el);
+    // the runtime AE has no tag and no duration (flags.category "buff" is not read): marker → buff
+    assert.equal(classifyEffect(e, CFG), TIER.BUFF, `Garden Bloom: ${el}`);
+  }
+});
+
+t("retype: Hookleaf Nightshade's garden aura retypes to poison at every section", () => {
+  const hook = FR.SEED["s-hook"];
+  for (const tt of [1, 2, 3]) {
+    const [a] = FR.auraFor(hook, tt, { items: [], system: { props: { level: 10 } } });
+    const e = withRc(a.react, { top: { name: a.name } });
+    assert.equal(retypeElementOf(e), "poison", `Hookleaf t${tt}`);
+    assert.equal(classifyEffect(e, CFG), TIER.BUFF);
+  }
+});
+
+t("retype: element dances (force, already buff-tagged) and Inner Wellspring (ask, permanent)", () => {
+  const dance = withRc(danceRc("fire"), { top: { name: "Phoenix Dance (Fire Element)", system: { tags: ["dance-effect"] }, duration: { rounds: 1 } } });
+  assert.equal(retypeElementOf(dance), "fire");
+  assert.equal(classifyEffect(dance, CFG), TIER.BUFF);
+  const iw = withRc(iwRc("bolt"), { top: { name: "Inner Wellspring (Lightning)", system: { tags: ["inner_wellspring"] } } });
+  assert.equal(retypeElementOf(iw), "bolt");
+  assert.equal(classifyEffect(iw, CFG), TIER.BUFF, "Inner Wellspring: marker → buff");
+});
+
+t("retype: Symbol of Elements detects every pick; no other symbol changes tier", () => {
+  for (const s of SYMBOLS) {
+    for (const e of symbolEffects(s)) {
+      const el = retypeElementOf(e);
+      if (s.key === "elements") {
+        assert.equal(el, elementKey(e.flags[NS].symbol.choice), e.name);
+        assert.equal(classifyEffect(e, CFG), TIER.BUFF, e.name);
+      } else {
+        assert.equal(el, null, `${e.name} is not a damage-type status`);
+        assert.equal(classifyEffect(e, CFG), TIER.MARKER, `${e.name} stays a marker`);
+      }
+    }
+  }
+});
+
+t("retype: per-action pickers, other triggers, other sources, missing rows → nothing", () => {
+  const rc = (patchRow = {}, patchEff = {}) => withRc({
+    effect_table: { 0: { effect_kind: "change_damage_element", effect_label: "x", change_element: "fire", ...patchEff } },
+    reaction_config_table: { 0: { reaction_trigger: "creature_will_deal_damage", reaction_source: "self", reaction_passive_mode: "force", reaction_effect_ref: "x", ...patchRow } } });
+  assert.equal(retypeElementOf(rc()), "fire", "control");
+  assert.equal(retypeElementOf(rc({}, { change_element: "VAR_PICK" })), null, "VAR_ pick (Gadgets / Psychic Gifts style)");
+  assert.equal(retypeElementOf(rc({ reaction_trigger: "creature_targeted_by_action" })), null, "Frankensteiner-style pill on being targeted");
+  assert.equal(retypeElementOf(rc({ reaction_source: "ally" })), null, "someone else's damage");
+  assert.equal(retypeElementOf(rc({ reaction_effect_ref: "nope" })), null, "dangling ref");
+  assert.equal(retypeElementOf(rc({}, { change_element: "lightning" })), "bolt", "display-name alias");
+  assert.equal(retypeElementOf(rc({ reaction_source: undefined })), "fire", "source defaults to self");
+  assert.equal(retypeElementOf(fx({ name: "Plain" })), null);
+  assert.equal(retypeElementOf(null), null);
+  // a self-referencing chain does not loop
+  const loop = withRc({ effect_table: { 0: { effect_kind: "chain", effect_label: "a", chain_steps: "a, b" }, 1: { effect_kind: "chain", effect_label: "b", chain_steps: "a" } },
+    reaction_config_table: { 0: { reaction_trigger: "creature_will_deal_damage", reaction_source: "self", reaction_effect_ref: "a" } } });
+  assert.equal(retypeElementOf(loop), null);
+  // array-shaped tables read the same
+  const arr = withRc({ effect_table: [{ effect_kind: "change_damage_element", effect_label: "x", change_element: "ice" }],
+    reaction_config_table: [{ reaction_trigger: "creature_will_deal_damage", reaction_source: "self", reaction_effect_ref: "x" }] });
+  assert.equal(retypeElementOf(arr), "ice");
+});
+
+t("retype: only lifts markers — hidden, resource, debuff tags and showAsStatus still win", () => {
+  const base = FR.retypeReaction("fire");
+  assert.equal(classifyEffect(withRc(base, { flags: { hidden: true } }), CFG), TIER.HIDDEN);
+  assert.equal(classifyEffect(withRc(base, { top: { system: { tags: ["resource"] } } }), CFG), TIER.RESOURCE);
+  assert.equal(classifyEffect(withRc(base, { top: { system: { tags: ["debuff"] } } }), CFG), TIER.DEBUFF);
+  assert.equal(classifyEffect(withRc(base, { flags: { showAsStatus: "threat" } }), CFG), TIER.DEBUFF);
+  assert.equal(classifyEffect(withRc(base, { top: { name: "Garden Ready", system: { tags: [] } } }), CFG), TIER.READY);
+});
+
+t("retype: a buff-tier retype stays uncleansable / uncounted (tier is display only)", () => {
+  const e = withRc(FR.retypeReaction("fire"), { top: { name: "Garden Bloom: Fire", disabled: false } });
+  assert.equal(isBuffOrDebuffAE(e), false, "Cleanse / Dispel would take it");
+  assert.equal(countDebuffs({ effects: [e] }), 0);
+});
+
 console.log(`status-classifier: ${n} groups passed`);

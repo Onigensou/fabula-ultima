@@ -19,6 +19,11 @@
 //             violet-grey keep-lightness tint, gamma lift and a rim glow). The STATUS only:
 //             a creature that is Undead by species draws nothing (2026-11-28).
 //   bleed     a pierced heart beside the head on its back side, red glow pulsing (2026-11-28)
+//   retype    a damage-type status (status-classifier.js retypeElementOf: Garden Bloom, the
+//             element dances, Symbol of Elements, Inner Wellspring, Hookleaf): a pulsing
+//             glow in the element's colour at the weapon hand, three element icons drifting
+//             up from it (2026-12-21, approved option B "Element glow", RETYPE_LOOK). The
+//             apply moment (flash + "+Fire Damage" pop) is status-pop.js.
 //   armorbreak / magicbreak   beside the chest on the unit's back side, just outside the
 //             frame: the word DEF / MDEF + a small bobbing down arrow, no tile or frame,
 //             orange = DEF (Armor Break, and Rakshasa's Crippled), blue = M.DEF (Magic
@@ -61,7 +66,8 @@
 // unit's flames can draw over a front unit.
 
 import { log, warn } from "./logger.js";
-import { cueOf } from "./status-classifier.js";
+import { cueOf, retypeElementOf } from "./status-classifier.js";
+import { DAMAGE } from "../linked-text/lt-terms.js";
 import { battleActive } from "./battle-focus.js";
 import { spriteRect } from "./unit-anchors.js";
 import { setStatusTintProvider, syncActorTint, makeGradeSpec } from "./token-tint.js";
@@ -96,6 +102,21 @@ export const BLEED_LOOK = Object.freeze({
   // la = line angle (deg).
   icon: "heart", line: "blade", side: "back",
   is: 44, ox: 70, oy: 31, gs: 76, ga: 0.85, pp: 1.4, lt: 2.4, la: -55,
+});
+
+// ── Damage-type status: ONE constants block, copied from the approved mockup ──
+// Floralist UX r1 (claude.ai/artifact/1Dz3KgeL2qqjVQfDSMd5V6), section D, option B
+// "Element glow" (.cueB / .flash in its CSS, drawD()). Sizes are screen px as the
+// mockup drew them over sprites measured in the game at 1920x1080; only the glow
+// scales (with the sprite height, floor 0.8). Colours and icons: lt-terms.js DAMAGE.
+export const RETYPE_LOOK = Object.freeze({
+  // Glow: centre 72% across (as drawn facing right; mirrored tokens flip) and 55% down,
+  // 54 px at a 120 px sprite, screen blend, pulse 1.8 s (opacity .65 → 1, scale .92 → 1.06).
+  x: 0.72, y: 0.55, size: 54, refH: 120, minScale: 0.8, pulseS: 1.8,
+  // Icons: three, 12 px in the glow colour, rise 46 px over 1.6 s, staggered 0.5 s, dx -9 / 0 / +9 px.
+  iconPx: 12, risePx: 46, riseS: 1.6, staggerS: 0.5, dxPx: 9,
+  // Apply moment (status-pop.js): a 140 px radial flash on the sprite centre, 0.7 s, screen blend.
+  flashPx: 140, flashS: 0.7,
 });
 
 // Body washes (multiply, 0..1 strength). One per token: first in this order wins.
@@ -274,6 +295,13 @@ function ensureStyles() {
 .fu-cue .bld svg { left: calc(var(--is) * -.5 * var(--k)); top: calc(var(--is) * -.5 * var(--k)); width: calc(var(--is) * var(--k)); height: calc(var(--is) * var(--k));
   overflow: visible; filter: drop-shadow(0 1px 1px rgba(40,0,0,.6)); animation: fuCueBlBeat var(--pp) ease-in-out infinite; }
 @keyframes fuCueBlBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.1); } 24% { transform: scale(.97); } 36% { transform: scale(1.05); } }
+/* damage-type status (RETYPE_LOOK; mockup .cueB): --w glow size, --el / --gl the element colour / glow */
+.fu-cue .rty { width: var(--w); height: var(--w); border-radius: 50%;
+  background: radial-gradient(circle, var(--gl) 0, color-mix(in srgb, var(--el) 60%, transparent) 35%, transparent 70%);
+  mix-blend-mode: screen; animation: fuCueRtyPulse ${RETYPE_LOOK.pulseS}s ease-in-out infinite; }
+.fu-cue .rty i { left: 50%; top: 50%; font-size: ${RETYPE_LOOK.iconPx}px; color: var(--gl); opacity: 0; animation: fuCueRtyRise ${RETYPE_LOOK.riseS}s linear infinite; }
+@keyframes fuCueRtyPulse { 0%, 100% { opacity: .65; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes fuCueRtyRise { 0% { opacity: 0; transform: translate(var(--dx), 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -${RETYPE_LOOK.risePx}px); } }
 /* clip cues (an effect's own looping clip, e.g. Asura's blade slashes) */
 .fu-cue video.clip { position: absolute; display: block; pointer-events: none; object-fit: contain; }
 @media (prefers-reduced-motion: reduce) { .fu-cue * { animation-play-state: paused !important; } .fu-cue .zm, .fu-cue .bld { animation: none !important; } }
@@ -305,9 +333,31 @@ export function cuesOf(actor) {
       if (c) out.add(c);
     }
   } catch { /* */ }
+  // A damage-type status: one glow, the newest such effect's element ("retype:fire").
+  const el = retypeOf(actor);
+  if (el) out.add(`retype:${el}`);
   // Spell Fencer: "Resonance ready" from the charge count, and the Rhapsody braid hiding the other three
   try { applySpellFencerCues(actor, out); } catch { /* */ }
   return out;
+}
+
+/**
+ * The element a damage-type status turns this actor's damage into, else null. Two at
+ * once (a dance over Garden Bloom): the newest effect wins the glow; the HUD shows a
+ * pip for each.
+ */
+export function retypeOf(actor) {
+  let best = null, bestT = -Infinity;
+  try {
+    for (const e of actor?.appliedEffects ?? actor?.effects ?? []) {
+      if (e?.disabled) continue;
+      const el = retypeElementOf(e);
+      if (!el) continue;
+      const t = Number(e._stats?.createdTime) || 0;
+      if (t >= bestT) { best = el; bestT = t; }
+    }
+  } catch { /* */ }
+  return best;
 }
 
 /** The clip cues on an actor: [{ key, src, x, y, size, angle, ax, ay, period, opacity }]. */
@@ -487,8 +537,22 @@ function cueHTML(token, cues, w, H) {
   if (cues.has("aegis")) {
     h += `<i class="aeg-ring"></i>` + [0, 1, 2, 3].map((i) => `<i class="aeg-sh" style="animation-delay:-${(i * 0.8).toFixed(1)}s">${AEGIS_SHIELD}</i>`).join("") + `<i class="aeg-rb"></i>`;
   }
+  const rty = [...cues].find((c) => c.startsWith("retype:"));
+  if (rty) h += retypeHTML(token, rty.slice(7), w, H);
   h += sfCueHTML(id, cues, w, H, rng, px);   // Spell Fencer rhythm auras (spell-fencer-cues.js)
   return h;
+}
+
+// The damage-type glow at the weapon hand (mockup drawD, option B).
+function retypeHTML(token, el, w, H) {
+  const L = RETYPE_LOOK, d = DAMAGE[el];
+  if (!d) return "";
+  const flip = (token.mesh?.scale?.x ?? 1) < 0;
+  const W = Math.round(L.size * Math.max(L.minScale, H / L.refH));
+  const x = w * (flip ? 1 - L.x : L.x), y = H * L.y;
+  return `<span class="rty" style="--w:${W}px;--el:${d.color};--gl:${d.glow};left:${px(x - W / 2)};top:${px(y - W / 2)}">`
+    + [0, 1, 2].map((i) => `<i class="fa-solid ${d.fa}" style="--dx:${(i - 1) * L.dxPx}px;animation-delay:${(i * L.staggerS).toFixed(1)}s"></i>`).join("")
+    + `</span>`;
 }
 
 // Which way a battler looks on screen: +1 right, -1 left. Battle art is drawn facing
@@ -666,6 +730,6 @@ export function initStatusCues() {
   if (canvas?.ready) { S.ticker = tick; canvas.app.ticker.add(S.ticker); renderAllCues(); }
   globalThis.FUCompanion = globalThis.FUCompanion || {};
   globalThis.FUCompanion.api = globalThis.FUCompanion.api || {};
-  globalThis.FUCompanion.api.statusCues = { renderAll: renderAllCues, cuesOf, clipCuesOf, count: () => S.recs.size };
+  globalThis.FUCompanion.api.statusCues = { renderAll: renderAllCues, cuesOf, clipCuesOf, retypeOf, count: () => S.recs.size };
   log("[StatusCues] ready");
 }
