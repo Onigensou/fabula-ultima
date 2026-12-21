@@ -88,7 +88,7 @@
           "reaction_effect_ref": "bio_go",
           "reaction_max_per_round": "1",
           "reaction_max_scope": "action",
-          "reaction_passive_mode": "ask",
+          "reaction_passive_mode": "on",
           "reaction_source": "self",
           "reaction_trigger": "creature_deals_damage"
         }

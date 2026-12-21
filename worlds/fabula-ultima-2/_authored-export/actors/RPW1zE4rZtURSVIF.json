@@ -163,7 +163,7 @@
               "reaction_effect_ref": "bio_go",
               "reaction_max_per_round": "1",
               "reaction_max_scope": "action",
-              "reaction_passive_mode": "ask",
+              "reaction_passive_mode": "on",
               "reaction_source": "self",
               "reaction_trigger": "creature_deals_damage"
             }
@@ -4613,6 +4613,13 @@
       "flags": {
         "custom-system-builder": {
           "version": "4.6.4"
+        },
+        "fabula-ultima-companion": {
+          "animSolo": {
+            "family": "tfa",
+            "move": "mu_akro",
+            "turn": "none"
+          }
         }
       },
       "folder": "ft3358qUh5ZDldYQ",
@@ -4646,47 +4653,47 @@
               "menu_title": "Akromorphosis"
             },
             "1": {
-              "chain_steps": "ak_drop, ak_arcane_on",
+              "chain_steps": "ak_drop, ak_arcane_on, ak_anim_arcane",
               "effect_kind": "chain",
               "effect_label": "ak_arcane"
             },
             "2": {
-              "chain_steps": "ak_drop, ak_bow_on",
+              "chain_steps": "ak_drop, ak_bow_on, ak_anim_bow",
               "effect_kind": "chain",
               "effect_label": "ak_bow"
             },
             "3": {
-              "chain_steps": "ak_drop, ak_dagger_on",
+              "chain_steps": "ak_drop, ak_dagger_on, ak_anim_dagger",
               "effect_kind": "chain",
               "effect_label": "ak_dagger"
             },
             "4": {
-              "chain_steps": "ak_drop, ak_firearm_on",
+              "chain_steps": "ak_drop, ak_firearm_on, ak_anim_firearm",
               "effect_kind": "chain",
               "effect_label": "ak_firearm"
             },
             "5": {
-              "chain_steps": "ak_drop, ak_flail_on, ak_guard",
+              "chain_steps": "ak_drop, ak_flail_on, ak_anim_flail, ak_guard",
               "effect_kind": "chain",
               "effect_label": "ak_flail"
             },
             "6": {
-              "chain_steps": "ak_drop, ak_heavy_on",
+              "chain_steps": "ak_drop, ak_heavy_on, ak_anim_heavy",
               "effect_kind": "chain",
               "effect_label": "ak_heavy"
             },
             "7": {
-              "chain_steps": "ak_drop, ak_spear_on, ak_guard",
+              "chain_steps": "ak_drop, ak_spear_on, ak_anim_spear, ak_guard",
               "effect_kind": "chain",
               "effect_label": "ak_spear"
             },
             "8": {
-              "chain_steps": "ak_drop, ak_sword_on",
+              "chain_steps": "ak_drop, ak_sword_on, ak_anim_sword",
               "effect_kind": "chain",
               "effect_label": "ak_sword"
             },
             "9": {
-              "chain_steps": "ak_drop, ak_thrown_on",
+              "chain_steps": "ak_drop, ak_thrown_on, ak_anim_thrown",
               "effect_kind": "chain",
               "effect_label": "ak_thrown"
             },
@@ -4791,6 +4798,69 @@
               "accuracy_operation": "add",
               "effect_kind": "adjust_accuracy",
               "effect_label": "ak_acc"
+            },
+            "23": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:arcane",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_arcane",
+              "target_ref": "self"
+            },
+            "24": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:bow",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_bow",
+              "target_ref": "self"
+            },
+            "25": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:dagger",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_dagger",
+              "target_ref": "self"
+            },
+            "26": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:firearm",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_firearm",
+              "target_ref": "self"
+            },
+            "27": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:flail",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_flail",
+              "target_ref": "self"
+            },
+            "28": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:heavy",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_heavy",
+              "target_ref": "self"
+            },
+            "29": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:spear",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_spear",
+              "target_ref": "self"
+            },
+            "30": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:sword",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_sword",
+              "target_ref": "self"
+            },
+            "31": {
+              "$deleted": false,
+              "action_ref": "Akromorphosis#mu_akro:thrown",
+              "effect_kind": "play_animation",
+              "effect_label": "ak_anim_thrown",
+              "target_ref": "self"
             }
           },
           "heroic_requirement": "",
