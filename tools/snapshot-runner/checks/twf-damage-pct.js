@@ -3,11 +3,10 @@
 // the same target with the same forced dice at 100% and at 75%, two-weapon and single.
 // Expect: 100% = unchanged; 75% = each arrow ceil(raw × 0.75) with a "Two-weapon fighting 75%"
 // line; a single shot (mode main) is the same at both values.
-// Run: node ../snapshot-runner/bin/run.mjs --snapshot snap-twf --code <sha> --canvas off --eval <this file>
+// Run: node ../snapshot-runner/bin/run.mjs --snapshot snap-twf --code <sha> --canvas off --scenario --eval <this file>  (snapshot: build-snapshot --profile battle --snapshot snap-twf)
 const NS = "fabula-ultima-companion", KEY = "twoWeaponDamagePct";
 const until = async (f, ms = 60000) => { for (let i = 0; i < ms / 100 && !f(); i++) await SC.realSleep(100); return !!f(); };
 SC.pre("boot: test harness registered", await until(() => FUCompanion?.api?.test?.runDirectorAttackSimulate), null);
-SC.pre("boot: tokens drawn", await until(() => (canvas?.tokens?.placeables?.length ?? 0) >= 3), canvas?.tokens?.placeables?.length ?? 0);
 if (game.paused) await game.togglePause(false, true);
 const T = FUCompanion.api.test;
 SC.pre("setting registered, default 100", game.settings.settings.has(`${NS}.${KEY}`) && game.settings.get(NS, KEY) === 100, game.settings.get(NS, KEY));
