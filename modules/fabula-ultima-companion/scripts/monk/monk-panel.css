@@ -210,3 +210,9 @@
 @media (prefers-reduced-motion: reduce) { #fu-monk-root *, #fu-monk-root .mk-card { animation: none !important; } }
 #fu-monk-root .mk-rh, #fu-monk-root .mk-cc span, #fu-monk-root .mk-def span { white-space: nowrap; }
 #fu-monk-root .mk-rh { flex: none; }
+
+/* ── the bead tracker (Clarity look): lacquer + gold, monk-lacquer.js (approved mockup mk-hud-r2) */
+#fu-monk-root .fu-mklac.mkl-card { width: 572px; transform-origin: 50% 100%; }
+#fu-monk-root.jelly .fu-mklac.mkl-card { animation: mkRise .45s cubic-bezier(.3,1.4,.5,1) both; }
+#fu-monk-root .fu-mklac .mkl-x { width: 28px; height: 28px; }
+#fu-monk-root .fu-mklac .mkl-share img { border: 1.5px solid var(--rim2); }

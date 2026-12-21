@@ -26,7 +26,7 @@ export const ST_TEXT = { dazed: "Your INS die is one size smaller.", shaken: "Yo
 /** the three benefit kinds (Clarity rows) */
 export const KIND = {
   imm: { n: "Immunity", sub: "to a status", pool: "st", col: "#e8b64a" },
-  pierce: { n: "Ignore Resistance", sub: "your attacks and spells of a type", pool: "el", col: "#ff7a5c" },
+  pierce: { n: "Ignore Resistances", sub: "your attacks and spells of a type", pool: "el", col: "#ff7a5c" },
   res: { n: "Resistance", sub: "to a damage type", pool: "el", col: "#6fa8ff" },
 };
 export const optIcon = (k, v) => (KIND[k]?.pool === "st" ? stIcon(v) : elIcon(v));
@@ -50,8 +50,8 @@ export function stringHTML(o) {
   const pt = (t) => ({ x: x0 + (x1 - x0) * t, y: y0 + 4 * sag * t * (1 - t) });
   const at = (i) => pt((i + 0.5) / n);
   const f = (x) => Math.round(x * 10) / 10;
-  let out = `<svg class="mk-cord" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}" aria-hidden="true"><path d="M ${f(x0 - pad * 0.55)} ${f(y0 - 1)} Q ${f((x0 + x1) / 2)} ${f(y0 + 2 * sag)} ${f(x1)} ${f(y0)}" fill="none" stroke="#6b4a2c" stroke-width="${mini ? 1.6 : 2.4}" stroke-linecap="round"/>`;
-  if (!mini) out += `<path d="M ${f(x0 - pad * 0.55)} ${f(y0)} l -3 ${f(size * 0.9)} M ${f(x0 - pad * 0.55)} ${f(y0)} l 2 ${f(size * 0.95)} M ${f(x0 - pad * 0.55)} ${f(y0)} l 6 ${f(size * 0.85)}" stroke="#b8862f" stroke-width="2" stroke-linecap="round"/>`;
+  let out = `<svg class="mk-cord" width="${f(w)}" height="${f(h)}" viewBox="0 0 ${f(w)} ${f(h)}" aria-hidden="true"><path d="M ${f(x0 - pad * 0.55)} ${f(y0 - 1)} Q ${f((x0 + x1) / 2)} ${f(y0 + 2 * sag)} ${f(x1)} ${f(y0)}" fill="none" style="stroke:var(--mk-cord, #6b4a2c)" stroke-width="${mini ? 1.6 : 2.4}" stroke-linecap="round"/>`;
+  if (!mini) out += `<path d="M ${f(x0 - pad * 0.55)} ${f(y0)} l -3 ${f(size * 0.9)} M ${f(x0 - pad * 0.55)} ${f(y0)} l 2 ${f(size * 0.95)} M ${f(x0 - pad * 0.55)} ${f(y0)} l 6 ${f(size * 0.85)}" style="stroke:var(--mk-tassel, #b8862f)" stroke-width="2" stroke-linecap="round"/>`;
   out += "</svg>";
   out += `<i class="mk-guru" style="left:${f(x0 - pad * 0.55 - size * 0.3)}px;top:${f(y0 - size * 0.3)}px;width:${f(size * 0.6)}px;height:${f(size * 0.6)}px"></i>`;
   s.forEach((k, i) => {
@@ -74,7 +74,7 @@ const BEAD_CSS = `
 .fu-mkb .mk-bead { position: absolute; box-sizing: border-box; border-radius: 50%; transition: transform .25s, opacity .25s; }
 .fu-mkb .mk-bead.c { background: radial-gradient(circle at 34% 28%, #fffef6 0 14%, #fbe7ad 38%, #e2b85a 70%, #a77a26 100%); box-shadow: 0 0 0 1px rgba(110,74,20,.55), 0 0 10px rgba(255,214,120,.55); }
 .fu-mkb .mk-bead.r { background: radial-gradient(circle at 34% 28%, #f4fbff 0 14%, #a9d4ff 38%, #4f95e8 70%, #24509e 100%); box-shadow: 0 0 0 1px rgba(20,50,110,.55), 0 0 10px rgba(110,170,255,.6); }
-.fu-mkb .mk-bead.e { border: 2px dashed rgba(107,74,44,.5); background: rgba(255,255,255,.25); }
+.fu-mkb .mk-bead.e { border: 2px dashed var(--mk-empty, rgba(107,74,44,.5)); background: var(--mk-emptybg, rgba(255,255,255,.25)); }
 .fu-mkb.mini .mk-bead.e { border-width: 1px; }
 .fu-mkb.mini .mk-bead.c { box-shadow: 0 0 0 1px rgba(110,74,20,.55), 0 0 5px rgba(255,214,120,.5); }
 .fu-mkb.mini .mk-bead.r { box-shadow: 0 0 0 1px rgba(20,50,110,.55), 0 0 5px rgba(110,170,255,.55); }
@@ -121,10 +121,11 @@ export async function alliesOf(actor) {
   // engine shares to (monk-passives.js recipientsOf). Was: game.combat → fell through to the whole party (Hina listed
   // while not in the fight, user 12-22).
   try {
-    const { recipientsOf } = await import("./monk-passives.js");
+    const { battleAllies } = await import("./monk-passives.js");
     const { combatTokens } = await import("./monk-play.js");
     if (actor && combatTokens().some((x) => x.actor === actor || x.actor?.uuid === actor.uuid || x.actor?.id === actor.id)) {
-      for (const a of recipientsOf(actor, { ...R.blank(), recips: null })) push(a);
+      // every living ally (each shared Clarity row lists the ones picked for it, any of them)
+      for (const a of battleAllies(actor)) push(a);
       return out;
     }
   } catch (e) { console.warn("[FU Monk] allies from the battle failed", e); }

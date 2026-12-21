@@ -20,6 +20,7 @@
  */
 import * as R from "./monk-rules.js";
 import { hostClassHud, dockBottomAbovePlate } from "../shared/class-hud-host.js";
+import { LAC, ensureLacCss, head as lacHead } from "./monk-lacquer.js";
 import { ICON, esc, KIND, optIcon, optName, optPool, ELCOL, ST_TEXT, elIcon, stringHTML, slotsOf, ensureBeadCss, alliesOf, recipsShown, skillLines } from "./monk-panel-shared.js";
 import { sendPanelWatch } from "./monk-panel-watch.js";
 
@@ -56,6 +57,7 @@ const actorOf = (uuid) => { try { return uuid ? globalThis.fromUuidSync?.(uuid) 
 
 function ensureStyles() {
   ensureBeadCss();
+  ensureLacCss();
   if (document.getElementById(CSS_ID)) return;
   const l = document.createElement("link");
   l.id = CSS_ID; l.rel = "stylesheet"; l.href = CSS_URL;
@@ -164,7 +166,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     targets: Array.isArray(spec.targets) ? spec.targets : [], incoming: spec.incoming ?? null, weapons: Array.isArray(spec.weapons) ? spec.weapons : [],
     picks: [], sel: false, wpn: null, rows: rowsFrom(v0.load), recips: v0.recips ?? null, picker: -1,
     allies: Array.isArray(spec.allies) ? spec.allies : [], toast: "", landBeads: [], landPick: -1, popRow: -1,
-    landed: Math.max(0, num(spec.landed)), reason: spec.reason ?? null,
+    landed: Math.max(0, num(spec.landed)), reason: spec.reason ?? null, hover: null,
   };
   if (H.landed) H.landBeads = Array.from({ length: Math.min(H.landed, v0.resolve) }, (_, i) => v0.resolve - Math.min(H.landed, v0.resolve) + i);
   const sk = () => H.v.sk ?? {};
@@ -255,50 +257,68 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
       <div class="mk-foot">${afterLine(n)}${btns}</div>${hint}</div>`;
   }
 
-  function clarityHTML() {
-    const peek = ro(), lit = Math.min(litN(res()), setRows().length), clSl = num(sk().clarity), resSl = num(sk().resonant);
-    const shares = H.rows.filter((L) => L.share && L.v).length;
-    const who = owner() && !H.watch ? "Your" : `${esc(H.name)}'s`;
-    const sub = !H.v.active ? `${who} Clarity · chosen in battle, one benefit per pair of Resolve beads`
-      : `${who} Clarity · a new pair of Resolve beads asks for a benefit at the start of the turn`;
-    const pill = H.watch ? watchPill() : `<span class="mk-pill${lit ? " go" : ""}">${lit} / ${clSl} on</span>`;
-    let body;
-    if (!clSl) body = `<div class="mk-nocl">Learn <b>Clarity</b> to gain benefits from your pairs of Resolve beads.</div>`;
-    else {
-      const picks = setRows(), pairsNow = Math.floor(res() / 2);
-      const rows = Array.from({ length: clSl }, (_, i) => {
-        const L = picks[i] ?? null, on = !!L && i < lit, K = L ? KIND[L.k] : null;
-        const state = on ? `on · pair ${i + 1}${L.share && resSl ? " · shared" : ""}` : i < pairsNow ? "pair ready · you choose at the start of your turn" : `needs pair ${i + 1}`;
-        return `<div class="mk-row${on ? " on" : " unset"}" data-mkrow="${i}" style="--kc:${K?.col ?? "#7a6a55"}">
-        <span class="mk-grip off">·</span><span class="mk-num">${i + 1}</span>
-        <span class="mk-kind"><b>${on ? K.n : "Clarity"}</b><small>${state}</small></span>
-        <span class="mk-val" ${on ? `data-tip="${K.pool}:${L.v}"` : ""}><img src="${on ? optIcon(L.k, L.v) : ICON.clarity}" alt=""${on ? "" : ' class="none"'}><span>${on ? esc(optName(L.k, L.v)) : "—"}</span></span>
-        ${on && L.share && resSl ? `<span class="mk-share on" data-tip="share"><img src="${ICON.resonant}" alt="">Shared</span>` : "<span></span>"}
-        <span></span>
-      </div>`;
-      }).join("");
-      body = `<div class="mk-rows">${rows}</div>${recipHTML(peek, shares, resSl)}`;
-    }
-    const hintTxt = H.watch ? "" : !H.v.active ? "Benefits are chosen in battle: each new pair of Resolve beads asks you for one. Losing a pair turns off your newest benefit."
-      : "Losing a pair of Resolve beads turns off your newest benefit.";
-    const btns = H.watch ? "" : `<span class="mk-btns"><button type="button" class="mk-btn" data-mkz="close">Close</button></span>`;
-    return `<div class="mk-card${peek ? " ro" : ""}">${head(ICON.clarity, "Clarity", sub, pill, "sk:clarity")}
-      ${strip({ pairs: true })}
-      ${body}<div class="mk-foot"><span class="mk-hint in">${hintTxt}</span>${btns}</div></div>`;
+  // ───────── the bead tracker (the Clarity look): lacquer + gold, approved mockup mk-hud-r2 (monk-lacquer.js). Read-only:
+  // benefits are chosen in the engine option menu when a pair forms; shares pick their allies in BD targeting (monk-clarity.js).
+  const DESC = {
+    c: "<b>Core bead.</b> Your string starts every battle full of these. Releasing beads spends Core beads first. Core beads never count toward Clarity.",
+    r: "<b>Resolve bead.</b> After your first release, 2 land at the start of each of your turns, up to your limit. Every pair lights one Clarity benefit.",
+    e: "<b>Empty place.</b> Your limit is half your WLP die. Empty places fill with Resolve beads at the start of your turns.",
+    string: "<b>Soul Beads.</b> White-gold beads are Core, blue beads are Resolve. Releasing beads costs <span class='mp'>2 MP</span> per bead.",
+    slotReady: "<b>Pair ready.</b> A menu asks for this benefit at the start of your turn: first the kind, then the status or damage type.",
+    slotNeed: "<b>Needs a pair.</b> Gather two more Resolve beads to light another benefit, up to your Clarity SL.",
+    cc: "<b>Crystal Clear.</b> When every bead on your string is a Resolve bead: +2 to Defense, Magic Defense and Accuracy Checks.",
+    bw: "<b>Beaded Weapon.</b> Spends a full string and 40 MP: your weapon is threaded with beads and strikes from range.",
+    share: "<b>Resonant Clarity.</b> The allies on this row share this benefit with you. You pick up to 3 for each share, in targeting mode.",
+    pair: "<b>Resolve pair.</b> Each pair under the string lights one Clarity benefit. A grey + means a spare pair beyond your Clarity SL.",
+  };
+  const rowFaces = (L) => {
+    if (!L?.share || !num(sk().resonant)) return [];
+    const to = toOf(L, H.allies);
+    return H.allies.filter((a) => to.includes(a.actorUuid)).slice(0, 3);
+  };
+  function benDesc(L) {
+    const v = esc(optName(L.k, L.v)), lo = String(optName(L.k, L.v)).toLowerCase();
+    return L.k === "imm" ? `<b>Immunity · ${v}.</b> You can't be ${esc(lo)}. (${esc(ST_TEXT[L.v] ?? "")})`
+      : L.k === "pierce" ? `<b>${KIND.pierce.n} · ${v}.</b> Your ${esc(lo)} attacks and spells ignore Resistances.`
+      : `<b>Resistance · ${v}.</b> You take half damage from ${esc(lo)}.`;
   }
-  function recipHTML(peek, shares, resSl) {
-    const cc = ccOn(res()), hasCc = num(sk().crystal) > 0;
-    const ccBox = hasCc ? `<span class="mk-cc${cc ? " on" : ""}" data-tip="crystal"><img src="${ICON.crystal}" alt=""><span><b>Crystal Clear</b>${cc ? '<em class="k-shield">+2 DEF, M.DEF, Accuracy</em>' : `needs ${lim()} Resolve`}</span></span>` : "";
-    if (!resSl && !hasCc) return "";
-    let left = "";
-    if (resSl) {
-      // read-only: lit = holds at least one of the shared benefits (chosen in BD targeting at the share)
-      const on = new Set(H.rows.filter((L) => L.share && L.v).flatMap((L) => toOf(L, H.allies)));
-      const faces = H.allies.map((a) => { const isOn = on.has(a.actorUuid);
-        return `<button type="button" class="mk-rf${isOn ? " on" : ""}" disabled aria-pressed="${isOn}" data-tip="recip:${esc(a.actorUuid)}"><img src="${esc(a.img ?? "")}" alt=""><span>${esc(a.name)}</span></button>`; }).join("");
-      left = `<span class="mk-rh" data-tip="sk:resonant"><img src="${ICON.resonant}" alt="">Shared with <small>${shares} / ${resSl} share${resSl === 1 ? "" : "s"}</small></span>${faces || '<span class="mk-dim">no allies yet</span>'}`;
+  function descFor(key) {
+    const [a, b] = String(key ?? "").split(":");
+    if (!a) return "";
+    if (a === "ben") { const L = setRows()[+b]; return L ? benDesc(L) : ""; }
+    if (a === "bead") return DESC[b] ?? "";
+    if (a === "share") { const A = rowFaces(setRows()[+b]); return DESC.share + (A.length ? ` Shared with ${A.map((x) => esc(x.name)).join(" and ")}.` : ""); }
+    if (a === "pair") return DESC.pair;
+    return DESC[a] ?? "";
+  }
+  function clarityHTML() {
+    const clSl = num(sk().clarity), lit = Math.min(litN(res()), setRows().length), picks = setRows(), pairsNow = Math.floor(res() / 2);
+    const rows = [];
+    for (let i = 0; i < clSl; i++) {
+      const L = picks[i] ?? null;
+      if (L && i < lit) {
+        const A = rowFaces(L);
+        rows.push(`<div class="mkl-barx on" data-mkd="ben:${i}"><img class="ic" src="${optIcon(L.k, L.v)}" alt=""><span class="t"><b>${KIND[L.k].n} · ${esc(optName(L.k, L.v))}</b><small>pair ${i + 1}</small></span>`
+          + (A.length ? `<span class="mkl-share" data-mkd="share:${i}"><small>Shared</small>${A.map((x) => `<img src="${esc(x.img ?? "")}" alt="${esc(x.name)}">`).join("")}</span>` : "") + `</div>`);
+      } else {
+        const ready = H.v.active && pairsNow > i;
+        rows.push(`<div class="mkl-barx dim" data-mkd="${ready ? "slotReady" : "slotNeed"}"><img class="ic" src="${ICON.clarity}" alt="" style="opacity:.5"><span class="t"><b>${ready ? "Pair ready" : `Needs pair ${i + 1}`}</b><small>${ready ? "chosen at the start of your turn" : `${Math.max(1, (i + 1) * 2 - res())} more Resolve`}</small></span></div>`);
+      }
     }
-    return `<div class="mk-rec">${left}${ccBox}</div>`;
+    const hasCc = num(sk().crystal) > 0, hasBw = num(sk().beaded) > 0, cc = ccOn(res()), bw = H.v.beaded;
+    const boxes = [
+      hasCc ? `<div class="mkl-barx ${cc ? "on" : "dim"}" data-mkd="cc"><img class="ic" src="${ICON.crystal}" alt=""><span class="t"><b>Crystal Clear</b><small>${cc ? "on · string full of Resolve" : "off"}</small></span></div>` : "",
+      hasBw ? `<div class="mkl-barx ${bw ? "on" : "dim"}" data-mkd="bw"><img class="ic" src="${ICON.beaded}" alt=""><span class="t"><b>Beaded Weapon</b><small>${bw ? `on · ${esc(bw.weaponName || "weapon")}` : total() >= lim() ? "ready · full string" : "needs a full string"}</small></span></div>` : "",
+    ].filter(Boolean);
+    const who = owner() && !H.watch ? "" : esc(H.name);
+    const extra = "";   // the mockup has no close button: the plate chip toggles the panel, Esc closes it
+    const str = stringHTML({ core: core(), res: res(), lim: lim(), ...LAC.panelString, clarSl: clSl, pairs: true, land: H.landBeads });
+    return `<div class="fu-mklac mkl-card${H.watch ? " ro" : ""}">${lacHead("Soul Beads", who ? `${who} · Monk` : "Monk", extra)}
+      <div class="mkl-sec"><div class="mkl-string${res() < 2 ? " nopair" : ""}" style="--mk-drop:${LAC.noPairDrop}px" data-mkd="string">${str}<span class="mkl-cnt"><b class="c">${core()}</b> Core · <b class="r">${res()}</b> Resolve · limit ${lim()}${H.v.active ? "" : " · out of battle"}</span></div></div>
+      ${clSl ? `<div class="mkl-rule"></div><div class="mkl-sec"><div class="mkl-lbl">Clarity <b>SL ${clSl}</b> · ${lit} on</div>${rows.join("")}</div>`
+        : `<div class="mkl-rule"></div><div class="mkl-sec"><div class="mkl-nocl">Learn <b>Clarity</b> to gain benefits from your pairs of Resolve beads.</div></div>`}
+      ${boxes.length ? `<div class="mkl-rule"></div><div class="mkl-sec mkl-duo">${boxes.join("")}</div>` : ""}
+      <div class="mkl-desc" data-mkdesc="1">${descFor(H.hover) || DESC.string}</div></div>`;
   }
 
   function beadedHTML() {
@@ -617,7 +637,17 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   window.addEventListener("pointercancel", onCancelDrag);
 
   // tooltips on hover / focus
-  host.addEventListener("pointerover", (e) => { if (drag) return; const el = e.target.closest("[data-tip]"); if (el && host.contains(el)) showTip(el); else hideTip(); });
+  host.addEventListener("pointerover", (e) => {
+    if (drag) return;
+    if (H.mode === "clarity") {   // the tracker reads hovers into its description box (mockup mk-hud-r2), no floating tip
+      const el = e.target.closest("[data-mkd],[data-tip^='bead:'],[data-tip^='pair:']");
+      const key = el && host.contains(el) ? (el.dataset.mkd ?? el.dataset.tip) : null;
+      if (key !== H.hover) { H.hover = key; const d = host.querySelector("[data-mkdesc]"); if (d) d.innerHTML = descFor(key) || DESC.string; }
+      host.querySelectorAll(".mkl-barx.hov").forEach((x) => x.classList.remove("hov"));
+      if (el?.classList?.contains("mkl-barx")) el.classList.add("hov");
+      return;
+    }
+    const el = e.target.closest("[data-tip]"); if (el && host.contains(el)) showTip(el); else hideTip(); });
   host.addEventListener("pointerleave", hideTip);
   host.addEventListener("focusin", (e) => { const el = e.target.closest("[data-tip]"); if (el) showTip(el); });
   host.addEventListener("focusout", hideTip);
