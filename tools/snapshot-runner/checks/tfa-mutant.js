@@ -7,6 +7,8 @@ const NS = "fabula-ultima-companion", BD = `/modules/${NS}/scripts/battle-direct
 const O = Object.assign({ only: null, pace: "fast" }, globalThis.__TFM ?? {});
 const want = (k) => !O.only || O.only.includes(k);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// A fight's time limit in REAL time: --fast warps the page's timers x20 but not Date, so a plain wait(170000) cut fights short.
+const realTimeout = (ms) => new Promise((r) => { const t0 = Date.now(); const iv = setInterval(() => { if (Date.now() - t0 >= ms) { clearInterval(iv); r("TIMEOUT"); } }, 250); });
 const out = { steps: {}, fails: [], migration: {}, static: {}, fights: {}, errors: [] };
 const ok = (n, c, d) => { out.steps[n] = { pass: !!c, ...(c ? {} : { detail: d }) }; if (!c) out.fails.push(n); };
 for (let i = 0; i < 240 && !FUCompanion.api.experimental?.sim?.mode; i++) await wait(250);
@@ -106,7 +108,7 @@ async function fight(label, o) {
   let r = null;
   try {
     r = await Promise.race([sim.run({ reactions: "apply", guests: false, startingZp: 0, pace: O.pace, maxRounds: o.rounds ?? 2, expectedRounds: o.rounds ?? 2,
-      enemies: [{ uuid: (o.enemy ? game.actors.getName(o.enemy) : hound).uuid, quantity: o.foes ?? 1 }], party: [A.uuid], scripts: o.scripts(A) }), wait(170000).then(() => "TIMEOUT")]);
+      enemies: [{ uuid: (o.enemy ? game.actors.getName(o.enemy) : hound).uuid, quantity: o.foes ?? 1 }], party: [A.uuid], scripts: o.scripts(A) }), realTimeout(170000)]);
   } catch (e) { res.err = String(e?.stack ?? e).slice(0, 400); }
   console.log = oLog; SM.takePickHint = otake; SM.note = onote; SM.recordDeclaration = orec; Hooks.off("createActiveEffect", h1); Hooks.off("deleteActiveEffect", h2); Hooks.off("updateActor", h3);
   Object.assign(res, { outcome: typeof r === "string" ? r : r?.outcome ?? null, made, gone, hp, mp, foes, flag, baked, grants, notes: notes.slice(0, 30) });
@@ -119,7 +121,8 @@ const S = (skill, extra = {}) => (A) => [{ caster: A.uuid, skill, targets: "self
 
 // Theriomorphosis: two forms (Pyrophora + Polypoda), a third of the HP paid; the next unarmed strikes turn fire, hit
 // up to 3, and a 20+ hit dazes. Battle end: 10 MP keeps them (the sim takes the first button).
-let f = await fight("therio", { skills: [["Theriomorphosis", 3], ["Pyrophora"], ["Polypoda"], ["Placophora"], ["Akromorphosis", 3]], foes: 1, rounds: 2,
+// vs the passive dummy: a Hellhound that KOs the Mutant first (unseeded dice) ends the forms, so no keep offer to check.
+let f = await fight("therio", { skills: [["Theriomorphosis", 3], ["Pyrophora"], ["Polypoda"], ["Placophora"], ["Akromorphosis", 3]], foes: 1, rounds: 2, enemy: "Test Target Enemy",
   picks: ["Arcane", ["Pyrophora", "Polypoda"]], scripts: S("Theriomorphosis") });
 if (f) {
   ok("therio: two forms manifested", f.made.includes("Pyrophora") && f.made.includes("Polypoda") && !f.made.includes("Placophora"), f);
@@ -147,7 +150,7 @@ if (f) {
 f = await fight("geno", { skills: [["Theriomorphosis", 1], ["Genoclepsis", 2], ["Akromorphosis", 3]], rounds: 1, picks: ["Arcane", "Tachytheria", "Dynamotheria"], dice: [[9, 12, 8, 12]],
   scripts: (A) => [{ caster: A.uuid, skill: "Attack", attack: true, targets: "enemy" }] });
 if (f) {
-  ok("geno: Species revealed", f.notes.some((t) => /Hellhound is a Beast/.test(t)), f.notes);
+  ok("geno: Species revealed", f.notes.some((t) => /Hellhound( [A-Z])? is a Beast/.test(t)), f.notes);
   ok("geno: GM forms manifested (never learned)", f.made.includes("Tachytheria") && f.made.includes("Dynamotheria") && !f.made.some((n) => /^Geno /.test(n) && !f.gone.includes(n)), f);
 }
 // Biophagy: in Crisis, an unarmed hit that lands asks; yes = SL x 5 HP (+ MP with Neurophagodia manifested).

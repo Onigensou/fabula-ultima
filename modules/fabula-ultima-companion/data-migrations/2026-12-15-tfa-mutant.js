@@ -18,8 +18,8 @@
  *    +5 on HP recovery and one status cleanse, Dynamotheria / Tachytheria's +1 Clock section (clockBonusAttr flag,
  *    clock-store), the four element forms' retype ("on" passive: shown on the card, switched in the Passive Manager,
  *    remembered) and their 20+ HP unarmed status procs. Neurophagodia rides Biophagy.
- *  - Biophagy: after your attack / offensive spell makes a creature lose HP while you're in Crisis, you're asked;
- *    yes = SL x 5 HP (+ 4 + Theriomorphosis SL MP with Neurophagodia).
+ *  - Biophagy: after your attack / offensive spell makes a creature lose HP while you're in Crisis, you heal (passive mode On by default since 2026-12-21; Ask = a prompt);
+ *    the heal = SL x 5 HP (+ 4 + Theriomorphosis SL MP with Neurophagodia).
  *  - Ecdysis: after non-physical damage (above 10 HP) you're asked; yes = 10 HP, Resistance to that type until the
  *    next shed. Greater Ecdysis adds a "choose up to 2": recover from all status effects / end every Scene spell on you.
  *  - Genoclepsis: when your damage lands on an NPC (once per creature per battle) its Species is revealed, the GM
@@ -261,7 +261,7 @@ const BIOPHAGY = {
       condition_formula: "AE_COUNT_NEUROPHAGODIA > 0", on_condition_fail: "skip" },
   ],
   reactions: [
-    { reaction_effect_ref: "bio_go", reaction_trigger: "creature_deals_damage", reaction_passive_mode: "ask", reaction_source: "self",
+    { reaction_effect_ref: "bio_go", reaction_trigger: "creature_deals_damage", reaction_passive_mode: "on", reaction_source: "self",
       reaction_max_per_round: "1", reaction_max_scope: "action",
       condition_formula: "HAS_STATUS_CRISIS == 1 && HP_LOST > 0 && (ACTION_IS_ATTACK == 1 || ACTION_IS_OFFENSIVE_SPELL == 1)" },
   ],
