@@ -129,12 +129,6 @@ ${P} .fl-now, ${P} .fl-next { position: relative; }
 ${P} .fl-now.cut, ${P} .fl-now.full, ${P} .fl-next.cut, ${P} .fl-next.full { cursor: pointer; }
 ${P} .fl-now.full .cl { display: block; -webkit-line-clamp: unset; overflow: visible; }
 ${P} .fl-next.full { white-space: normal; opacity: .85; }
-${P} .fl-more { display: none; position: absolute; right: 5px; bottom: 3px; padding: 0 5px; border-radius: 5px; font: 800 9.5px/1.5 Inter, sans-serif; font-style: normal; background: #3a3228; color: #f6f1e6; box-shadow: -6px 0 6px 2px color-mix(in srgb, var(--sc) 20%, #fffaf0); }
-${P} .fl-next .fl-more { box-shadow: -6px 0 6px 2px #fffaf0; }
-${P} .cut > .fl-more, ${P} .full > .fl-more { display: block; }
-${P} .full > .fl-more { position: static; display: inline-block; margin-left: 6px; box-shadow: none; }
-${P} .cut > .fl-more::before { content: "more ▾"; }
-${P} .full > .fl-more::before { content: "less ▴"; }
 ${P} .fl-peek { display: flex; flex-direction: column; gap: 4px; font: 600 11.5px/1.3 Inter, sans-serif; max-height: 190px; overflow: auto; padding: 4px; }
 ${P} .fl-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: start; gap: 7px; padding: 4px 6px 4px 4px; border-radius: 7px;
   background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(58,50,40,.14); }
@@ -333,7 +327,7 @@ async function mountGarden({ spec = {}, externalCancel = null, mirror = false, w
       txt = picking ? `<p class="fl-hint">Click a seed, then <b>Plant</b> (20 MP), or drag it onto the plot. Click a seed to read it.</p>`
         : `<p class="fl-hint">Plant a seed with <b>Chloromancy</b> (an action, 20 MP). A different seed on a plant with 1+ sections lit is <b>Graft</b> (the Clock stays).</p>`;
     } else {
-      txt = `<p class="fl-now${H.full ? " full" : ""}" data-flx="1"><span class="cl"><b>${G.t ? "Current" : "Planted"}</b>${G.t >= 4 ? "Full bloom: it leaves your garden now and the Clock empties." : live ? fx(live.text) : G.t ? "No effect at this section." : "T 1 starts after your next turn end."}</span><i class="fl-more"></i></p>${next ? `<p class="fl-next${H.full ? " full" : ""}" data-flx="1"><b>Next</b>${fx(next.text)}<i class="fl-more"></i></p>` : ""}`;
+      txt = `<p class="fl-now${H.full ? " full" : ""}" data-flx="1"><span class="cl"><b>${G.t ? "Current" : "Planted"}</b>${G.t >= 4 ? "Full bloom: it leaves your garden now and the Clock empties." : live ? fx(live.text) : G.t ? "No effect at this section." : "T 1 starts after your next turn end."}</span></p>${next ? `<p class="fl-next${H.full ? " full" : ""}" data-flx="1"><b>Next</b>${fx(next.text)}</p>` : ""}`;
     }
     const pickEl = planted ? G.pick?.[G.seed] : null;
     const chips = planted && !hv ? [`<span class="fl-fx${G.t >= 1 ? "" : " off"}" data-tooltip="${esc(TIP_GRAFT + (G.t >= 1 ? " Ready now." : " Needs 1 filled section."))}">${icons.graft ? `<img src="${esc(icons.graft)}" alt="">` : ""}Graft ${G.t >= 1 ? "ready" : "needs 1 section"}</span>`,
