@@ -216,6 +216,11 @@ export const DIRECTOR_NATIVE_TRIGGERS = new Set([
   // after a transforming weapon changes form in combat (subject = the wielder).
   // Payload: transformedItemUuid, formIndex, fromFormIndex (→ TRANSFORMED_TO_FORM).
   "creature_transforms_weapon",
+  // Floralist (2026-12-21) — a magiseed left the Floralist's garden (full Growth Clock, Graft, Wrathful
+  // Carnation's uproot). Fired by floralist-garden.seedLeaves on the Floralist alone (subject = self), as a
+  // token-menu / hand window: Tree of Life and Greater Chloromancy are dealt there as reaction cards.
+  // Payload: seedId, seedName, why (bloom | graft | uproot).
+  "magiseed_leaves_garden",
   // Soul Tithe (Fragment Eater, 2026-11-19) — a Soul Fragment was destroyed for
   // any reason except battle-end cleanup (party kill, eaten, Beheading). Fanned
   // out to every combatant by defeat-reactor.emitBattlefieldObjectTrigger;
@@ -263,6 +268,7 @@ export const STANDALONE_TRIGGERS = new Set([
   "creature_equips_item",
   "creature_unequips_item",
   "creature_transforms_weapon",
+  "magiseed_leaves_garden",
 ]);
 
 // ── Phase classification — single source of truth for UI routing ────
@@ -376,6 +382,7 @@ export const TRIGGER_PHASE = Object.freeze({
   "creature_equips_item":       "standalone",
   "creature_unequips_item":     "standalone",
   "creature_transforms_weapon": "standalone",
+  "magiseed_leaves_garden":     "standalone",
 });
 
 // Convenience accessors derived from TRIGGER_PHASE.

@@ -6718,6 +6718,8 @@ const EFFECT_KIND_DISPATCH = {
   floralist_fill: (row, ctx) => floralistGarden().then((m) => m.run("floralist_fill", row, ctx)),
   floralist_mark: (row, ctx) => floralistGarden().then((m) => m.run("floralist_mark", row, ctx)),
   floralist_anim: (row, ctx) => floralistGarden().then((m) => m.run("floralist_anim", row, ctx)),
+  floralist_greater: (row, ctx) => floralistGarden().then((m) => m.run("floralist_greater", row, ctx)),
+  floralist_bg: (row, ctx) => floralistGarden().then((m) => m.run("floralist_bg", row, ctx)),
   // Pilot's vehicle (pilot/pilot-vehicle.js): board / leave / call / ride, the panel picks, the heroics.
   pilot_board: (row, ctx) => pilotVehicle().then((m) => m.runBoard(row, ctx)),
   pilot_leave: (row, ctx) => pilotVehicle().then((m) => m.runLeave(row, ctx)),
@@ -6960,6 +6962,8 @@ export const EFFECT_KIND_LABELS = {
   floralist_fill: "Floralist fill (floralist/floralist-garden.js)",
   floralist_mark: "Floralist mark (floralist/floralist-garden.js)",
   floralist_anim: "Floralist anim (floralist/floralist-garden.js)",
+  floralist_greater: "Floralist Greater Chloromancy (reaction card: 20 MP, the Garden panel's row pick, the row fires)",
+  floralist_bg: "Floralist Battle Gardening (reaction card: marks the plant's one free action taken)",
   chanter_compose:     "Chanter Compose (pre_activate: the singer's Verse composer; sets VAR_MC_VOL 1 low / 2 medium / 3 high, VAR_MC_MP, VAR_MC_FP)",
   chanter_sing:        "Chanter Sing (the composed verse on the volume's targets, then Sound Barrier / Power Chord / Theme Song / Resonance / Vibrato)",
   chanter_theme_start: "Chanter Theme Start (start the singer's theme song)",

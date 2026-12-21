@@ -1294,6 +1294,10 @@
     {
       "key": "2026-12-20-swimsuit-base-die",
       "path": "data-migrations/2026-12-20-swimsuit-base-die.js"
+    },
+    {
+      "key": "2026-12-21-floralist-reactions",
+      "path": "data-migrations/2026-12-21-floralist-reactions.js"
     }
   ]
 }

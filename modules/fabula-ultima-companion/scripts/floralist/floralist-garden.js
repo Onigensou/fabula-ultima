@@ -3,14 +3,20 @@
  * ---------------------------------------------------------------------------
  *   floralist_pick      (Chloromancy / Graft pre_activate CAPTURE) the Garden panel opens; the player clicks (or drags) a
  *                       seed. Stores fl_seed + fl_mode (plant | graft). Cancel = back to the Action Menu.
- *   floralist_plant     (RESOLVE) plants / grafts it. After a Chloromancy plant: the Battle Gardening ask.
+ *   floralist_plant     (RESOLVE) plants / grafts it.
  *   floralist_turn_end  (Chloromancy's turn_end force row) Wrathful Carnation's uproot ask, the fill (Green Thumb ask),
  *                       the full-Clock bloom, then the seed's row for the EXACT section count (its asks first).
  *   floralist_clear     (conflict_end) the scene ends: the seed leaves, the Clock empties.
- *   floralist_fill      (Brambleheart) +1 section after HP loss in Crisis.
+ *   floralist_fill      (Brambleheart's reaction card, after HP loss in Crisis) +1 section.
+ *   floralist_greater   (Greater Chloromancy's reaction card) 20 MP, the panel's row pick, the row fires.
+ *   floralist_bg        (Battle Gardening's reaction cards, after Chloromancy) marks the free action taken, so the other
+ *                       card goes (one free action per plant); the card's own free_action row is the attack / spell.
  *   floralist_mark      (Hookleaf T 2-3) "first poison hit this turn" spent.
  *   floralist_anim      a take of the nfa family on target_ref (FUCompanion.api.nfaAnim).
- * When a seed leaves (bloom, Graft, uproot, scene end): Wrathful Carnation's taunt pick, Tree of Life, Greater Chloromancy.
+ * When a seed leaves (bloom, Graft, uproot, scene end): Wrathful Carnation's taunt pick on the panel (the seed's own
+ * effect), the leave animation, then the magiseed_leaves_garden reaction window: Tree of Life and Greater Chloromancy
+ * are reaction cards in the Floralist's hand (rows authored on those skills, 2026-12-21-floralist-reactions).
+ * Rule for players: the Garden panel is the garden; the reaction hand is your skills.
  * State + auras are written by the GM (the director runs these). Asks go to the Floralist's player (remote pick kind
  * FLORALIST_GARDEN = the Garden panel), the computer answers in a sim.
  */
@@ -207,24 +213,18 @@ async function runPlant(row, ctx) {
   }
   if (g.seed) return { ok: false, kind: "floralist_plant", reason: "garden-full" };
   const now = await writeGarden(actor, { ...g, seed: seed.id, t: 0, combatId: game.combat?.id ?? null });
+  // a fresh plant opens Battle Gardening's one free action (its two cards gate on FLAG_GARDEN_BG == 0)
+  if (actor.flags?.[NS]?.garden_bg) await actor.update({ [`flags.${NS}.garden_bg`]: 0 });
   await anim(actor, "fl_plant", [], { seed: seed.id });
   await syncAura(actor, now);
   console.log(TAG, `${actor.name} plants ${seed.name}`);
-  if (R.has(actor, "Battle Gardening")) await battleGardening(actor, seed, ctx);
   return { ok: true, kind: "floralist_plant", applied: [seed.id] };
 }
 
-async function battleGardening(actor, seed, ctx) {
-  const sl = R.slOf(actor, "Battle Gardening"), cap = 5 + sl * 5;
-  const res = await ask(actor, { mode: "ask", ask: { kind: "bg", icon: "bg", title: "Battle Gardening", sub: `You planted ${seed.name} · free action · High Roll counts as 0`,
-    options: [{ id: "attack", label: "Free attack", sub: "an equipped weapon", pre: true }, { id: "spell", label: "Free spell", sub: `up to ${cap} MP · you pay it` }], skip: true },
-    auto: { pick: null } }, ctx);
-  const pick = res?.pick;
-  if (pick !== "attack" && pick !== "spell") return;
-  const rows = [{ effect_kind: "free_action", effect_label: "bg_free", action_ref: pick === "attack" ? "Attack" : "Spell", free_hr_as_zero: true,
-    ...(pick === "spell" ? { max_mp_cost: String(cap) } : {}), source_label: "Battle Gardening",
-    menu_label: "Battle Gardening", menu_description: pick === "attack" ? "Battle Gardening: a free attack (HR counts as 0)." : `Battle Gardening: a free spell up to ${cap} MP (HR counts as 0).` }];
-  await runRows(rows, ["bg_free"], [], ctx, actor, "Battle Gardening");
+/** Battle Gardening's reaction card: one free action per plant, so playing either card closes both. */
+async function runBg(row, ctx) {
+  await ctx.reactorActor?.update({ [`flags.${NS}.garden_bg`]: 1 });
+  return { ok: true, kind: "floralist_bg", applied: [] };
 }
 
 // ══ a seed leaves the garden ══════════════════════════════════════════════
@@ -251,39 +251,56 @@ export async function seedLeaves(actor, g, why, ctx, { keepClock = false } = {})
   const cur = R.gardenOf(actor);
   const pick = { ...cur.pick }; delete pick[seed.id];
   await writeGarden(actor, keepClock ? { ...cur, pick } : { ...cur, seed: null, t: 0, thumbSpent: false, pick });
-  let treeTo = null, greater = false;
-  // Tree of Life: one creature in Crisis you can see recovers 5 + SL × 5 HP
-  if (R.has(actor, "Tree of Life")) {
-    const hurt = fieldTokens().filter((t) => crisis(t.actor));
-    if (hurt.length) {
-      const sl = R.slOf(actor, "Tree of Life"), n = 5 + sl * 5;
-      const res = await ask(actor, { mode: "ask", ask: { kind: "tree", icon: "tree", title: "Tree of Life", sub: `${seed.name} left your garden · one creature in Crisis recovers ${n} HP`,
-        options: hurt.map((t, i) => optOf(t, "in Crisis", { pre: i === 0 })), skip: true }, auto: { pick: hurt.find((t) => t.disposition === tokOf(actor)?.disposition)?.uuid ?? null } }, ctx);
-      if (res?.pick) {
-        treeTo = res.pick;
-        await runRows([{ effect_kind: "targeting", effect_label: "tl_one", candidate_source: "action_targets", mode: "all", auto_target: "skip", allow_empty: true },
-          { effect_kind: "grant", effect_label: "tl_heal", grant_resource: "hp", grant_amount: String(n), target_ref: "tl_one" }], ["tl_heal"], [res.pick], ctx, actor, "Tree of Life");
-      }
-    }
-  }
-  // Greater Chloromancy: once per turn, 20 MP, replay one of its turn-end rows (any section)
-  if (R.has(actor, "Greater Chloromancy") && R.hasEndRows(seed) && why !== "scene") {
-    const turnKey = `${game.combat?.id ?? "x"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`;
-    const mp = Number(actor.system?.props?.current_mp) || 0;
-    if (R.gardenOf(actor).greaterTurn !== turnKey && mp >= 20) {
-      const ends = seed.rows.filter((r) => r.end);
-      const res = await ask(actor, { mode: "ask", ask: { kind: "greater", icon: "greater", title: "Greater Chloromancy", sub: `${seed.name} left your garden · spend 20 MP to reproduce one of its effects`,
-        options: ends.map((r, i) => ({ id: String(r.lo), label: `T ${r.lo}${r.hi !== r.lo ? "-" + r.hi : ""}`, sub: r.text, pre: i === ends.length - 1 })), skip: true }, auto: { pick: null } }, ctx);
-      if (res?.pick != null && res.pick !== "") {
-        greater = true;
-        await actor.update({ "system.props.current_mp": mp - 20 });
-        await writeGarden(actor, { ...R.gardenOf(actor), greaterTurn: turnKey });
-        await fireRow(actor, seed, Number(res.pick), ctx, { greater: true });
-      }
-    }
-  }
-  if (why === "bloom" || why === "uproot") await anim(actor, "fl_leave", treeTo ? [treeTo] : [], { seed: seed.id, tree: treeTo ? 1 : 0, greater: greater ? 1 : 0 });
+  // the leave beat: the flower opens and fades on its plot
+  if (why === "bloom" || why === "uproot") await anim(actor, "fl_leave", [], { seed: seed.id, tree: 0, greater: 0 });
   console.log(TAG, `${actor.name}: ${seed.name} leaves the garden (${why})`);
+  if (why !== "scene") await leaveWindow(actor, seed, why, ctx);
+}
+
+/** Greater Chloromancy can answer: once per turn, 20 MP, a seed with "at the end of your turn" rows. */
+/** This turn, in the Battle Director's terms (its battles have no game.combat): the round + whose turn it is. */
+const turnKeyNow = () => { const d = globalThis.__fudActiveDCombat; return d && !d.ended ? `${d.round ?? 0}:${d.current?.actorUuid ?? d.currentSide ?? ""}:${d.current?.turnsRemaining ?? ""}` : `${game.combat?.id ?? "x"}:${game.combat?.round ?? 0}:${game.combat?.turn ?? 0}`; };
+function greaterOk(actor, seed) {
+  return R.has(actor, "Greater Chloromancy") && R.hasEndRows(seed) && R.gardenOf(actor).greaterTurn !== turnKeyNow()
+    && (Number(actor.system?.props?.current_mp) || 0) >= 20;
+}
+/** The magiseed_leaves_garden window: Tree of Life + Greater Chloromancy as reaction cards in the Floralist's hand.
+ *  Their rows gate on FLAG_GARDEN_LEFT_OK (Greater) and Crisis (Tree); the seed that left is in the payload + the flags. */
+async function leaveWindow(actor, seed, why, ctx) {
+  if (!R.has(actor, "Tree of Life") && !R.has(actor, "Greater Chloromancy")) return;
+  const director = ctx?.director ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+  const dc = director?.dCombat;
+  if (!dc?.started || dc.ended) return;
+  const tok = canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === actor.uuid) ?? canvas?.tokens?.placeables?.find((t) => t.actor?.id === actor.id) ?? null;
+  if (!tok) return;
+  await actor.update({ [`flags.${NS}.garden_left`]: seed.id, [`flags.${NS}.garden_greater_ok`]: greaterOk(actor, seed) ? 1 : 0 });
+  try {
+    const { dispatchReactionMenu } = await import("../battle-director/standalone-reactions.js");
+    await dispatchReactionMenu({
+      director, reactor: tok.actor ?? actor, token: tok, trigger: "magiseed_leaves_garden",
+      label: `${seed.name} left your garden`, passLabel: "Pass", scope: null, scene: null,
+      payload: { trigger: "magiseed_leaves_garden", seedId: seed.id, seedName: seed.name, why, round: dc.round ?? null,
+        sourceActorUuid: actor.uuid, sourceTokenUuid: tok.document?.uuid ?? null, subjectActorUuid: actor.uuid, subjectTokenUuid: tok.document?.uuid ?? null },
+    });
+  } catch (e) { console.warn(TAG, "leave window", e); }
+  finally { await actor.update({ [`flags.${NS}.garden_greater_ok`]: 0 }); }
+}
+
+/** Greater Chloromancy's reaction card: the Garden panel lists the seed's turn-end rows; 20 MP, the row fires. */
+async function runGreater(row, ctx) {
+  const actor = ctx.reactorActor;
+  const seed = R.SEED[ctx.payload?.seedId ?? actor?.flags?.[NS]?.garden_left];
+  if (!actor || !seed || !greaterOk(actor, seed)) return { ok: false, kind: "floralist_greater", reason: "not-available" };
+  const ends = seed.rows.filter((r) => r.end);
+  const res = await ask(actor, { mode: "ask", ask: { kind: "greater", icon: "greater", title: "Greater Chloromancy", sub: `${seed.name} left your garden · spend 20 MP to reproduce one of its effects`,
+    options: ends.map((r, i) => ({ id: String(r.lo), label: `T ${r.lo}${r.hi !== r.lo ? "-" + r.hi : ""}`, sub: r.text, pre: i === ends.length - 1 })), skip: true },
+    auto: { pick: String(ends[ends.length - 1]?.lo ?? "") } }, { ...ctx, isPassive: false });  // a played card: a human chose it
+  if (res?.pick == null || res.pick === "") return { ok: true, kind: "floralist_greater", applied: [], reason: "cancelled", cancelled: true };
+  await actor.update({ "system.props.current_mp": (Number(actor.system?.props?.current_mp) || 0) - 20 });
+  await writeGarden(actor, { ...R.gardenOf(actor), greaterTurn: turnKeyNow() });
+  await anim(actor, "fl_leave", [], { seed: seed.id, tree: 0, greater: 1 });
+  await fireRow(actor, seed, Number(res.pick), ctx, { greater: true });
+  return { ok: true, kind: "floralist_greater", applied: [seed.id, Number(res.pick)] };
 }
 
 // ══ a seed row fires (turn end, or Greater Chloromancy) ═══════════════════
@@ -399,11 +416,7 @@ async function runFill(row, ctx) {
   const actor = ctx.reactorActor;
   const g = R.gardenOf(actor);
   if (!g.seed || g.t >= 4 || !crisis(actor)) return { ok: true, kind: "floralist_fill", applied: [] };
-  const seed = R.SEED[g.seed];
-  const res = await ask(actor, { mode: "ask", ask: { kind: "bramble", seed: seed.id, title: "Brambleheart", sub: `You lost Hit Points in Crisis · fill 1 section of the Growth Clock (${g.t}/4 → ${g.t + 1}/4)?`,
-    options: [{ id: "fill", label: "Fill 1 section", sub: seed.name, pre: true }], skip: true }, auto: { pick: "fill" } }, ctx);
-  if (res?.pick !== "fill") return { ok: true, kind: "floralist_fill", applied: [] };
-  const t = await fill(actor, g, 1, ctx, { bramble: true });
+  const t = await fill(actor, g, 1, { ...ctx, isPassive: false }, { bramble: true });  // a played card: Green Thumb may ask
   const now = R.gardenOf(actor);
   if (now.seed) await syncAura(actor, now);
   return { ok: true, kind: "floralist_fill", applied: [t] };
@@ -436,6 +449,8 @@ export async function run(kind, row, ctx) {
       case "floralist_fill": return await runFill(row, ctx);
       case "floralist_mark": await ctx.reactorActor?.update({ [`flags.${NS}.garden_bit`]: 1 }); return { ok: true, kind, applied: [] };
       case "floralist_anim": return await runAnim(row, ctx);
+      case "floralist_greater": return await runGreater(row, ctx);
+      case "floralist_bg": return await runBg(row, ctx);
       default: return { ok: false, kind, reason: "unknown" };
     }
   } catch (e) {
