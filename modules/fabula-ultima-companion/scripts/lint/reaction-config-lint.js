@@ -689,7 +689,18 @@
       if (!row) continue;
       const kind = String(row.effect_kind ?? "").trim().toLowerCase();
       if (kind === "consume_resource") {
-        return { label: lbl, resource: row.consume_resource ?? row.grant_resource ?? "?" };
+        // Only a debit on the CASTER can double a cost the caster already paid.
+        // A row taking from the target (Orator's Condemn, Omega) is the effect.
+        // Same rule as skill-effects targetRefIsSelf: blank/"self", or a label
+        // naming a targeting row whose candidate_source is self.
+        const targetRef = String(row.target_ref ?? "").trim() || "self";
+        const tRow = byLabel.get(targetRef);
+        const isSelf = targetRef === "self"
+          || (String(tRow?.effect_kind ?? "").trim().toLowerCase() === "targeting"
+              && String(tRow?.candidate_source ?? "").trim().toLowerCase() === "self");
+        if (isSelf) {
+          return { label: lbl, resource: String(row.consume_resource ?? row.grant_resource ?? "?").trim().toLowerCase() };
+        }
       }
       if (kind === "chain") {
         const steps = String(row.chain_steps ?? "")
@@ -719,6 +730,16 @@
     if (!cost || !ref) return out;
     const hit = chainContainsConsumeResource(props.effect_table, ref);
     if (!hit) return out;
+    // The cost field only charges what skill-cost.parseSkillCost reads: plain
+    // "<n> <RES>" tokens joined by "+". Text like "-", "Verse", "X HP" or
+    // "2 MP per Bead" charges nothing at CONFIRM (the chain is the only debit),
+    // so it cannot double. Flag only a charged token on the chain's resource.
+    const charged = new Set();
+    for (const part of cost.split("+")) {
+      const m = /^\s*(?:up to\s+)?\d+\s*%?\s*(?:x\s*t|×\s*t)?\s*(hp|mp|ip|fp|zp)\s*$/i.exec(part);
+      if (m) charged.add(m[1].toLowerCase());
+    }
+    if (!charged.has(hit.resource)) return out;
     out.push({
       severity: "error",
       code: "COST_DOUBLE_CHARGE",
