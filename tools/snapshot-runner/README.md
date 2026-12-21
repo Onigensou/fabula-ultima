@@ -16,6 +16,30 @@ Why the server and not Foundry: the battle code calls Foundry hundreds of times,
 its numbers come from CSB's formula engine. Faking those would mean testing the fakes.
 The server, by contrast, speaks a small protocol (about 8 socket events matter).
 
+## Playtest kit (2026-12-21): coverage, regression specs, multi-client
+
+Built after a bug sort (88 bugs, 11-10..12-21; ~80% were found at the table). The bugs that
+escaped share a few shapes:
+- the wrong client;
+- a silent no-op (a row is declared, checked, and never passes);
+- timing at turn and round boundaries;
+- state not reset.
+
+The kit targets those shapes. Use the `feature-test-matrix` skill to decide which part to run.
+
+| part | what | run |
+|---|---|---|
+| **Playtest probe** (module, `battle-director/playtest-probe*.js`) | Off by default; inert taps in the engine. Records every reaction scan, filter refusal, fire, pattern-row result and resource-ledger line. Warns on known silent no-op shapes: `ledger-gap` (a resource moved with no ledger event), `round-reads-core-combat`, `unknown-condition`, `fire-no-ref`, `state-after-stop`. | `FUCompanion.api.test.probe.start()` … `.report()` / `.text()`; or the client setting **Dev: playtest probe** (arms at every battle start, toasts warnings at the end) |
+| **Coverage check** (`checks/coverage.js`, `bin/coverage-text.mjs`) | N seeded sim fights with the probe on. Lists every reaction row and pattern row that never fired, and why. Verdicts: dropped-silently, filtered-out (with the filter), always-refused (with the reason), never-triggered, offered-unused, inactive (gear not in play, hidden), fired. Pattern verdicts: never-passed, passed-never-picked, used. | `run.mjs --snapshot snap-x --eval checks/coverage.js --param 'enemies=["Name"]' --param fights=3 --dump results/cov.json`, then `node bin/coverage-text.mjs results/cov.json` (exit 1 on warnings) |
+| **Spec runner** (`bin/spec.mjs`, `specs/`) | The regression suite: one spec per bug that must stay fixed (see "Specs" below). `open: "<note>"` marks a known, unfixed bug: its FAIL shows as OPEN and does not turn the suite red, and a PASS tells you to remove the flag. | `node tools/snapshot-runner/bin/spec.mjs tools/snapshot-runner/specs`; from a worktree add `--runner-root <Data>/tools/snapshot-runner --code <branch>` |
+| **Multi-client census** (`fvtt-playwright/lib/surface-census.js`, `scripts/multiclient-check.mjs`) | Staging World only. GM + real player (+ spectator) clients. Records every window, dialog, overlay, menu or notification that opens on each client, and prints a who-saw-what matrix. Warns on `gm-only-decision` (a decision about a connected player's PC that opened only on the GM) and `silent-wait` (the GM decides for 3 s+ while players see nothing). | `FVTT_STAGING=1 FVTT_HEADLESS=true FVTT_CANVAS=off node scripts/multiclient-check.mjs --players A,B --scenario <file> `; `--self-test` proves both rules fire |
+
+First run (Fafnir, 7 rounds, seed 1) found both open Fafnir bugs with no hints:
+- the round-0 warning on Ruinous Breath;
+- MP ledger gaps, which explain why Storm Calm and Summon Elemental Drake never passed in 135 evaluations.
+
+It also found new candidates: item IP spends and some HP recoveries never reach the ledger.
+
 ## Pilot result (2026-11-02): compute stage, whole Regression Bench
 
 | | real engine (live world) | runner |
@@ -455,6 +479,8 @@ referee runs above are the evidence that it does not leak between these tests; a
 should repeat that (run it twice in one page, then compare with a fresh run.mjs).
 
 ## Specs (test toolkit T2, 2026-11-22)
+
+(`bin/spec.mjs` was described here but never committed; written 2026-12-21 to this contract, plus `open` and `--runner-root`. `specs/` is tracked.)
 
 A test is a short spec using the `SC` helpers (lib/scenario/README.md), not a 300-line check.
 `specs/<name>.spec.mjs` default-exports:

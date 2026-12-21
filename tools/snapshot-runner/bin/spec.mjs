@@ -4,7 +4,8 @@
 // had never been committed). One spec = one cold run.mjs; a directory = the suite, serially.
 //
 //   node tools/snapshot-runner/bin/spec.mjs <spec|dir> [--only name] [--code <ref>] [--no-control]
-//        [--flag k=v ...] [--port n] [--runner-root <dir>]
+//        [--flag k=v ...] [--port n] [--runner-root <dir>] [--rebuild]
+//   --rebuild      rebuild each spec's snapshot from the world on disk first (warns when one is > 7 days old)
 //
 //   --runner-root  the snapshot-runner whose run.mjs + snapshots are used (default: this one). From a
 //                  git worktree, point it at Data/tools/snapshot-runner and pass --code <your branch>.
@@ -78,9 +79,20 @@ return await SC.end();
 `;
 }
 
+const MAX_AGE_DAYS = 7;
+const rebuilt = new Set();
 function ensureSnapshot(spec, port) {
   const snap = spec.snapshot ?? (spec.profile ? `snap-${spec.profile}` : "snapshot");
-  if (!existsSync(resolve(RUNNER_ROOT, snap))) {
+  const dir = resolve(RUNNER_ROOT, snap);
+  // A snapshot is world DATA frozen at build time; code comes from --code. Old data against new code
+  // stalls in ways that look like engine bugs (2026-12-21: a 7-week-old snap-battle parked in the
+  // conflict-start window). --rebuild (or a missing snapshot) rebuilds it, once per run.
+  let stale = null;
+  try { const built = JSON.parse(readFileSync(resolve(dir, "meta.json"), "utf8")).builtAt; stale = (Date.now() - Date.parse(built)) / 86400000; } catch {}
+  if (stale != null && stale > MAX_AGE_DAYS && !has("--rebuild")) console.warn(`[spec] ${snap} is ${Math.round(stale)} days old: world data may not match the code. --rebuild to refresh it.`);
+  const want = !existsSync(dir) || (has("--rebuild") && !rebuilt.has(snap));
+  if (want) {
+    rebuilt.add(snap);
     if (!spec.profile) throw new Error(`${spec.name}: snapshot ${snap} missing and no profile to build it`);
     console.log(`[spec] building ${snap} (profile ${spec.profile})`);
     const r = spawnSync(process.execPath, [BUILD, "--profile", spec.profile, "--snapshot", snap], { cwd: PW, stdio: "inherit" });

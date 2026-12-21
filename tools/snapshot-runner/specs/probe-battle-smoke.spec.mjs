@@ -4,6 +4,7 @@
 export default {
   name: "probe-battle-smoke",
   profile: "battle",
+  snapshot: "snap-kit-battle",   // the kit's own copy, so a rebuild never swaps another session's snapshot
   flags: { canvas: "off" },
   params: {
     enemies: ["Hellhound", "Imp"],
@@ -20,6 +21,7 @@ export default {
       await SC.endBattle();
     } finally { probe.stop(); }
     const r = probe.report();
+    if (!SC.pre("the fight got going (actions were taken)", r.summary.actions > 0, r.summary)) return;
     SC.info("probe summary", r.summary);
     SC.expect("probe saw triggers", Object.keys(r.triggers).length, ">", 0);
     SC.expect("probe saw action-pattern rows", r.patterns.length, ">", 0);

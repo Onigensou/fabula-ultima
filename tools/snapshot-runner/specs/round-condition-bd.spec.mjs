@@ -4,6 +4,7 @@
 export default {
   name: "round-condition-bd",
   profile: "fafnirfight",
+  snapshot: "snap-kit-fafnir",
   flags: { canvas: "off" },
   open: "round pattern condition reads core combat round (0 in BD fights): Ruinous Breath + 8 rows never fire",
   params: { enemies: ["⭐️ Fafnir"], scene: "FafnirCastle_Battlemap002", conflictEvent: "draconic-presence" },

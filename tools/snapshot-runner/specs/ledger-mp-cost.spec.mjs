@@ -6,6 +6,7 @@
 export default {
   name: "ledger-mp-cost",
   profile: "battle",
+  snapshot: "snap-kit-battle",   // the kit's own copy, so a rebuild never swaps another session's snapshot
   flags: { canvas: "off" },
   open: "skill MP costs (debitCost) queue no creature_lose_resource: Storm Gathering never latches",
   params: { enemies: ["Hellhound", "Imp"] },
@@ -18,6 +19,7 @@ export default {
       await SC.endBattle();
     } finally { probe.stop(); }
     const r = probe.report();
+    if (!SC.pre("the fight got going (actions were taken)", r.summary.actions > 0, r.summary)) return;
     const gaps = r.warnings.filter((w) => w.code === "ledger-gap" && /\|mp\|loss$/.test(w.key));
     // Precondition: someone actually spent MP in the fight (else the test proves nothing).
     const mpLoss = r.resources.filter((x) => x.resource === "mp" && x.direction === "loss");
