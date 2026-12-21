@@ -13,6 +13,7 @@ const T = FUCompanion.api.test;
 SC.pre("setting registered, default 100", game.settings.settings.has(`${NS}.${KEY}`) && game.settings.get(NS, KEY) === 100, game.settings.get(NS, KEY));
 
 const TARGET = "Test Target Enemy";
+await SC.place(["Zarg", TARGET]);   // the battle profile does not place them
 const zarg = game.actors.getName("Zarg");
 SC.pre("Zarg carries Double Arrow and a bow", !!zarg?.items.getName("Double Arrow") && !!zarg?.items.find((i) => i.system?.props?.category === "Bow" && i.system?.props?.isEquipped === true), zarg?.items.map((i) => i.name));
 
