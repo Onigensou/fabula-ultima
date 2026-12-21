@@ -146,6 +146,7 @@ import { initDirectorUiSfx } from "./director-ui-sfx.js";
 import { initKeywordSuggest } from "./keyword-suggest.js";
 import { initDevToolsMenu, registerDevTool } from "./dev-tools-menu.js";
 import { registerAutopilotSetting, registerAutopilotDevTool } from "./enemy-autopilot.js";
+import { tryRegisterTwoWeaponDamageSetting } from "./two-weapon-damage-setting.js";
 import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "./summon-autopilot.js";
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
@@ -1247,6 +1248,8 @@ Hooks.once("init", () => {
   // to the action card). Registered here so get/set are live before "ready".
   // See [[project_action_pattern_ai]].
   try { registerAutopilotSetting(); } catch (e) { warn("registerAutopilotSetting threw", e); }
+  // Two-weapon damage % (house rule; 100 = off). See two-weapon-damage-setting.js.
+  tryRegisterTwoWeaponDamageSetting();
   // Summon Autopilot — the same treatment for SUMMONED creatures, on its own
   // switch so a GM who hand-drives monsters still gets self-driving summons.
   try { registerSummonAutopilotSetting(); } catch (e) { warn("registerSummonAutopilotSetting threw", e); }

@@ -124,6 +124,39 @@ export function modeDropsHighRoll(mode, multiAttack = null) {
 }
 
 /**
+ * Two-weapon damage % (house rule, 2026-12-21). Each attack of a two-weapon action deals this
+ * share of its damage: classic two-weapon fighting, Double Arrow's lone bow, Triple Slash and
+ * Spider's Web ("two-weapon", "two-weapon-off-first", "two-weapon-triple", "two-weapon-flail").
+ * Combo / multi-attack WEAPONS ("two-weapon-multi": The Wasp, Whirling Axe, Thunder Vulcan) are
+ * left out: their damage is priced on the weapon itself.
+ * Why: two-weapon attacks drop HR but every flat bonus lands on each hit, so they pull ahead as
+ * flat bonuses grow over a campaign (balance read 2026-12-21, Double Arrow).
+ * The % comes from the world setting (two-weapon-damage-setting.js); 100 = no change.
+ */
+export const TWO_WEAPON_DAMAGE_PCT_DEFAULT = 100;
+
+/** Does this attack mode take the two-weapon damage %? */
+export function modeTakesTwoWeaponDamagePct(mode) {
+  const m = String(mode ?? "");
+  return m.startsWith("two-weapon") && m !== "two-weapon-multi";
+}
+
+/** A usable % (0-200), else the default (100). */
+export function normalizeTwoWeaponDamagePct(pct) {
+  const n = Number(pct);
+  if (!Number.isFinite(n)) return TWO_WEAPON_DAMAGE_PCT_DEFAULT;
+  return Math.min(200, Math.max(0, n));
+}
+
+/** One hit's damage after the two-weapon %, rounded up like weapon efficiency. */
+export function applyTwoWeaponDamagePct(damage, mode, pct) {
+  const d = Number(damage) || 0;
+  const p = normalizeTwoWeaponDamagePct(pct);
+  if (p === 100 || d <= 0 || !modeTakesTwoWeaponDamagePct(mode)) return d;
+  return Math.ceil(d * (p / 100));
+}
+
+/**
  * The targeting text ONE pass of a weapon attack uses. Two-weapon rules: "each attack loses the
  * multi property and cannot gain it", so every pass of a "two-weapon*" mode aims at one target of
  * the weapon's own side ("All Enemy" too, as compose-action does for the first pass); a random

@@ -131,5 +131,40 @@ eq("cmd solo double",  weightedAttackCommandBlock({ mainWeapon: club, offWeapon:
   eq("sw plain flail ok",    weightedModeBlock(FLAIL_TWIN_MODE, { flailWeapon: flail }), null);
 }
 
+// ── Two-weapon damage % (house rule 2026-12-21) ─────────────────────────
+{
+  const { modeTakesTwoWeaponDamagePct: takes, applyTwoWeaponDamagePct: apply,
+    normalizeTwoWeaponDamagePct: norm, TWO_WEAPON_DAMAGE_PCT_DEFAULT: DEF } = await import("./weighted-rules.js");
+  eq("twd default 100", DEF, 100);
+  // Which modes take it: every two-weapon pass but combo weapons.
+  eq("twd two-weapon",   takes("two-weapon"), true);
+  eq("twd off-first",    takes("two-weapon-off-first"), true);
+  eq("twd triple",       takes("two-weapon-triple"), true);
+  eq("twd flail twin",   takes("two-weapon-flail"), true);
+  eq("twd combo weapon", takes("two-weapon-multi"), false);
+  eq("twd main",         takes("main"), false);
+  eq("twd off",          takes("off"), false);
+  eq("twd npc",          takes("npc"), false);
+  eq("twd virtual",      takes("virtual:0"), false);
+  eq("twd null",         takes(null), false);
+  // 100 = no change (the shipped value)
+  eq("twd 100 keeps",    apply(38, "two-weapon", 100), 38);
+  // 75%: Zarg's arrow 38 → 28.5 → 29 (rounded up, like efficiency)
+  eq("twd 75 zarg",      apply(38, "two-weapon", 75), 29);
+  eq("twd 75 even",      apply(40, "two-weapon", 75), 30);
+  eq("twd 75 triple",    apply(15, "two-weapon-triple", 75), 12);
+  eq("twd 50",           apply(38, "two-weapon", 50), 19);
+  // Not two-weapon / combo weapon / zero damage: untouched
+  eq("twd main untouched",  apply(38, "main", 75), 38);
+  eq("twd combo untouched", apply(38, "two-weapon-multi", 75), 38);
+  eq("twd zero stays 0",    apply(0, "two-weapon", 75), 0);
+  // Bad settings fall back / clamp
+  eq("twd NaN → 100",    norm("abc"), 100);
+  eq("twd null → 100",   norm(undefined), 100);
+  eq("twd clamp low",    norm(-5), 0);
+  eq("twd clamp high",   norm(500), 200);
+  eq("twd bad pct keeps", apply(38, "two-weapon", "abc"), 38);
+}
+
 console.log(`\nweighted-rules: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

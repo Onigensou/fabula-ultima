@@ -36,6 +36,8 @@ import { previewEffectRow, resolveDamageElementOverride,
 import { MASSIVE_KEYWORD, massiveShare, massiveDefenseBonus } from "./massive-keyword.js";
 import { carrierDamageMults } from "./carrier-attack.js";
 import { arcaneMarkApplies } from "./symbols.js";
+import { applyTwoWeaponDamagePct, modeTakesTwoWeaponDamagePct } from "./weighted-rules.js";
+import { getTwoWeaponDamagePct } from "./two-weapon-damage-setting.js";
 
 // Resolve an open_action_menu (+ nested chains) down to the concrete leaf rows for
 // the player's CHOSEN option(s), matched by display label. Mirrors card-mutations'
@@ -781,7 +783,9 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
       const ignoreHR = check.grantHrAsZero || modeForcesHrZero(ctx);
       const rawAt = (h) => {
         const d = foldOps(massiveShare(Math.floor((h + flatBase) * atkDmgMult) + (volley ? volley.flatShare : 0), massiveCount), targetOps);
-        return Math.max(0, Math.floor(d));
+        // Two-weapon damage % (house rule) — the preview shows the share each attack will deal.
+        const twd = kind === "Attack" ? applyTwoWeaponDamagePct(Math.max(0, Math.floor(d)), ctx?.attackMode, getTwoWeaponDamagePct()) : d;
+        return Math.max(0, Math.floor(twd));
       };
       const lo = ignoreHR ? 0 : (maxHR > 0 ? 1 : 0);
       const hi = ignoreHR ? 0 : maxHR;
@@ -973,6 +977,18 @@ async function buildPerTarget({ view, ar, attacker, primary, check, targets, liv
           rawDamage += inc;
           damageModParts.push({ source: `Vulnerable +${inc} (${hexElement})`, amount: inc });
         }
+      }
+
+      // Two-weapon damage % (house rule 2026-12-21, world setting twoWeaponDamagePct, default
+      // 100 = off). Each attack of a two-weapon action (two-weapon fighting, Double Arrow, Triple
+      // Slash, Spider's Web; NOT combo weapons) deals this share of its damage. Last step before
+      // affinity, so every flat bonus, efficiency and reaction op on the hit is scaled alike; the
+      // affinity / class steps then scale the result as usual. Rounded up, like efficiency.
+      if (kind === "Attack" && !noDamage && modeTakesTwoWeaponDamagePct(ctx?.attackMode)) {
+        const twPct = getTwoWeaponDamagePct();
+        const before = rawDamage;
+        rawDamage = applyTwoWeaponDamagePct(rawDamage, ctx?.attackMode, twPct);
+        if (rawDamage !== before) damageModParts.push({ source: `Two-weapon fighting ${twPct}%`, amount: rawDamage - before });
       }
 
       // Affinity — a reaction element override wins (use its per-subject-resolved
