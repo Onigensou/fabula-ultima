@@ -230,3 +230,29 @@ def("mu_strike", { status: "approved", who: "zarg", boss: "mut", foes: 3, name: 
     { name: "Status proc", note: "20+ HP lost: the form's status", run: async (C) => { const S = MU_STRIKE[tv(C, "form")]; if (!S[3] || !C.proc) return; await muStatus(ORC, S[3]); } },
     { name: "Back", run: async (C) => { if (!MU_STRIKE[tv(C, "form")][2]) return; const a = WA(); lean(a, 0, 140).catch(() => {}); await backHome(a, { quiet: true }); } },
   ] });
+
+// ═════════ Akromorphosis (r7, user note 12-21: "on reaction use it should have a visual effect that reflects the weapon category change")
+// Turn start: the player picks a weapon Category for the unarmed strikes. Flesh tendrils whip out of the fist and harden into
+// that weapon's shape in bone (pixelfx fu/mu-armmorph, one clip per Category), flash, hold, flake away. The game would play it
+// as the answer to the turn-start ask; the strike after it is a page stand-in.
+const MU_AKRO = [["Sword", "sword"], ["Dagger", "dagger"], ["Spear", "spear"], ["Heavy", "heavy"], ["Flail", "flail"], ["Brawling (back to fists)", "brawling"],
+  ["Arcane", "arcane"], ["Bow (ranged)", "bow"], ["Firearm (ranged)", "firearm"], ["Thrown (ranged)", "thrown"]];
+const MU_AKRO_RANGED = new Set(["bow", "firearm", "thrown"]);
+def("mu_akro", { status: "approved", who: "zarg", boss: "mut", foes: 1, name: "Akromorphosis", icon: "ic_akromorphosis", tag: "Passive · start of your turn · your unarmed strikes take a weapon Category until your next turn",
+  intro: "At the start of Zarg's turn he picks a weapon Category for his fists. Flesh tendrils whip out of his hand, knot into that weapon's shape and harden into bone with a white flash: a serrated blade, a barbed spear, a bone bow, a chitin barrel, a spiked flail... It holds for a moment, then flakes away. His next unarmed strike is that weapon.",
+  rules: "One look per Category (pick it in the slider). Bow, firearm and thrown make the strikes ranged. The strike after it is a stand-in for his next unarmed attack. Brawling is the default (choosing nothing plays nothing in the game).",
+  tune: [TO("cat", "Category", MU_AKRO.map((c) => c[0]), 0), T("size", "Weapon size (%)", 100, 50, 180, 5), T("pulse", "Flesh pulse (%)", 100, 0, 200, 10), MU_TP()],
+  beats: [
+    { name: "Clench", note: "a flesh-red pulse in the fist", run: async (C) => { const a = WA(), k = tv(C, "pulse") / 100;
+      sfx("Down2", .25); sfx("Monster1", .25); if (k > 0) { bloom(hand(a), 40 * a.s * k, MU_FLESH, 300); flashActor(a, "#ff6878", 260).catch(() => {}); }
+      await squash(a, .95, 1.04, 120); await squash(a, 1, 1, 120); } },
+    { name: "Morph", gate: true, note: "tendrils lash out and harden into the weapon (pixelfx mu-armmorph)", run: async (C) => { const a = WA(), cat = MU_AKRO[tv(C, "cat")][1];
+      markGate(); sfx("Twine", .4); sfx("Absorb1", .25); muFx("mu_akro_" + cat, hand(a), a, { k: tv(C, "size") / 100, flip: muFlipOf(a), z: 4010 });
+      await wait(440); sfx("Flash2", .3); sfx(cat === "firearm" ? "Switch2" : "Saint2", .3); await wait(700); } },
+    ...muSI("Zarg's next unarmed strike", async (C) => { const a = WA(), t = ORC, cat = MU_AKRO[tv(C, "cat")][1];
+      if (MU_AKRO_RANGED.has(cat)) { lean(a, -6 * a.baseFlip, 120).catch(() => {}); sfx(cat === "firearm" ? "gunshot" : cat === "bow" ? "crossbow" : "wswing", .4);
+        homing("hit", hand(a), center(t), "235,225,200", { ms: 260, arc: cat === "thrown" ? 50 : 10, r: 5 }); await wait(260); lean(a, 0, 120).catch(() => {}); }
+      else { await stepIn(a, t, 340, "DashA"); sfx(cat === "sword" || cat === "dagger" ? "wslash" : cat === "spear" ? "wpierce" : "wblowm", .45); }
+      clip(cat === "sword" || cat === "dagger" ? "006_slash_physical" : cat === "spear" || MU_AKRO_RANGED.has(cat) ? "011_pierce_physical" : "001_hit_physical", center(t), { scale: t.s });
+      hitReact(t, "normal"); gameNum(t, 18); await wait(260); if (!MU_AKRO_RANGED.has(cat)) await backHome(a, { quiet: true }); }),
+  ] });

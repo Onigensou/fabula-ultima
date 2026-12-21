@@ -19,7 +19,7 @@ let _anims = null;
 const anims = () => (_anims ??= import("./tfa-anims.js"));
 
 export const TAKES = ["es_atmo", "es_gravito", "es_photo", "es_thermo", "es_clair", "es_backlash", "es_shield", "es_reassure",
-  "mu_therio", "mu_geno", "mu_ecdysis", "mu_biophagy", "mu_strike",
+  "mu_therio", "mu_geno", "mu_ecdysis", "mu_biophagy", "mu_strike", "mu_akro",
   "pi_summon", "pi_board", "pi_heart", "pi_config", "pi_overload", "pi_witch", "pi_sync", "pi_counter", "pi_atk_mg", "pi_atk_cannon", "pi_atk_blade"];
 const KINESIS = { es_atmo: ["air", "bolt"], es_gravito: ["earth", "physical"], es_photo: ["dark", "light"], es_thermo: ["fire", "ice"] };
 const EL_WORDS = new Set(["air", "bolt", "dark", "earth", "fire", "ice", "light", "poison", "physical"]);
@@ -29,6 +29,8 @@ const FORM_NAMES = ["amphibia", "arpaktida", "dynamotheria", "electrophora", "ne
 // the Mutant strike: the forms that retype the unarmed strike (tf_el_*), and Polypoda's multi (3)
 const STRIKE_FORMS = { electrophora: "bolt", pneumophora: "air", pyrophora: "fire", toxicophora: "poison" };
 const HEART_OPT = { dmg: 0, guard: 1, cure: 2 };
+// Akromorphosis: the weapon Category its play_animation row names (ak_anim_<cat>: "Akromorphosis#mu_akro:<cat>")
+const AKRO_CATS = new Set(["arcane", "bow", "brawling", "dagger", "firearm", "flail", "heavy", "spear", "sword", "thrown"]);
 
 const liveAr = () => { try { return globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.ctx?.actionResult ?? null; } catch { return null; } };
 const chainVar = (ar, k) => { const v = ar?.preActivateVars ?? {}; return v[k] ?? v[k.toUpperCase()] ?? null; };
@@ -80,7 +82,7 @@ export async function soloSpec(f, variant = null, ar = null, item = null) {
   const plan = { m: move };
   for (const tok of TAKES.includes(parts[0]) ? parts.slice(1) : []) {
     const w = tok.toLowerCase();
-    if (/^\d+$/.test(w)) plan.opt = Number(w); else if (EL_WORDS.has(w)) plan.el = w; else if (ST_WORDS[w]) plan.st = ST_WORDS[w]; else plan[w] = 1;
+    if (/^\d+$/.test(w)) plan.opt = Number(w); else if (move === "mu_akro" && AKRO_CATS.has(w)) plan.cat = w; else if (EL_WORDS.has(w)) plan.el = w; else if (ST_WORDS[w]) plan.st = ST_WORDS[w]; else plan[w] = 1;
   }
   let lists = null;                              // null = the row's / action's own targets as the take's one list
   const own = (ar?.targets ?? []).map((t) => t?.tokenUuid).filter((u) => u && u !== tokUuid);

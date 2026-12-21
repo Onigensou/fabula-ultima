@@ -66,7 +66,7 @@ const sfx = {}, missing = [];
 for (const k of named) { if (k === "el_") continue; const rel = SRC[k]; if (!rel || !/^Sound\//.test(rel)) { missing.push("sfx " + k); continue; } sfx[k] = enc(rel); }
 for (const k of ["wslash", "wblowm", "wpierce", "wswing", "crossbow", "gunshot"]) if (!sfx[k]) { if (SRC[k]) sfx[k] = enc(SRC[k]); else missing.push("sfx " + k); }
 // pixelfx the moves name (piFx / muFx / esFx / bbFx / pxTint …): each must be exported
-for (const m of text.matchAll(/\b(?:bbFx|pxTint|piFx|muFx|esFx)\("([a-z0-9_]+)"/g)) if (!PX.includes(m[1])) missing.push("px " + m[1]);
+for (const m of text.matchAll(/\b(?:bbFx|pxTint|piFx|muFx|esFx)\("([a-z0-9_]+)"/g)) if (!PX.includes(m[1]) && !/_$/.test(m[1])) missing.push("px " + m[1]);
 for (const m of text.matchAll(/\bclip\("([a-zA-Z0-9_]+)"/g)) if (!clips[m[1]] && !/_$/.test(m[1])) missing.push("clip " + m[1]);
 for (const m of text.matchAll(/\bM\.sprites\.([a-zA-Z0-9_]+)/g)) if (!sprites[m[1]]) missing.push("sprite " + m[1]);
 for (const m of text.matchAll(/\bs\.(pilot_[a-z_]+)/g)) if (!sprites[m[1]]) missing.push("sprite " + m[1]);

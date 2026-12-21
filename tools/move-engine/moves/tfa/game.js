@@ -8,7 +8,8 @@
 //   L      the target lists, as [from, to) ranges into the game's targets: { allies, foes, dealer } → TF_GAME
 //   the class files' own fields, read straight from the same JSON (ES_GV / MU_GV / PI_GV):
 //     Esper   el, sec (Brainwave sections 0-4), ally, land, st, lvl, field, focus
-//     Mutant  forms [form keys], greater; the strike: form (a form key) or el, dmg; Ecdysis: el, greater
+//     Mutant  forms [form keys], greater; the strike: form (a form key) or el, dmg; Ecdysis: el, greater;
+//             Akromorphosis (mu_akro, r7 12-21): cat (a weapon Category word: sword, bow, ...)
 //     any other page tune by name: cfg { key: number }
 //     Pilot   frame ("steed" | "exo" | "mecha"), opt, el, partner, swaps, dmg
 //   Pilot custom look (this file): look (image URL of the character's own art for that frame, blank = the class art),
@@ -29,12 +30,13 @@ const tfPick = (C) => {
   if (m === "mu_strike") { const f = String(TF_GV.form || "").toLowerCase(), el = String(TF_GV.el || "").toLowerCase();
     const i = MU_STRIKE.findIndex((s) => (f && s[0].toLowerCase().startsWith(f)) || (!f && el && s[1] === el)); if (i >= 0) C.cfg.form = i; }
   if (m === "mu_ecdysis") { const i = ix(MU_ECD_EL, String(TF_GV.el || "").toLowerCase()); if (i >= 0) C.cfg.el = i; if (TF_GV.greater != null) C.cfg.gr = TF_GV.greater ? 1 : 0; }
+  if (m === "mu_akro") { const i = MU_AKRO.findIndex((c) => c[1] === String(TF_GV.cat || "").toLowerCase()); if (i >= 0) C.cfg.cat = i; }
   if (Number(TF_GV.dmg) > 0) C.cfg.dmg = Number(TF_GV.dmg);
   if (TF_GV.cfg && typeof TF_GV.cfg === "object") for (const [k, v] of Object.entries(TF_GV.cfg)) if (typeof v === "number") C.cfg[k] = v; };
 const tfBoard = () => ({ name: "the board", run: async (C) => { if (Number(TF_GV.lk) > 0) C.cfg.vsize = Math.max(40, Math.min(250, Number(TF_GV.lk))); tfPick(C); } });
 const tfStrip = (beats) => (beats || []).filter((b) => !/^Stand-in · /.test(String((b && b.name) || "")));
 const tfT = (key) => { const S = SK[key]; if (!S) return null; return { ...S, name: S.name + " (game)", beats: [tfBoard(), ...tfStrip(S.beats)] }; };
 const TF_KEYS = ["es_atmo", "es_gravito", "es_photo", "es_thermo", "es_clair", "es_backlash", "es_shield", "es_reassure",
-  "mu_therio", "mu_geno", "mu_ecdysis", "mu_biophagy", "mu_strike",
+  "mu_therio", "mu_geno", "mu_ecdysis", "mu_biophagy", "mu_strike", "mu_akro",
   "pi_summon", "pi_board", "pi_heart", "pi_config", "pi_overload", "pi_witch", "pi_sync", "pi_counter", "pi_atk_mg", "pi_atk_cannon", "pi_atk_blade"];
 def("tf_play", (() => { const m = String(TF_GV.m || ""); return (TF_KEYS.includes(m) && tfT(m)) || { name: "nothing (game)", beats: [] }; })());
