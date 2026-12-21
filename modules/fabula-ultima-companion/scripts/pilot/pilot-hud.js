@@ -41,6 +41,7 @@ const EXTRA_CSS = `
 #fud-party-menu .pvs-hangar button.pv-sw { width: 22px; height: 22px; padding: 0; }
 #fud-party-menu .pvs-hangar .pm-section.pvs-sech { margin-left: 0; }
 #${ROOT_ID} img, #fud-party-menu .pvs-hangar img { border: 0; outline: 0; }
+#${ROOT_ID} .pv-emptyhand { font-style: italic; font-weight: 600; opacity: .7; }
 #${ROOT_ID} .pv-panel .pv-btn.pv-x { pointer-events: auto; height: 26px; padding: 0 9px; font-size: 17px; font-weight: 800; line-height: 1; }
 #${ROOT_ID}.closing .pv-panel { animation: pvSink .26s ease-in both; }
 @keyframes pvSink { to { transform: translateY(40px) scaleY(.4); opacity: 0; } }

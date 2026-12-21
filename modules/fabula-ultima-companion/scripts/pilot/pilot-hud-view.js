@@ -76,6 +76,11 @@ export function panelHTML(M) {
       <div class="pv-hint">${spec ? "Their own weapons and armor are in use." : `Your own weapons and armor are in use. ${v.present ? "Board" : "Call Vehicle"}: Objective, in your action menu on your turn.${v.en.includes("rapid") && v.present ? " Rapid Interface: board on your turn and act again at once." : ""}`}</div></div>`;
   }
   const main = v.hands.main, off = v.hands.off, fc = flex ? flexCount(M.flexBase, v) : null;
+  // While driving only the vehicle's hands count (user 12-21): a free hand is empty, not the Pilot's own gear. No weapon
+  // module on = the Pilot fights with their own weapons (book: modules take the hands only when enabled).
+  const anyW = v.en.some((id) => MOD[id]?.k === "w");
+  const hand = (id) => (id ? esc(MOD[id].n) : "<i class=\"pv-emptyhand\">empty (vehicle)</i>");
+  const hands = !anyW ? "Own weapons" : hand(main) + (F.w > 1 ? " / " + hand(off) : "");
   const fx = [];
   if (v.heart) { const h = HEART.find((x) => x.id === v.heart); if (h) fx.push(`<span class="pv-fx heart">♥ ${esc(h.chip(M.sl.heart))}</span>`); }
   if (twoWeapon(v)) fx.push(`<span class="pv-fx">Two-weapon fighting</span>`);
@@ -91,7 +96,7 @@ export function panelHTML(M) {
     <div class="pv-top">${frameArt(M, v.frame)}<span class="pv-title"><b>${esc(v.name)}</b><small>${F.n}${sub()}</small></span>${capMeter(M)}${head}${x}</div>
     <div class="pvs-body">${silHTML(M, { live, tags: false, cls: " mini" })}
       <div class="pvs-sys">
-        <div class="pvs-defs"><span><small>DEF</small><b>${esc(M.def)}</b></span><span><small>M.DEF</small><b>${esc(M.mdef)}</b></span><span class="wide"><small>Hands</small><b class="sm">${main ? esc(MOD[main].n) : "—"}${F.w > 1 ? ` / ${off ? esc(MOD[off].n) : "—"}` : ""}</b></span></div>
+        <div class="pvs-defs"><span><small>DEF</small><b>${esc(M.def)}</b></span><span><small>M.DEF</small><b>${esc(M.mdef)}</b></span><span class="wide"><small>Hands</small><b class="sm">${hands}</b></span></div>
         <div class="pvs-rds">${fx.join("") || '<span class="pv-empty">No effects running.</span>'}</div></div></div>
     ${rackHTML(M, live)}
     ${flex ? `<div class="pv-flexbar"><span class="pv-msg${M.msg ? " bad" : ""}">${esc(M.msg || "Drag modules off the frame to the Disabled tray, then the same number or fewer back on. Tap works too.")}</span><button type="button" class="pv-btn" data-pvz="flex-cancel">Cancel</button><button type="button" class="pv-btn go" data-pvz="flex-ok" ${fc.out || fc.in ? "" : "disabled"}>Confirm</button></div>` : ""}
