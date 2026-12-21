@@ -2640,7 +2640,46 @@ export function bumpReactionRoundCount(director, carrierUuid, rowKey, row = null
   try { Hooks.callAll("fuReactionFireCounted", { carrierUuid, rowKey }); } catch { /* display only */ }
 }
 
-export async function findPassiveCandidates({ casterActor, trigger, payload, includeUnavailable = false }) {
+// ── Playtest probe taps (playtest-probe.js) ─────────────────────────────────
+// Inert unless a test or the dev setting turned the probe on: one property read.
+// The probe records what the engine checked so a scripted fight can report rows
+// that never fired, and why. It never changes a result.
+function probeFiltered(actor, carrierName, rowKey, trigger) {
+  const P = globalThis.__fuProbe;
+  if (!P?.active || P.rerun) return;
+  try {
+    // passesMatchFilters logs its reason ("passive X: source filter failed — …")
+    // to the BD ring just before it returns false; read it back instead of
+    // threading a reason through 16 exits.
+    const tail = (globalThis.__bdLog ?? []).slice(-4).reverse().find((l) => l.includes(carrierName)) ?? "";
+    const m = /:\s*([^:—]*?(?:filter|gate)[^:—]*?)(?:\s+—|$)/i.exec(tail);
+    P.tapFiltered({ actor, carrierName, rowKey, trigger, filter: m ? m[1].trim() : "match filter" });
+  } catch (_e) { /* probe never throws into the engine */ }
+}
+function probeItemGate(actor, item, rc, trigger, why) {
+  const P = globalThis.__fuProbe;
+  if (!P?.active || P.rerun) return;
+  try {
+    for (const key of Object.keys(rc ?? {})) {
+      const row = rc[key];
+      if (!row || row.$deleted || String(row.reaction_trigger ?? "").trim() !== trigger) continue;
+      P.tapFiltered({ actor, carrierName: item.name, rowKey: key, trigger, filter: why });
+    }
+  } catch (_e) { /* probe never throws into the engine */ }
+}
+
+// Wrapper: the real scan is _findPassiveCandidates below. With the probe on, the
+// result (and the rows a caller asked to leave out) is recorded for coverage.
+export async function findPassiveCandidates(args) {
+  const out = await _findPassiveCandidates(args);
+  const P = globalThis.__fuProbe;
+  if (P?.active && !P.rerun) {
+    try { await P.tapScan(args, out, _findPassiveCandidates); } catch (_e) { /* never into the engine */ }
+  }
+  return out;
+}
+
+async function _findPassiveCandidates({ casterActor, trigger, payload, includeUnavailable = false }) {
   if (!casterActor || !trigger) return [];
   // A defeated creature (HP <= 0) triggers NO reaction — with ONE exception: its
   // own `creature_defeated` on-death emit (the sanctioned death hook, e.g. Flame
@@ -2747,15 +2786,15 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
   for (const item of casterActor.items?.contents ?? []) {
     const rc = item.system?.props?.reaction_config_table;
     if (!rc || typeof rc !== "object") continue;
-    if (!weaponReactionInPlay(item, payload, casterActor)) continue;
-    if (!containerReactionInPlay(item, casterActor, payload)) continue;
+    if (!weaponReactionInPlay(item, payload, casterActor)) { probeItemGate(casterActor, item, rc, trigger, "weapon not in play"); continue; }
+    if (!containerReactionInPlay(item, casterActor, payload)) { probeItemGate(casterActor, item, rc, trigger, "container not in play"); continue; }
     const effectTable = item.system?.props?.effect_table ?? {};
     for (const key of Object.keys(rc)) {
       const row = rc[key];
       if (!shouldKeep(row)) continue;
       if (closedDrop(effectTable, row, item.name)) continue;
       if (!reactionWeaponUsedSatisfied(row, item, casterActor, payload)) continue;
-      if (!(await passesMatchFilters(row, item, casterActor, payload))) continue;
+      if (!(await passesMatchFilters(row, item, casterActor, payload))) { probeFiltered(casterActor, item.name, key, trigger); continue; }
       const refLabel = String(row.reaction_effect_ref ?? "").trim();
       let { available, unavailableKind, unavailableReason } =
         await evaluateAvailability(row, effectTable, refLabel, item);
@@ -2845,7 +2884,7 @@ export async function findPassiveCandidates({ casterActor, trigger, payload, inc
       const row = rc[key];
       if (!shouldKeep(row)) continue;
       if (closedDrop(effectTable, row, ae.name)) continue;
-      if (!(await passesMatchFilters(row, ae, casterActor, payload))) continue;
+      if (!(await passesMatchFilters(row, ae, casterActor, payload))) { probeFiltered(casterActor, ae.name, key, trigger); continue; }
       const refLabel = String(row.reaction_effect_ref ?? "").trim();
       let { available, unavailableKind, unavailableReason } =
         await evaluateAvailability(row, effectTable, refLabel, fakeItem);
@@ -3039,7 +3078,15 @@ function isStatusClockTick(carrier, cfg, rowKey) {
   try { return isStatusTier(classifyEffect(carrier)); } catch { return false; }
 }
 
-export async function firePreAcceptedCandidate({ director, casterActor, candidate, payload, remotePrompt = null }) {
+// Wrapper: with the probe on, records whether an accepted row actually fired.
+export async function firePreAcceptedCandidate(args) {
+  const r = await _firePreAcceptedCandidate(args);
+  const P = globalThis.__fuProbe;
+  if (P?.active) { try { P.tapFire(args, r); } catch (_e) { /* never into the engine */ } }
+  return r;
+}
+
+async function _firePreAcceptedCandidate({ director, casterActor, candidate, payload, remotePrompt = null }) {
   if (!candidate?.ref) return { ok: false, reason: "no-ref" };
   // A built-in card-mutation reaction (the Massive join card, massive-keyword.js)
   // did all it does at the card-mutation phase; it has no chain to fire here.
@@ -3875,6 +3922,7 @@ function isTruthyRowFlag(v) {
 export function fireResourceChangeTrigger({ director, actor, tokenUuid, resource, direction, amount, cause, subjectSnapshot = null, isDamage = false, damageInstance = null, source = {}, element = null, originLabel = null, originUuid = null, weaponType = null, weaponRange = null, actionKind = null, actionIntent = null, isCrit = null, isFumble = null, accuracyTotal = null, highRoll = null, pierce = null, appliedEffectTags = [], chainStrike = null, chainStrikes = null, chainRepeat = false, skillTags = null, extra = null }) {
   if (!director?.ctx || !actor || !resource || !(amount > 0)) return;
   if (direction !== "loss" && direction !== "recover") return;
+  { const P = globalThis.__fuProbe; if (P?.active) { try { P.tapLedger({ actor, resource, direction, amount, cause }); } catch (_e) { /* probe only */ } } }
   if (!Array.isArray(director.ctx._postResolveTriggers)) director.ctx._postResolveTriggers = [];
   const eventId = foundry.utils.randomID();
   director.ctx._postResolveTriggers.push({

@@ -888,6 +888,10 @@ function buildEvaluatedRow(context, row, options = {}) {
     typeof options?.rng === "function" ? options.rng : Math.random
   );
 
+  // Playtest probe (battle-director/playtest-probe.js): inert unless a test or the
+  // dev setting turned it on. Records each row's result for the coverage report.
+  { const P = globalThis.__fuProbe; if (P?.active) { try { P.tapPattern(context, row, conditionResult); } catch (_e) { /* probe only */ } } }
+
   return {
     ...AR.duplicateSafe(row),
     evaluation: {
