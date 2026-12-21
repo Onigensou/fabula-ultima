@@ -46,7 +46,9 @@ export async function askMenu(ctx, { title, subtitle, options, skill = null }) {
   } catch (e) { console.warn(TAG, "option menu threw", e); return null; }
 }
 
-async function noHuman(ctx) { try { return (await SE()).noHumanToAsk(ctx); } catch { return false; } }
+// A force reaction (Soul Beads' turn-start row) runs with ctx.isPassive = true, which noHumanToAsk reads as "nobody to
+// ask": these menus are the player's own choice, so only sims / the headless harness count here.
+async function noHuman(ctx) { try { return (await SE()).noHumanToAsk({ ...(ctx ?? {}), isPassive: false }); } catch { return false; } }
 
 /** The computer's Clarity pick (sims): the test plan, else the first free kind with a plain value. */
 function autoPick(st) {
