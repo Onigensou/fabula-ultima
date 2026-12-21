@@ -62,7 +62,15 @@ const CSS = `
 .fu-mklac .mkl-lbl b { color: var(--gold); letter-spacing: .04em; font-size: 12px; }
 .fu-mklac .mkl-foldh { width: 100%; background: none; border: 0; padding: 2px 0; margin-bottom: 0; cursor: pointer; text-align: left; align-items: center; pointer-events: auto; }
 .fu-mklac .mkl-foldh:hover { color: var(--txt); } .fu-mklac .mkl-foldh:focus-visible { outline: 1px solid var(--gold); }
-.fu-mklac .mkl-fold.open .mkl-foldh { margin-bottom: 6px; }
+.fu-mklac .mkl-foldic { width: 22px; height: 22px; border-radius: 4px; image-rendering: pixelated; box-shadow: 0 0 0 1px var(--rim2); align-self: center; }
+.fu-mklac .mkl-foldt { font: 600 13.5px var(--ui); letter-spacing: .08em; color: var(--txt); }
+/* the rows slide open/closed (grid 0fr → 1fr) instead of snapping */
+.fu-mklac .mkl-foldb { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s ease, opacity .22s ease, margin-top .28s ease; margin-top: 0; }
+.fu-mklac .mkl-fold.open .mkl-foldb { grid-template-rows: 1fr; opacity: 1; margin-top: 6px; }
+.fu-mklac .mkl-foldi { overflow: hidden; min-height: 0; }
+.fu-mklac .mkl-minis { transition: opacity .2s ease; }
+.fu-mklac .mkl-fold.open .mkl-minis { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .fu-mklac .mkl-foldb, .fu-mklac .mkl-chev { transition: none; } }
 .fu-mklac .mkl-chev { font-style: normal; color: var(--gold); display: inline-block; transition: transform .2s ease; width: 10px; }
 .fu-mklac .mkl-fold.open .mkl-chev { transform: rotate(90deg); }
 .fu-mklac .mkl-minis { margin-left: auto; display: inline-flex; gap: 4px; }

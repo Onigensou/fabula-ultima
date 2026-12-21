@@ -323,7 +323,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     const str = stringHTML({ core: core(), res: res(), lim: lim(), ...LAC.panelString, clarSl: clSl, pairs: true, land: H.landBeads });
     return `<div class="fu-mklac mkl-card${H.watch ? " ro" : ""}">${lacHead("Soul Beads", who ? `${who} · Monk` : "Monk", extra)}
       <div class="mkl-sec"><div class="mkl-string${res() < 2 ? " nopair" : ""}" style="--mk-drop:${LAC.noPairDrop}px" data-mkd="string">${str}<span class="mkl-cnt"><b class="c">${core()}</b> Core · <b class="r">${res()}</b> Resolve · limit ${lim()}${H.v.active ? "" : " · out of battle"}</span></div></div>
-      ${clSl ? `<div class="mkl-rule"></div><div class="mkl-sec mkl-fold${_clOpen ? " open" : ""}"><button type="button" class="mkl-lbl mkl-foldh" data-mkfold="1" aria-expanded="${_clOpen}" data-mkd="clfold"><i class="mkl-chev">▸</i>Clarity <b>SL ${clSl}</b> · ${lit} on${_clOpen ? "" : litMini(picks, lit)}</button>${_clOpen ? rows.join("") : ""}</div>`
+      ${clSl ? `<div class="mkl-rule"></div><div class="mkl-sec mkl-fold${_clOpen ? " open" : ""}"><button type="button" class="mkl-lbl mkl-foldh" data-mkfold="1" aria-expanded="${_clOpen}" data-mkd="clfold"><i class="mkl-chev">▸</i><img class="mkl-foldic" src="${ICON.clarity}" alt=""><span class="mkl-foldt">Clarity</span> <b>SL ${clSl}</b> · ${lit} on${litMini(picks, lit)}</button><div class="mkl-foldb"><div class="mkl-foldi">${rows.join("")}</div></div></div>`
         : `<div class="mkl-rule"></div><div class="mkl-sec"><div class="mkl-nocl">Learn <b>Clarity</b> to gain benefits from your pairs of Resolve beads.</div></div>`}
       ${boxes.length ? `<div class="mkl-rule"></div><div class="mkl-sec mkl-duo">${boxes.join("")}</div>` : ""}
       <div class="mkl-desc" data-mkdesc="1">${descFor(H.hover) || DESC.string}</div></div>`;
@@ -537,7 +537,9 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
 
   host.addEventListener("click", (e) => {
     // the Clarity fold works on every copy (owner, ally watch, GM): it only changes this screen
-    if (e.target.closest("[data-mkfold]")) { _clOpen = !_clOpen; paint(); return; }
+    // toggled on the live node (no repaint) so the CSS slide plays; later paints read _clOpen
+    const fh = e.target.closest("[data-mkfold]");
+    if (fh) { _clOpen = !_clOpen; const sec = fh.closest(".mkl-fold"); sec?.classList.toggle("open", _clOpen); fh.setAttribute("aria-expanded", String(_clOpen)); return; }
     if (H.watch || done) return;
     if (Date.now() - lastDrag < 80) return;
     const opt = e.target.closest("[data-mkopt]");
