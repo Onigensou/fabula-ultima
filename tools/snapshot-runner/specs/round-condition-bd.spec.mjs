@@ -1,12 +1,11 @@
-// OPEN BUG (found 2026-12-21, not fixed): the action-pattern "round" condition reads the core combat
-// round, which a Battle Director fight leaves at 0. Fafnir's Ruinous Breath and 8 other monster rows
-// can never pass. When fixed: remove `open`.
+// Regression (found + fixed 2026-12-21, fix/round-condition-bd): the action-pattern "round" condition
+// read the core combat round, which a Battle Director fight leaves at 0, so Fafnir's Ruinous Breath and
+// 8 other monster rows never fired. It now reads the director's dCombat round.
 export default {
   name: "round-condition-bd",
   profile: "fafnirfight",
   snapshot: "snap-kit-fafnir",
   flags: { canvas: "off" },
-  open: "round pattern condition reads core combat round (0 in BD fights): Ruinous Breath + 8 rows never fire",
   params: { enemies: ["⭐️ Fafnir"], scene: "FafnirCastle_Battlemap002", conflictEvent: "draconic-presence" },
   check: async (SC, params) => {
     const probe = FUCompanion.api.test?.probe;

@@ -71,7 +71,10 @@ const probe = {
       passed: !!result?.passed,
       reason: result?.reason ?? null,
       conditionKey: result?.conditionKey ?? row?.conditionKey,
-      ctxRound: context?.combat?.round ?? context?.actorData?.combat?.round ?? null,
+      // The round the condition itself tested (details.roundNumber), so a fixed
+      // condition stops warning; core combat as the fallback for older code.
+      ctxRound: Number.isFinite(result?.details?.roundNumber) ? result.details.roundNumber
+        : (context?.combat?.round ?? context?.actorData?.combat?.round ?? null),
       bdRound: d?.dCombat?.round ?? null,
     });
   },
