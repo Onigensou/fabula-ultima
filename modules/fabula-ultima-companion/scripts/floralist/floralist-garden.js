@@ -134,6 +134,32 @@ export async function ask(actor, spec, ctx) {
   const { openGarden } = await import("./floralist-hud.js");
   return await openGarden({ spec: full, mirror: true });
 }
+/**
+ * A creature pick in the Battle Director's own targeting mode (the standard picker, like every other
+ * skill's target pick), on the Floralist player's client. → picked token uuids ([] = skipped or
+ * cancelled), or null when no human is there to ask (the caller uses its auto answer).
+ */
+async function pickTargets(actor, ctx, { category, filter = "", optional = false, prompt = "" }) {
+  if (await noHuman(ctx)) return null;
+  const director = ctx?.director ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+  let remotePrompt = ctx?.remotePrompt ?? null;
+  if (!remotePrompt && director?.intentChannel) {
+    const owner = game.users.find((u) => u.active && !u.isGM && actor.testUserPermission?.(u, "OWNER"));
+    if (owner && owner.id !== game.user?.id) remotePrompt = { channel: director.intentChannel, targetUserId: owner.id, combatId: director.combatId ?? null };
+  }
+  const row = { effect_label: "fl_pick_t", effect_kind: "targeting", candidate_source: "combat", category, exclude_defeated: true,
+    ...(filter ? { target_filter: filter } : {}), mode: optional ? "up_to" : "exact", count: "1", allow_empty: optional,
+    skip_when_passive: false, auto_target: "confirm", target_prompt: prompt };
+  const table = { fl_pick_t: row };
+  try {
+    const { applyEffectByLabel } = await SE();
+    const res = await applyEffectByLabel("fl_pick_t", {
+      director, dCombat: ctx?.dCombat ?? director?.dCombat ?? null, reactorActor: actor, reactorToken: tokOf(actor), skill: R.chloroOf(actor) ?? null,
+      payload: { _chainVars: {} }, runtimeEffectTable: table, effect_table: table, remotePrompt, isPassive: false,
+    });
+    return (res?.applied ?? []).map((t) => t?.uuid ?? t?.document?.uuid).filter(Boolean);
+  } catch (e) { console.warn(TAG, "target pick", e); return []; }
+}
 /** What the panel shows about this Floralist right now (JSON-safe). */
 export function baseSpec(actor) {
   const g = R.gardenOf(actor);
@@ -147,7 +173,6 @@ export function baseSpec(actor) {
   };
 }
 const itemImg = (actor, n) => (actor?.items?.contents ?? []).find((i) => i.name === n)?.img ?? game.items?.find?.((i) => i.name === n)?.img ?? "";
-const optOf = (tok, sub = "", extra = {}) => ({ id: tok.uuid, label: tok.name, sub, img: tok.texture?.src ?? tok.actor?.img ?? "", ...extra });
 
 // ── runtime rows (one applyEffectByLabel per top-level label) ────────────
 async function runRows(rows, labels, uuids, ctx, actor, sourceLabel = "Chloromancy") {
@@ -236,9 +261,9 @@ export async function seedLeaves(actor, g, why, ctx, { keepClock = false } = {})
   if (seed.id === "s-carn" && why !== "scene") {
     const foes = sideOf(actor, { foes: true });
     if (foes.length) {
-      const res = await ask(actor, { mode: "ask", ask: { kind: "carn", seed: seed.id, title: seed.name, sub: "Left your garden · choose up to one enemy: it must include you among its targets until the end of your next turn",
-        options: foes.map((t, i) => optOf(t, "", { pre: i === 0 })), skip: true }, auto: { pick: foes[0].uuid } }, ctx);
-      if (res?.pick) {
+      const got = await pickTargets(actor, ctx, { category: "enemy", optional: true, prompt: `${seed.name}: up to one enemy must include you among its targets` });
+      const res = { pick: got === null ? foes[0].uuid : got[0] ?? null };
+      if (res.pick) {
         await runRows([{ effect_kind: "targeting", effect_label: "cn_one", candidate_source: "action_targets", mode: "all", auto_target: "skip", allow_empty: true },
           { effect_kind: "apply_ae", effect_label: "cn_taunt", ae_template_ref: "Provoked", ae_duplicate_mode: "replace", ae_lifetime_mode: "applier_turn_end", ae_duration_rounds: "2", target_ref: "cn_one" }],
           ["cn_taunt"], [res.pick], ctx, actor, seed.name);
@@ -323,10 +348,11 @@ export async function fireRow(actor, seed, t, ctx, { greater = false } = {}) {
     if (!foes.length) return;
     const st = seed.status ?? null;
     const has = (tok) => !!st && (tok.actor.effects?.contents ?? []).some((e) => !e.disabled && e.name === st);
-    const res = await ask(actor, { mode: "ask", ask: { kind: "foe", seed: seed.id, title: seed.name, sub: seed.kind === "iris" ? "End of your turn · choose an enemy to study" : `End of your turn · choose an enemy · it suffers ${st}`,
-      options: foes.map((tk) => optOf(tk, has(tk) ? `already ${st}` : "", { dim: has(tk) })), pre: (foes.find((tk) => !has(tk)) ?? foes[0]).uuid, skip: seed.kind !== "iris" },
-      auto: { pick: (foes.find((tk) => !has(tk)) ?? foes[0]).uuid } }, ctx);
-    if (!res?.pick) return;
+    const auto = (foes.find((tk) => !has(tk)) ?? foes[0]).uuid;
+    const got = await pickTargets(actor, ctx, { category: "enemy", optional: seed.kind !== "iris",
+      prompt: seed.kind === "iris" ? `${seed.name}: an enemy to study` : `${seed.name}: an enemy suffers ${st}` });
+    const res = { pick: got === null ? auto : got[0] ?? null };
+    if (!res.pick) return;
     uuids = [res.pick];
     if (seed.kind === "iris") {
       const a = fromUuidSync(res.pick)?.actor;
@@ -340,9 +366,8 @@ export async function fireRow(actor, seed, t, ctx, { greater = false } = {}) {
     if (!pcs.length) return;
     const ipOf = (a) => Number(a?.system?.props?.current_ip) || 0;
     const low = [...pcs].sort((a, b) => ipOf(a.actor) - ipOf(b.actor))[0];
-    const res = await ask(actor, { mode: "ask", ask: { kind: "pc", seed: seed.id, title: seed.name, sub: "End of your turn · one Player Character regains 2 IP",
-      options: pcs.map((tk) => optOf(tk, `IP ${ipOf(tk.actor)}/${Number(tk.actor.system?.props?.max_ip) || 0}`, { pre: tk === low })) }, auto: { pick: low.uuid } }, ctx);
-    uuids = [res?.pick ?? low.uuid];
+    const got = await pickTargets(actor, ctx, { category: "ally", filter: "IS_PLAYER_CHARACTER == 1", prompt: `${seed.name}: a Player Character recovers 2 IP` });
+    uuids = [got?.[0] ?? low.uuid];
   }
   if (!plan.rows.length) return;
   // the take first for bloom (it shows the eruption under the afflicted foes), the rows land on its beat

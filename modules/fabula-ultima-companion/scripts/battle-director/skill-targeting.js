@@ -815,6 +815,7 @@ async function promptBdPick({ row, pool, n, mode, ctx, locked = false }) {
   // mode (`mode: "all"` would auto-resolve with no prompt) + lockSelection.
   const titleText = locked
     ? (ctx?.skill?.name ? `Confirm targets for ${ctx.skill.name}` : `Confirm ${eligible.length} target${eligible.length === 1 ? "" : "s"}`)
+    : row?.target_prompt ? String(row.target_prompt)
     : (ctx?.skill?.name ? `Pick a target for ${ctx.skill.name}` : `Pick ${n} target${n === 1 ? "" : "s"}`);
 
   try {
