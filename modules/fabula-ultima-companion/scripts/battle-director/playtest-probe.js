@@ -50,6 +50,20 @@ const probe = {
     }
     R.recordScan(_store, { actorName: actor.name, trigger: args.trigger, candidates: cands ?? [] });
   },
+  // findTargetOwnedCandidates (Condemn/Torment: rows on the ACTING skill, answered
+  // by its target). Counted under the skill's owner, where declareActor put them.
+  async tapTargetOwned(args, out, impl) {
+    const owner = args?.skill?.parent;
+    if (!owner || owner.documentName !== "Actor" || !args?.trigger) return;
+    declareActor(owner);
+    let cands = out;
+    if (!args.includeUnavailable) {
+      probe.rerun = true;
+      try { cands = await impl({ ...args, includeUnavailable: true }); }
+      finally { probe.rerun = false; }
+    }
+    R.recordScan(_store, { actorName: owner.name, trigger: args.trigger, candidates: cands ?? [] });
+  },
   tapFiltered({ actor, carrierName, rowKey, filter }) {
     if (!actor) return;
     declareActor(actor);
@@ -58,7 +72,12 @@ const probe = {
   tapFire(args, r) {
     const c = args?.candidate;
     if (!c) return;
-    R.recordFire(_store, { actorName: args.casterActor?.name, carrierName: c.carrierName, rowKey: c.rowKey, ok: !!r?.ok, reason: r?.reason ?? null });
+    // A target-owned row fires with the TARGET as casterActor; it is declared under
+    // the carrier's owner, so count it there.
+    let owner = null;
+    try { owner = c.carrierUuid ? globalThis.fromUuidSync?.(c.carrierUuid)?.parent : null; } catch (_e) { owner = null; }
+    const actorName = owner?.documentName === "Actor" ? owner.name : args.casterActor?.name;
+    R.recordFire(_store, { actorName, carrierName: c.carrierName, rowKey: c.rowKey, ok: !!r?.ok, reason: r?.reason ?? null });
   },
   tapLedger({ actor, resource, direction, amount }) {
     R.recordLedger(_store, { actorKey: actor.uuid, resource: String(resource).toLowerCase(), direction, amount });
@@ -95,7 +114,11 @@ function declareActor(actor) {
       if (!trigger) continue;
       const mode = String(row.reaction_passive_mode ?? "").trim().toLowerCase();
       if (mode === "off") continue;
-      rows.push({ carrierName, rowKey: k, trigger, mode: mode || null, ref: String(row.reaction_effect_ref ?? "").trim(), carrierKind });
+      rows.push({
+        carrierName, rowKey: k, trigger, mode: mode || null, ref: String(row.reaction_effect_ref ?? "").trim(), carrierKind,
+        sourceSkill: String(row.reaction_source_skill ?? "").trim() || null,
+        responder: String(row.reaction_responder ?? "").trim().toLowerCase() || null,
+      });
     }
   };
   try {
@@ -146,6 +169,9 @@ function attachHooks() {
     if (!props) return;
     for (const [prop, resource] of Object.entries(R.LEDGER_PROPS)) {
       if (!(prop in props)) continue;
+      // A write that sets the max too is a re-stat (a summon spawning with its
+      // summon_overrides, a level change), not a heal or a loss.
+      if (R.isRestatWrite(props, prop)) continue;
       R.recordResourceDelta(_store, {
         actorKey: actor.uuid, actorName: actor.name, resource,
         before: Number(actor.system?.props?.[prop]), after: Number(props[prop]),

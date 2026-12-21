@@ -1,14 +1,12 @@
-// OPEN BUG (found 2026-12-21 by the Fafnir engine check, not fixed): MP spent on a skill's cost is
-// debited without a resource-ledger line (skill-cost.js debitCost writes the actor directly; IP costs too), so creature_lose_resource {resource:"mp"} never fires for it.
-// Storm Gathering (Fafnir's phase latch) listens on exactly that and never latches. Any MP-cost row
-// on that trigger is dead for the same reason. When fixed: remove `open` + the knownOpen entry in
-// probe-battle-smoke.
+// Regression (found + fixed 2026-12-21, fix/bug-batch-1221): MP/IP spent on a cost was debited without
+// a resource-ledger line (skill-cost.debitCost wrote the actor directly), so creature_lose_resource
+// {resource:"mp"} never fired for it and Storm Gathering (Fafnir's phase latch) never latched. Costs
+// now stamp the update and the host GM ledgers them (director-boot cost-spend hook).
 export default {
   name: "ledger-mp-cost",
   profile: "battle",
   snapshot: "snap-kit-battle",   // the kit's own copy, so a rebuild never swaps another session's snapshot
   flags: { canvas: "off" },
-  open: "costs paid through skill-cost.debitCost (MP, IP) queue no creature_lose_resource: Storm Gathering never latches",
   params: { enemies: ["Hellhound", "Imp"] },
   check: async (SC, params) => {
     const probe = FUCompanion.api.test?.probe;

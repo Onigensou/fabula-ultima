@@ -9,7 +9,7 @@ export default {
   params: {
     enemies: ["Hellhound", "Imp"],
     // key regex -> owning open spec. Remove an entry when that spec stops being open.
-    knownOpen: { "\\|(mp|ip)\\|loss$": "ledger-mp-cost" },
+    knownOpen: {},
   },
   control: { code: "dc928bb3", differs: ["probe installed"] },   // main before the playtest kit: no probe
   check: async (SC, params) => {

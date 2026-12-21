@@ -168,3 +168,30 @@ test("trigger reached the reactor but the row was never scanned = dropped-silent
   assert.equal(row.verdict, "dropped-silently");
   assert.equal(row.sentToReactor, 1);
 });
+
+test("source-skill row whose skill was never used = skill-unused (quiet); used = still filtered-out", () => {
+  const s = P.createProbeStore();
+  P.declareReactionRows(s, "King Gorger", [{ carrierName: "Elemental Overflow", rowKey: "0", trigger: "creature_status_applied", sourceSkill: "Element Gorge" }]);
+  P.recordFiltered(s, { actorName: "King Gorger", carrierName: "Elemental Overflow", rowKey: "0", filter: "source_skill filter failed" });
+  let r = P.buildCoverageReport(s);
+  assert.equal(r.reactions[0].verdict, "skill-unused");
+  assert.doesNotMatch(P.formatCoverageText(r), /Elemental Overflow/);
+  P.recordAction(s, { by: "King Gorger", name: "Element Gorge", kind: "Skill", round: 2 });
+  r = P.buildCoverageReport(s);
+  assert.equal(r.reactions[0].verdict, "filtered-out");
+});
+
+test("target-answered rows ignore bystander filter noise", () => {
+  const s = P.createProbeStore();
+  P.declareReactionRows(s, "Fafnir", [{ carrierName: "Condemn", rowKey: "0", trigger: "creature_targeted_by_action", sourceSkill: "Condemn", responder: "target" }]);
+  P.recordFiltered(s, { actorName: "Fafnir", carrierName: "Condemn", rowKey: "0", filter: "source_skill filter failed" });
+  assert.equal(P.buildCoverageReport(s).reactions[0].verdict, "never-triggered");
+  P.recordScan(s, { actorName: "Fafnir", trigger: "creature_targeted_by_action", candidates: [{ carrierName: "Condemn", rowKey: "0", available: true }] });
+  assert.equal(P.buildCoverageReport(s).reactions[0].verdict, "target-choice");
+});
+
+test("a write that sets max too is a re-stat, not a heal", () => {
+  assert.equal(P.isRestatWrite({ current_hp: 45, max_hp: 45 }, "current_hp"), true);
+  assert.equal(P.isRestatWrite({ current_hp: 45 }, "current_hp"), false);
+  assert.equal(P.isRestatWrite({ current_mp: 10, max_hp: 45 }, "current_mp"), false);
+});

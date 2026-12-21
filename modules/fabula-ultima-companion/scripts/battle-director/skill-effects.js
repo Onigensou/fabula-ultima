@@ -3012,7 +3012,17 @@ function offerPresentationFields(actor, effectTable, refLabel, carrierName) {
 // the reaction pipeline (pill ownership, accepted-mutation dispatch) treats the
 // target as the reactor. Condition/cost are evaluated RELATIVE TO THE TARGET
 // (the responder), keeping the "reactor-relative" contract intact.
-export async function findTargetOwnedCandidates({ skill, trigger, targetActor, payload, includeUnavailable = false }) {
+// Wrapper: the real scan is _findTargetOwnedCandidates below; the playtest probe
+// counts these rows under the skill's OWNER (they are declared there).
+export async function findTargetOwnedCandidates(args) {
+  const out = await _findTargetOwnedCandidates(args);
+  const P = globalThis.__fuProbe;
+  if (P?.active && !P.rerun && typeof P.tapTargetOwned === "function") {
+    try { await P.tapTargetOwned(args, out, _findTargetOwnedCandidates); } catch (_e) { /* never into the engine */ }
+  }
+  return out;
+}
+async function _findTargetOwnedCandidates({ skill, trigger, targetActor, payload, includeUnavailable = false }) {
   if (!skill || !trigger || !targetActor) return [];
   const rc = skill.system?.props?.reaction_config_table;
   if (!rc || typeof rc !== "object") return [];

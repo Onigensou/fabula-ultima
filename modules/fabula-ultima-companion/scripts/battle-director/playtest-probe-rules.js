@@ -156,6 +156,13 @@ export function recordAction(store, { by, name, kind, round }) {
   }
 }
 
+// current_hp + max_hp in one write = a re-stat (summon spawn, level change), not a
+// heal or a loss: the probe leaves it out of the ledger-gap count.
+export function isRestatWrite(props, currentProp) {
+  const maxProp = String(currentProp).replace(/^current_/, "max_");
+  return maxProp !== currentProp && props != null && maxProp in props;
+}
+
 // Ledger line queued by fireResourceChangeTrigger.
 export function recordLedger(store, { actorKey, resource, direction, amount }) {
   const k = `${actorKey}|${resource}|${direction}`;
@@ -224,6 +231,11 @@ export function checkLedgerGaps(store, { minAmount = 1 } = {}) {
 //   dropped-silently — its trigger reached this reactor, yet the row was never scanned,
 //                      filtered or refused: something upstream skipped it without a trace
 //   inactive         — its carrier was never in play (gear not equipped / worn)
+//   skill-unused     — only its source-skill filter refused it, and that skill was
+//                      never used in the fight: waiting, not broken
+//   target-choice    — a target-answered row (reaction_responder "target") that was
+//                      offered to the target; the target declined or it resolved as a
+//                      card mutation the probe does not count as a fire
 //   never-triggered  — its trigger never reached this reactor
 export function reactionVerdict(e, sentToReactor = 0) {
   if (e.fired > 0) return "fired";
@@ -246,9 +258,29 @@ function topReasons(obj, n = 3) {
   return Object.entries(obj ?? {}).sort((a, b) => b[1] - a[1]).slice(0, n).map(([r, c]) => `${r} ×${c}`);
 }
 
+// Refine a verdict with what the row declares and what the fight did.
+export function refineVerdict(verdict, d, e, usedNames) {
+  if (d?.responder === "target") {
+    // A bystander scan of the OWNER also walks these rows and its source-skill
+    // filter drops them: noise, not this row's story.
+    if (e.fired > 0) return "fired";
+    if (e.available > 0) return "target-choice";
+    if (e.reached > 0) return "always-refused";
+    return "never-triggered";
+  }
+  if (verdict === "filtered-out" && d?.sourceSkill) {
+    const keys = Object.keys(e.filtered ?? {});
+    const onlySkill = keys.length > 0 && keys.every((k) => k.startsWith("source_skill"));
+    const wanted = d.sourceSkill.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (onlySkill && !wanted.some((w) => usedNames.has(w))) return "skill-unused";
+  }
+  return verdict;
+}
+
 export function buildCoverageReport(store, { ignoreTriggers = [] } = {}) {
   checkLedgerGaps(store);
   const ignore = new Set(ignoreTriggers);
+  const usedNames = new Set(store.actions.map((a) => String(a.name ?? "").trim().toLowerCase()).filter(Boolean));
   const reactions = [];
   for (const [id, d] of store.declared) {
     if (ignore.has(d.trigger)) continue;
@@ -256,7 +288,8 @@ export function buildCoverageReport(store, { ignoreTriggers = [] } = {}) {
     const sent = d.trigger ? (store.triggers.get(d.trigger)?.byReactor?.[d.actor] ?? 0) : 0;
     reactions.push({
       id, actor: d.actor, carrier: d.carrierName, trigger: d.trigger ?? null, mode: d.mode ?? null,
-      verdict: reactionVerdict(e, sent), sentToReactor: sent,
+      verdict: refineVerdict(reactionVerdict(e, sent), d, e, usedNames), sentToReactor: sent,
+      ...(d.sourceSkill ? { sourceSkill: d.sourceSkill } : {}),
       reached: e.reached, available: e.available, fired: e.fired,
       refused: topReasons(e.refused), filtered: topReasons(e.filtered), inactive: topReasons(e.inactive), fireFailed: topReasons(e.fireFailed),
       triggerEmitted: d.trigger ? (store.triggers.get(d.trigger)?.emitted ?? 0) : null,
@@ -286,7 +319,7 @@ export function buildCoverageReport(store, { ignoreTriggers = [] } = {}) {
   };
 }
 
-const REACTION_ORDER = ["dropped-silently", "filtered-out", "always-refused", "never-triggered", "offered-unused", "inactive", "fired"];
+const REACTION_ORDER = ["dropped-silently", "filtered-out", "always-refused", "never-triggered", "offered-unused", "target-choice", "skill-unused", "inactive", "fired"];
 const PATTERN_ORDER = ["never-passed", "passed-never-picked", "never-evaluated", "used"];
 function sortByVerdict(order) {
   return (a, b) => (order.indexOf(a.verdict) - order.indexOf(b.verdict)) || String(a.id).localeCompare(String(b.id));
@@ -301,8 +334,10 @@ export function formatCoverageText(report, { maxRows = 60, showInactive = false 
     L.push(``, `WARNINGS`);
     for (const w of report.warnings) L.push(`  [${w.code}] ${w.message}`);
   }
-  const bad = report.reactions.filter((r) => r.verdict !== "fired" && (showInactive || r.verdict !== "inactive"));
-  const inactive = report.reactions.filter((r) => r.verdict === "inactive").length;
+  // Quiet verdicts: gear never in play, or a row whose source skill was never used.
+  const quiet = new Set(["inactive", "skill-unused"]);
+  const bad = report.reactions.filter((r) => r.verdict !== "fired" && (showInactive || !quiet.has(r.verdict)));
+  const inactive = report.reactions.filter((r) => quiet.has(r.verdict)).length;
   if (bad.length) {
     L.push(``, `REACTION ROWS THAT NEVER FIRED`);
     for (const r of bad.slice(0, maxRows)) {
@@ -310,7 +345,7 @@ export function formatCoverageText(report, { maxRows = 60, showInactive = false 
       L.push(`  ${r.verdict.padEnd(16)} ${r.id}  [${r.trigger ?? "?"}${r.triggerEmitted != null ? ` sent ${r.sentToReactor ?? 0}/${r.triggerEmitted}` : ""}]${why ? `  — ${why}` : ""}`);
     }
     if (bad.length > maxRows) L.push(`  … ${bad.length - maxRows} more`);
-    if (inactive && !showInactive) L.push(`  (${inactive} row(s) on gear that was never in play hidden: --inactive to list)`);
+    if (inactive && !showInactive) L.push(`  (${inactive} row(s) on gear never in play or waiting on a skill nobody used hidden: --inactive to list)`);
   }
   const pbad = report.patterns.filter((p) => p.verdict !== "used");
   if (pbad.length) {
