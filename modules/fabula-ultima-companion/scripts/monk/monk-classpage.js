@@ -4,7 +4,7 @@
  *            and the recipients (skipped when every ally is covered, decision mk-resonant "auto"). Drag ⋮⋮ or ▲▼ to reorder.
  *            In battle it locks outside the Monk's own turn (the store refuses "locked"), like the Bead panel.
  *   Beads:   a short "how the beads work" panel and the Monk's bead skills.
- * Every change goes through the store's setLoadout op (FUCompanion.api.monk.op or monk-store.js op).
+ * Read-only since 2026-12-22: Clarity benefits are chosen in battle when a pair forms (monk-clarity.js, the engine option menu).
  */
 import * as R from "./monk-rules.js";
 import { isMonk, viewOf, op as storeOp, skillItem } from "./monk-store.js";
@@ -17,7 +17,8 @@ function page(api) {
   const a = api.actor, v = viewOf(a);
   const rows = R.normalizeLoad(v.load).map((p) => ({ ...p }));
   for (const k of R.KINDS) if (!rows.some((r) => r.k === k)) rows.push({ k, v: null, share: false });
-  return { a, v, rows, sk: v.sk, canEdit: !!a.isOwner && v.editable, allies: api.pv.allies ?? [] };
+  return { a, v, rows, sk: v.sk, canEdit: false,   // user 12-22: Clarity is chosen in battle when a pair forms (monk-clarity.js); this page only shows it
+    allies: api.pv.allies ?? [] };
 }
 const loadOf = (rows) => rows.filter((r) => r.v).map((r) => ({ k: r.k, v: r.v, share: !!r.share }));
 const opFn = () => globalThis.FUCompanion?.api?.monk?.op ?? storeOp;
@@ -39,7 +40,7 @@ function clarityLeft(api, P) {
   const nSet = P.rows.filter((r) => r.v).length, lit = Math.min(R.litCount(P.v.resolve, clSl), nSet);
   const rows = P.rows.map((L, i) => {
     const K = KIND[L.k], on = P.v.active && !!L.v && i < lit, need = i >= clSl;
-    const state = !L.v ? "not set" : need ? `needs Clarity SL ${i + 1}` : on ? `lit · pair ${i + 1}` : `pair ${i + 1}`;
+    const state = !L.v ? (P.v.active ? "not chosen yet" : "chosen in battle") : need ? `needs Clarity SL ${i + 1}` : on ? `on · pair ${i + 1}` : `pair ${i + 1}`;
     const ed = P.canEdit;
     return `<div class="mkc-row${on ? " on" : ""}${need ? " need" : ""}${api.pv.sel === i ? " is-sel" : ""}" data-mkrow="${i}" style="--kc:${K.col}">
       <span class="mkc-grip${ed && L.v ? "" : " off"}"${ed && L.v ? ` data-mkgrip="${i}"` : ""}>⋮⋮</span><span class="mkc-num">${i + 1}</span>
@@ -48,9 +49,9 @@ function clarityLeft(api, P) {
       ${ed ? `<span class="mkc-ud"><button type="button" data-action="mk-up" data-id="${i}" aria-label="Move up"${i && L.v ? "" : " disabled"}>▲</button><button type="button" data-action="mk-down" data-id="${i}" aria-label="Move down"${i < nSet - 1 && L.v ? "" : " disabled"}>▼</button></span>` : "<span></span>"}
     </div>`;
   }).join("");
-  const lock = !P.a.isOwner ? `<p class="mut">Only ${esc(P.a.name)}'s player changes this.</p>` : !P.v.editable ? `<p class="mut lock">Locked during this battle until the start of your next turn.</p>` : "";
-  return `<div class="mkc"><div class="mkc-h"><img src="${ICON.clarity}" alt=""> Clarity <small>SL ${clSl} · ${P.v.active ? `${lit} lit` : "out of battle"}</small></div>
-    <p class="mut">Each pair of Resolve beads lights one row, top first. Drag ⋮⋮ or use ▲▼ to change the order.</p>
+  const lock = "";
+  return `<div class="mkc"><div class="mkc-h"><img src="${ICON.clarity}" alt=""> Clarity <small>SL ${clSl} · ${P.v.active ? `${lit} on` : "out of battle"}</small></div>
+    <p class="mut">In battle, each new pair of Resolve beads asks you for one benefit at the start of your turn: one Immunity, one Ignore Resistances, one Resistance at most. Losing a pair turns off your newest benefit.</p>
     <div class="mkc-rows">${rows}</div>${lock}</div>`;
 }
 function clarityRight(api, P) {
@@ -61,7 +62,7 @@ function clarityRight(api, P) {
     const what = L.v ? `<p>${esc(R.benefitLine(L))}.${K.pool === "st" ? ` <span class="mut">${esc(R.ST_LABEL[L.v])}: ${esc(ST_TEXT[L.v] ?? "")}</span>` : ""}</p>` : `<p class="mut">Pick a ${K.pool === "st" ? "status" : "damage type"}.</p>`;
     return `<div class="mkc"><div class="mkc-h" style="color:color-mix(in srgb, ${K.col} 55%, #3a3228)">${K.n} <small>${K.sub}</small></div>${what}<div class="mkc-opts">${opts}</div>${recipBlock(P)}</div>`;
   }
-  return `<div class="mkc"><div class="mkc-h">Your setup</div><p>Pick a row to change its benefit. The setup carries into every battle; in battle you can change it at the start of your turn, from the Bead panel.</p>${recipBlock(P)}</div>`;
+  return `<div class="mkc"><div class="mkc-h">Choosing in battle</div><p>When a pair of Resolve beads forms, a menu asks which benefit you want, then which status or damage type. Pick a row here to see the choices.</p>${recipBlock(P)}</div>`;
 }
 function recipBlock(P) {
   const resSl = Number(P.sk.resonant) || 0;
@@ -85,10 +86,10 @@ function beadsRight() {
     <li>You start every battle with a <b>full string of Core beads</b> (half your WLP die, 3 to 6). Core beads never count for Clarity.</li>
     <li><b>Releasing beads</b> (Soul Renewal, Spirit Shot, Spiritual Fortress) costs <b class="mp">2 MP</b> per bead. Core beads always go first, so your Resolve beads last longer.</li>
     <li>After your first release, <b class="r">2 Resolve beads</b> land at the start of each of your turns, up to your limit.</li>
-    <li><b>Clarity:</b> every pair of Resolve beads lights one row of your setup, top row first. Spending a bead that breaks a pair turns its row off at once.</li>
+    <li><b>Clarity:</b> every new pair of Resolve beads asks you for a benefit at the start of your turn. Spending a bead that breaks a pair turns your newest benefit off at once.</li>
     <li><b>Crystal Clear</b> lights when every bead on your string is a Resolve bead.</li>
     <li><b>Beaded Weapon</b> takes the full string and <b class="mp">40 MP</b>, then you attack with the weapon for free.</li>
-  </ol><p class="mut">In battle, your bead string sits on your control panel. Click it to see your Clarity setup.</p></div>`;
+  </ol><p class="mut">In battle, your bead string sits on your control panel. Click it to see your Clarity benefits.</p></div>`;
 }
 
 const CSS = `

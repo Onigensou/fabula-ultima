@@ -117,6 +117,17 @@ export const litIconsHTML = (view, cls = "mk-lit") => (view?.lit ?? []).map((p) 
 export async function alliesOf(actor) {
   const out = [], seen = new Set([actor?.id]);
   const push = (a) => { if (!a || seen.has(a.id)) return; seen.add(a.id); out.push({ actorUuid: a.uuid, name: a.name, img: a.img }); };
+  // In a Battle Director battle `game.combat` is empty: read the director's combatants, the same list and order the
+  // engine shares to (monk-passives.js recipientsOf). Was: game.combat → fell through to the whole party (Hina listed
+  // while not in the fight, user 12-22).
+  try {
+    const { recipientsOf } = await import("./monk-passives.js");
+    const { combatTokens } = await import("./monk-play.js");
+    if (actor && combatTokens().some((x) => x.actor === actor || x.actor?.uuid === actor.uuid || x.actor?.id === actor.id)) {
+      for (const a of recipientsOf(actor, { ...R.blank(), recips: null })) push(a);
+      return out;
+    }
+  } catch (e) { console.warn("[FU Monk] allies from the battle failed", e); }
   const combat = game.combat;
   const inFight = combat?.combatants?.some?.((c) => c.actor?.id === actor?.id);
   if (inFight) {

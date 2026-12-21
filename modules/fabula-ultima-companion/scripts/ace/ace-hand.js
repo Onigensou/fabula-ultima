@@ -25,7 +25,7 @@
  */
 import * as R from "./ace-rules.js";
 import { sendHandWatch } from "./ace-hand-watch.js";
-import { hostClassHud } from "../shared/class-hud-host.js";
+import { hostClassHud, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 
 const ROOT_ID = "fu-ace-root";
 const CSS_ID = "fu-ace-css";
@@ -96,7 +96,7 @@ function placeHost(root) {
     const m = /matrix\(([^,]+)/.exec(tr ?? "");
     s = m ? Number(m[1]) || 1 : 1;
     left = r.left + 66 * s;
-    bottom = window.innerHeight - r.bottom + 164 * s;
+    bottom = dockBottomAbovePlate(r, s);
   }
   const w = 600 * s + 16;
   left = Math.max(8, Math.min(left, window.innerWidth - w));

@@ -19,7 +19,7 @@
  * decision mk-resonant "auto"). Tooltips are our own panel (data-tip), never title=.
  */
 import * as R from "./monk-rules.js";
-import { hostClassHud } from "../shared/class-hud-host.js";
+import { hostClassHud, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 import { ICON, esc, KIND, optIcon, optName, optPool, ELCOL, ST_TEXT, elIcon, stringHTML, slotsOf, ensureBeadCss, alliesOf, recipsShown, skillLines } from "./monk-panel-shared.js";
 import { sendPanelWatch } from "./monk-panel-watch.js";
 
@@ -74,7 +74,7 @@ function placeHost(root) {
     const m = /matrix\(([^,]+)/.exec(tr ?? "");
     s = m ? Number(m[1]) || 1 : 1;
     left = r.left + 66 * s;
-    bottom = window.innerHeight - r.bottom + 164 * s;
+    bottom = dockBottomAbovePlate(r, s);
   }
   const w = 600 * s + 16;
   left = Math.max(8, Math.min(left, window.innerWidth - w));
@@ -169,7 +169,8 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   const core = () => H.v.core, res = () => H.v.resolve, lim = () => H.v.limit, total = () => H.v.core + H.v.resolve;
   const isSplit = () => !!SPLIT[H.mode];
   const owner = () => (actor ? !!actor.isOwner : true);
-  const ro = () => H.watch || (H.mode === "clarity" && (!H.v.editable || !owner()));
+  // Clarity is a LOOK only (user 12-22): benefits are chosen when a pair forms, in the engine option menu (monk-clarity.js)
+  const ro = () => H.watch || H.mode === "clarity";
   const litN = (r) => R.litCount(r, sk().clarity);
   const setRows = () => H.rows.filter((r) => r.v);
   const litRows = (r) => setRows().slice(0, litN(r));
@@ -255,34 +256,30 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   function clarityHTML() {
     const peek = ro(), lit = Math.min(litN(res()), setRows().length), clSl = num(sk().clarity), resSl = num(sk().resonant);
     const shares = H.rows.filter((L) => L.share && L.v).length;
-    let sub;
-    if (H.watch) sub = `${esc(H.name)}'s Clarity setup · each pair of Resolve beads lights one row, top first`;
-    else if (!owner()) sub = `${esc(H.name)}'s Clarity setup`;
-    else if (!H.v.active) sub = "Your setup · it carries into every battle";
-    else if (!H.v.editable) sub = "Your setup · change it at the start of your turn";
-    else sub = `${H.reason === "pair" ? "A new pair formed · " : "Your turn · "}${H.landed ? `<b class="k-res">+${H.landed} Resolve</b> landed · ` : ""}each pair of Resolve beads lights one row, top first`;
-    const pill = H.watch ? watchPill() : `<span class="mk-pill${lit ? " go" : ""}">${lit} / ${clSl} lit</span>`;
+    const who = owner() && !H.watch ? "Your" : `${esc(H.name)}'s`;
+    const sub = !H.v.active ? `${who} Clarity · chosen in battle, one benefit per pair of Resolve beads`
+      : `${who} Clarity · a new pair of Resolve beads asks for a benefit at the start of the turn`;
+    const pill = H.watch ? watchPill() : `<span class="mk-pill${lit ? " go" : ""}">${lit} / ${clSl} on</span>`;
     let body;
-    if (!clSl) body = `<div class="mk-nocl">Learn <b>Clarity</b> to light benefits with your pairs of Resolve beads.</div>`;
+    if (!clSl) body = `<div class="mk-nocl">Learn <b>Clarity</b> to gain benefits from your pairs of Resolve beads.</div>`;
     else {
-      const rows = H.rows.map((L, i) => {
-        const on = !!L.v && i < lit, need = i >= clSl, K = KIND[L.k];
-        const state = !L.v ? "not set" : need ? `needs Clarity SL ${i + 1}` : on ? `lit · pair ${i + 1}` : `needs pair ${i + 1}`;
-        const pick = H.picker === i && !peek ? `<div class="mk-picker" role="group" aria-label="${K.n} options">${optPool(L.k).map((v) => `<button type="button" class="mk-opt${v === L.v ? " on" : ""}" data-mkopt="${i},${v}" data-tip="${K.pool}:${v}"><img src="${optIcon(L.k, v)}" alt=""><span>${esc(optName(L.k, v))}</span></button>`).join("")}</div>` : "";
-        const shareB = resSl ? `<button type="button" class="mk-share${L.share && L.v ? " on" : ""}" ${peek || !L.v ? "disabled" : `data-mkz="share" data-i="${i}"`} data-tip="share" aria-pressed="${!!(L.share && L.v)}"><img src="${ICON.resonant}" alt="">Share</button>` : "<span></span>";
-        return `<div class="mk-row${on ? " on" : ""}${need ? " need" : ""}${L.v ? "" : " unset"}" data-mkrow="${i}" style="--kc:${K.col}">
-        <span class="mk-grip${peek || !L.v ? " off" : ""}"${peek || !L.v ? "" : ` data-mkgrip="${i}" aria-hidden="true"`}>⋮⋮</span><span class="mk-num">${i + 1}</span>
-        <span class="mk-kind"><b>${K.n}</b><small>${state}</small></span>
-        <button type="button" class="mk-val" ${peek ? "disabled" : `data-mkz="pick" data-i="${i}"`}${L.v ? ` data-tip="${K.pool}:${L.v}"` : ""} aria-expanded="${H.picker === i}"><img src="${L.v ? optIcon(L.k, L.v) : ICON.clarity}" alt=""${L.v ? "" : ' class="none"'}><span>${esc(optName(L.k, L.v))}</span>${peek ? "" : "<em>▾</em>"}</button>
-        ${shareB}
-        ${peek ? "<span></span>" : `<span class="mk-ud"><button type="button" data-mkz="up" data-i="${i}" aria-label="Move up"${i && L.v ? "" : " disabled"}>▲</button><button type="button" data-mkz="down" data-i="${i}" aria-label="Move down"${i < setRows().length - 1 && L.v ? "" : " disabled"}>▼</button></span>`}
-      </div>${pick}`;
+      const picks = setRows(), pairsNow = Math.floor(res() / 2);
+      const rows = Array.from({ length: clSl }, (_, i) => {
+        const L = picks[i] ?? null, on = !!L && i < lit, K = L ? KIND[L.k] : null;
+        const state = on ? `on · pair ${i + 1}${L.share && resSl ? " · shared" : ""}` : i < pairsNow ? "pair ready · you choose at the start of your turn" : `needs pair ${i + 1}`;
+        return `<div class="mk-row${on ? " on" : " unset"}" data-mkrow="${i}" style="--kc:${K?.col ?? "#7a6a55"}">
+        <span class="mk-grip off">·</span><span class="mk-num">${i + 1}</span>
+        <span class="mk-kind"><b>${on ? K.n : "Clarity"}</b><small>${state}</small></span>
+        <span class="mk-val" ${on ? `data-tip="${K.pool}:${L.v}"` : ""}><img src="${on ? optIcon(L.k, L.v) : ICON.clarity}" alt=""${on ? "" : ' class="none"'}><span>${on ? esc(optName(L.k, L.v)) : "—"}</span></span>
+        ${on && L.share && resSl ? `<span class="mk-share on" data-tip="share"><img src="${ICON.resonant}" alt="">Shared</span>` : "<span></span>"}
+        <span></span>
+      </div>`;
       }).join("");
       body = `<div class="mk-rows">${rows}</div>${recipHTML(peek, shares, resSl)}`;
     }
-    const hintTxt = H.watch ? "" : !owner() ? `${esc(H.name)} changes this at the start of their turn.` : !H.v.editable ? "Locked until the start of your next turn."
-      : `Your setup ${H.v.active ? "stays from turn to turn" : "carries into every battle"}. Drag ⋮⋮ or use ▲▼ to change which row lights first.`;
-    const btns = H.watch ? "" : peek ? `<span class="mk-btns"><button type="button" class="mk-btn" data-mkz="close">Close</button></span>` : `<span class="mk-btns"><button type="button" class="mk-btn go" data-mkz="done">Done <small>Enter</small></button></span>`;
+    const hintTxt = H.watch ? "" : !H.v.active ? "Benefits are chosen in battle: each new pair of Resolve beads asks you for one. Losing a pair turns off your newest benefit."
+      : "Losing a pair of Resolve beads turns off your newest benefit.";
+    const btns = H.watch ? "" : `<span class="mk-btns"><button type="button" class="mk-btn" data-mkz="close">Close</button></span>`;
     return `<div class="mk-card${peek ? " ro" : ""}">${head(ICON.clarity, "Clarity", sub, pill, "sk:clarity")}
       ${strip({ pairs: true })}
       ${body}<div class="mk-foot"><span class="mk-hint in">${hintTxt}</span>${btns}</div></div>`;

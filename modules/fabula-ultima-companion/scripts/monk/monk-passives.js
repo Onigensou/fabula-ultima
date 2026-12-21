@@ -5,7 +5,7 @@
  *   the bead-state sync (updateActor touching flags.<NS>.monkBeads, and any HP change of a Monk: KO drops the shares):
  *     Clarity  — the lit picks (one per pair of Resolve beads, up to SL) as effects on the Monk: Immunity (condition_<status> IM),
  *                Resistance (affinity RS), Ignore Resistances (outgoing_action_keywords "ignore_resistance@<element>").
- *     Resonant Clarity — the shared picks (up to SL of the lit ones) on up to 3 allies (the loadout's recipients, else the first 3).
+ *     Resonant Clarity — the shared picks (up to SL of the lit ones) on up to 3 allies in the battle (player characters first).
  *     Crystal Clear    — a full set of Resolve beads: +2 DEF / MDEF / Accuracy on the Monk, +1 on the Resonant recipients
  *                        (decision mk-cc: rides free, no share slot).
  *   Beaded Weapon: stampBeaded puts the overlay on the weapon (+3 Accuracy, ignores Resistances, a melee weapon becomes ranged)
@@ -73,7 +73,7 @@ export function desiredFor(monk) {
   }
   return want;
 }
-/** The Resonant Clarity recipients: the loadout's picks still in the fight, else the first 3 living allies. */
+/** The Resonant Clarity recipients: the first 3 living allies in the battle (player characters first). */
 export function recipientsOf(monk, st = stateOf(monk)) {
   const allies = [];
   const mine = combatTokens().find((x) => x.actor === monk || x.actor?.uuid === monk.uuid)?.side ?? "party";
@@ -81,11 +81,7 @@ export function recipientsOf(monk, st = stateOf(monk)) {
   // the auto pick favours the player characters over summons, pets and guests
   const pcFirst = (a) => (a.type === "character" && a.hasPlayerOwner ? 0 : a.type === "character" ? 1 : 2);
   allies.sort((a, b) => pcFirst(a) - pcFirst(b));
-  if (Array.isArray(st.recips)) {
-    // a pick matches the battle copy of that character too (sim clones / unlinked tokens keep the base actor's id)
-    const baseId = (u) => String(u).split(".").pop();
-    return allies.filter((a) => st.recips.some((u) => u === a.uuid || baseId(u) === a.id || baseId(u) === (a.token?.actorId ?? a._source?._id))).slice(0, 3);
-  }
+  // user 12-22: recipients are always the allies in this battle (no hand-picked list any more; a stored `recips` is ignored)
   return allies.slice(0, 3);
 }
 

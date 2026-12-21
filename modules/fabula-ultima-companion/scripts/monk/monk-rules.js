@@ -5,8 +5,12 @@
  *   - a conflict starts with a full set of Core beads; Core never feeds Clarity
  *   - spends take Core first, automatically (mk-order "a"); 2 MP per bead
  *   - after the first release this conflict: +2 Resolve at the start of each of the Monk's turns, up to the limit (mk-tick "a")
- *   - Clarity: one benefit per PAIR of Resolve beads, up to SL, from a preset loadout, one of each kind (mk-same "a", mk-pick "a")
- *   - Resonant Clarity: up to SL of the lit benefits shared with up to 3 creatures; Crystal Clear's +1 rides free (mk-cc "a")
+ *   - Clarity: one benefit per PAIR of Resolve beads, up to SL, one of each kind (mk-same "a"). CHOSEN WHEN A PAIR FORMS
+ *     (user 2026-12-22, replaces the preset loadout of mk-pick "a"): the engine option menu at the Monk's turn start, kind
+ *     then value (monk-clarity.js). `load` = the benefits picked this conflict, oldest first; losing a pair drops the NEWEST
+ *     (no prompt). Nothing carries over to the next conflict.
+ *   - Resonant Clarity: up to SL of the lit benefits shared (asked right after the pick) with up to 3 allies in the battle;
+ *     Crystal Clear's +1 rides free (mk-cc "a")
  *   - Crystal Clear: Resolve = limit → +2 DEF / MDEF / Accuracy
  *   - Beaded Weapon: only with a full set (Core + Resolve = limit); empties both pools
  * State (flags.<module>.monkBeads, monk-store.js):
@@ -69,10 +73,12 @@ export function readState(raw) {
 export const total = (st) => (st?.core ?? 0) + (st?.resolve ?? 0);
 export const pairs = (resolve) => Math.floor(Math.max(0, int(resolve)) / 2);
 
-/** Battle start: a full set of Core beads, no Resolve, nothing released yet. The loadout stays. */
+/** Battle start: a full set of Core beads, no Resolve, nothing released yet, no Clarity picks. */
 export function freshBattle(st, limit, combatId = null) {
-  return { ...readState(st), active: true, combatId, core: limit, resolve: 0, released: false, beaded: null, editable: true, turnKey: null };
+  return { ...readState(st), active: true, combatId, core: limit, resolve: 0, released: false, beaded: null, editable: true, turnKey: null, load: [] };
 }
+/** A pair gone → its benefit goes, newest first (the picks past the pairs left). */
+export const dropUnpaired = (st) => ({ ...st, load: (st.load ?? []).slice(0, pairs(st.resolve)) });
 
 /**
  * Release n beads, Core first (mk-order). → { ok, state, core, resolve } (how many of each kind went) or { ok:false, error }.
@@ -83,7 +89,7 @@ export function spend(st, n) {
   if (!want) return { ok: true, state: s, core: 0, resolve: 0 };
   if (want > total(s)) return { ok: false, error: `Only ${total(s)} Soul Bead${total(s) === 1 ? "" : "s"} left.` };
   const c = Math.min(s.core, want), r = want - c;
-  return { ok: true, state: { ...s, core: s.core - c, resolve: s.resolve - r, released: true }, core: c, resolve: r };
+  return { ok: true, state: dropUnpaired({ ...s, core: s.core - c, resolve: s.resolve - r, released: true }), core: c, resolve: r };
 }
 
 /** Which kinds n beads would take (Core first): "ccr…" (for the take's kinds and the HUD preview). */
@@ -104,8 +110,34 @@ export function tick(st, limit) {
 
 /** Clarity: how many benefits are lit (one per Resolve pair, up to SL). */
 export const litCount = (resolve, sl) => (int(sl) > 0 ? Math.min(int(sl), pairs(resolve)) : 0);
-/** The lit picks, top of the loadout first. */
+/** The lit picks, oldest first. */
 export const litPicks = (st, sl) => readState(st).load.slice(0, litCount(readState(st).resolve, sl));
+/** Clarity: pairs waiting for a benefit (the pick menu opens while this is above 0). */
+export const openSlots = (st, sl) => { const s = readState(st); return s.active ? Math.max(0, litCount(s.resolve, sl) - s.load.length) : 0; };
+/** The kinds still free to pick (one of each, mk-same). */
+export const freeKinds = (st) => { const used = new Set(readState(st).load.map((p) => p.k)); return KINDS.filter((k) => !used.has(k)); };
+/** Pick a benefit for a waiting pair. → { ok, state, pick } | { ok:false, error } */
+export function pickBenefit(st, sl, k, v) {
+  const s = readState(st), val = String(v ?? "").toLowerCase();
+  if (!s.active) return { ok: false, error: "no-beads" };
+  if (!KINDS.includes(k) || (k === "imm" ? !STATUSES.includes(val) : !ELEMENTS.includes(val))) return { ok: false, error: "bad-pick" };
+  if (openSlots(s, sl) < 1) return { ok: false, error: "no-pair" };
+  if (s.load.some((p) => p.k === k)) return { ok: false, error: "same-kind" };
+  const pick = { k, v: val, share: false };
+  return { ok: true, state: { ...s, load: s.load.concat([pick]) }, pick };
+}
+/** Resonant Clarity: can the newest lit pick still be shared? */
+export function shareOpen(st, clarSl, resSl) {
+  const lit = litPicks(st, clarSl), last = lit[lit.length - 1];
+  return int(resSl) > 0 && !!last && !last.share && lit.filter((p) => p.share).length < int(resSl);
+}
+/** Share the newest lit pick. → { ok, state } | { ok:false, error } */
+export function shareNewest(st, clarSl, resSl) {
+  const s = readState(st);
+  if (!shareOpen(s, clarSl, resSl)) return { ok: false, error: "no-share" };
+  const n = litPicks(s, clarSl).length - 1;
+  return { ok: true, state: { ...s, load: s.load.map((p, i) => (i === n ? { ...p, share: true } : p)) } };
+}
 /** Resonant Clarity: the lit picks marked share, at most SL of them. */
 export const sharedPicks = (st, clarSl, resSl) => (int(resSl) > 0 ? litPicks(st, clarSl).filter((p) => p.share).slice(0, int(resSl)) : []);
 /** Crystal Clear: a full set of Resolve beads. */

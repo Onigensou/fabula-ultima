@@ -12,7 +12,7 @@
  * owner's copy mirrors every draft to the other players (socket FU_PILOT_PANEL_WATCH); the GM's racing copy is quiet.
  */
 import * as R from "./pilot-rules.js";
-import { hostClassHud, gmRoute, watchAudience } from "../shared/class-hud-host.js";
+import { hostClassHud, gmRoute, watchAudience, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 import { PILOT_CSS } from "./pilot-hud-css.js";
 import { panelHTML, morphInto, attachInteractions, hideTip } from "./pilot-hud-view.js";
 
@@ -103,7 +103,7 @@ function placeHost(root) {
     s = m ? Number(m[1]) || 1 : 1;
     left = r.left + 66 * s;
     // never over the plate: with the action menu drawer out (own turn) the unit grows upward, so sit above its top
-    bottom = Math.max(window.innerHeight - r.bottom + 164 * s, window.innerHeight - r.top + 6 * s);
+    bottom = dockBottomAbovePlate(r, s);
   }
   const w = 616 * s + 16;
   left = Math.max(8, Math.min(left, window.innerWidth - w));

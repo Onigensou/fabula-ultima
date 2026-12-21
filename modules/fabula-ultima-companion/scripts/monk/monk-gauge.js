@@ -87,6 +87,9 @@ function opensHere(actor) {
 async function onUpdate(actor, diff) {
   if (!touchesState(diff) || !isMonk(actor)) return;
   const prev = seen.get(actor.id), v = remember(actor);
+  // user 12-22: a new pair asks for its Clarity benefit in the engine option menu (monk-clarity.js); the panel no longer
+  // opens by itself. Kept behind this flag for a quick A/B.
+  if (!globalThis.__FU_MONK_PAIR_AUTOOPEN) return;
   if (!prev || !v.active || v.pairPing <= prev.ping || !opensHere(actor)) return;
   try {
     const P = await import("./monk-panel.js");

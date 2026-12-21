@@ -16,7 +16,7 @@ eq("d4 floor 3", R.limitFor(4), 3); eq("d20 cap 6", R.limitFor(20), 6);
 // battle start
 let st = R.freshBattle({ load: [{ k: "imm", v: "dazed", share: true }] }, 6, "c1");
 eq("fresh core", [st.core, st.resolve, st.released, st.active], [6, 0, false, true]);
-eq("fresh keeps load", st.load, [{ k: "imm", v: "dazed", share: true }]);
+eq("fresh clears the Clarity picks (chosen in battle, 12-22)", st.load, []);
 
 // tick before any release does nothing (mk-tick)
 eq("no regen before release", R.tick(st, 6).gained, 0);
@@ -40,6 +40,31 @@ eq("lit SL1", R.litPicks(cl, 1).length, 1);
 eq("shared: share ticks among lit, ≤ Resonant SL", R.sharedPicks(cl, 3, 1).map((p) => p.k), ["imm"]);
 eq("no resonant → none shared", R.sharedPicks(cl, 3, 0), []);
 eq("bad values dropped", R.normalizeLoad([{ k: "imm", v: "fire" }, { k: "res", v: "lava" }]), []);
+
+// Clarity chosen when a pair forms (user 12-22)
+let pc = R.freshBattle({}, 4, "c2");
+eq("no pair → no slot", R.openSlots(pc, 3), 0);
+eq("pick refused without a pair", R.pickBenefit(pc, 3, "imm", "dazed").error, "no-pair");
+pc = { ...pc, core: 0, resolve: 2, released: true };
+eq("one pair → one slot", R.openSlots(pc, 3), 1);
+let pk = R.pickBenefit(pc, 3, "res", "fire");
+eq("pick ok", [pk.ok, pk.state.load], [true, [{ k: "res", v: "fire", share: false }]]);
+pc = pk.state;
+eq("slot filled", R.openSlots(pc, 3), 0);
+eq("free kinds", R.freeKinds(pc), ["imm", "pierce"]);
+eq("bad value refused", R.pickBenefit({ ...pc, resolve: 4 }, 3, "imm", "fire").error, "bad-pick");
+eq("same kind refused", R.pickBenefit({ ...pc, resolve: 4 }, 3, "res", "ice").error, "same-kind");
+pc = { ...pc, resolve: 4 };
+pc = R.pickBenefit(pc, 3, "imm", "slow").state;
+eq("two picks lit", R.litPicks(pc, 3).map((p) => p.k), ["res", "imm"]);
+eq("SL caps the slots", R.openSlots({ ...pc, resolve: 6 }, 2), 0);
+eq("share open (Resonant 1)", R.shareOpen(pc, 3, 1), true);
+pc = R.shareNewest(pc, 3, 1).state;
+eq("newest shared", pc.load.map((p) => p.share), [false, true]);
+eq("share cap reached", R.shareOpen(pc, 3, 1), false);
+const sp = R.spend(pc, 1);
+eq("losing a pair drops the newest pick (LIFO)", sp.state.load, [{ k: "res", v: "fire", share: false }]);
+eq("spend that keeps pairs keeps picks", R.spend({ ...pc, core: 2 }, 2).state.load.length, 2);
 
 // Crystal Clear / full string
 eq("crystal needs resolve = limit", [R.crystalOn({ active: true, resolve: 5 }, 6), R.crystalOn({ active: true, resolve: 6 }, 6)], [false, true]);

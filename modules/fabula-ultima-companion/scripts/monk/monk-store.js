@@ -73,8 +73,8 @@ const OPS = {
     if (st.active && combatId && st.combatId === combatId) return { state: st, result: { resumed: true } };
     return { state: logPush({ ...R.freshBattle(st, limitOf(actor), combatId), log: [] }, { op: "start" }), result: { resumed: false } };
   },
-  /** battle end: the beads are gone; the loadout stays */
-  end: (actor, st) => ({ state: { ...R.blank(st), log: st.log }, result: {} }),
+  /** battle end: the beads and the Clarity picks are gone */
+  end: (actor, st) => ({ state: { ...R.blank(st), load: [], log: st.log }, result: {} }),
   /** release n beads, Core first. args { n, why } → { core, resolve } spent */
   spend: (actor, st, { n = 0, why = "" } = {}) => {
     if (!st.active) return { error: "no-beads" };
@@ -104,9 +104,21 @@ const OPS = {
     if (!st.active) return { error: "no-beads" };
     if (!R.fullString(st, limitOf(actor))) return { error: "not-full" };
     if (!weaponId) return { error: "no-weapon" };
-    return { state: logPush({ ...st, core: 0, resolve: 0, released: true, beaded: { weaponId: String(weaponId), weaponName: String(weaponName) } }, { op: "beaded", weaponName }), result: {} };
+    return { state: logPush({ ...st, core: 0, resolve: 0, load: [], released: true, beaded: { weaponId: String(weaponId), weaponName: String(weaponName) } }, { op: "beaded", weaponName }), result: {} };
   },
   clearBeaded: (actor, st) => ({ state: { ...st, beaded: null }, result: {} }),
+  /** Clarity: a benefit for a waiting pair (the turn-start menu, monk-clarity.js). args { k, v } */
+  pick: (actor, st, { k, v } = {}) => {
+    const r = R.pickBenefit(st, skillsOf(actor).clarity, k, v);
+    if (!r.ok) return { error: r.error };
+    return { state: logPush(r.state, { op: "pick", why: R.benefitKey(r.pick) }), result: { pick: r.pick } };
+  },
+  /** Resonant Clarity: share the newest lit benefit */
+  share: (actor, st) => {
+    const sk = skillsOf(actor), r = R.shareNewest(st, sk.clarity, sk.resonant);
+    if (!r.ok) return { error: r.error };
+    return { state: logPush(r.state, { op: "share" }), result: {} };
+  },
 };
 
 const chains = new Map();

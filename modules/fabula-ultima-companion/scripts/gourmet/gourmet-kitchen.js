@@ -18,7 +18,7 @@ import * as R from "./gourmet-rules.js";
 import { TASTE_ICON, TASTE_COLOR } from "./gourmet-bag.js";
 import * as MX from "./gourmet-mats.js";
 import { sendKitchenWatch } from "./gourmet-kitchen-watch.js";
-import { hostClassHud } from "../shared/class-hud-host.js";
+import { hostClassHud, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 import { playSfx } from "../battle-director/director-sfx.js";
 import { playPickupSfx, playDropSfx, warmIngredientSfx } from "./gourmet-sfx.js";
 
@@ -65,7 +65,7 @@ function placeHost(root) {
   const m = /matrix\(([^,]+)/.exec(getComputedStyle(unit.closest(".dhud-plate-root")).transform ?? "");
   const s = m ? Number(m[1]) || 1 : 1;
   let left = r.left + 66 * s;
-  const bottom = window.innerHeight - r.bottom + 164 * s;
+  const bottom = dockBottomAbovePlate(r, s);
   left = Math.max(8, Math.min(left, rightEdge() - (700 * s + 16)));
   host.style.left = `${Math.round(left)}px`;
   host.style.bottom = `${Math.round(bottom)}px`;

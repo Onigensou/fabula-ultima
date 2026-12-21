@@ -32,6 +32,14 @@ import { deskDockClassHud } from "../battle-director/gm-desk.js";
 import { playUiHoverSfx, playUiClickSfx, playUiOpenSfx } from "../battle-director/director-ui-sfx.js";
 
 const TICK_MS = 400;
+
+/**
+ * The owner dock's CSS `bottom` above this client's plate unit (rect r, plate scale s): 164 px above the plate's foot,
+ * and NEVER over the plate itself. On the player's own turn the action menu drawer grows the unit upward, so the dock
+ * sits above the unit's top (Pilot fix 12-21, now shared by every class HUD: user 12-22 "it obscures the main HUD
+ * panel again").
+ */
+export const dockBottomAbovePlate = (r, s = 1) => Math.max(window.innerHeight - r.bottom + 164 * s, window.innerHeight - r.top + 6 * s);
 const gmCopies = new Map();   // kind → { apply, actorId, watch, last, handle }
 
 /** Base actor id from an id, an Actor uuid or a token-synthetic uuid (…Token.x.Actor.<id>). */
@@ -99,6 +107,7 @@ export function hostClassHud({ root, host, kind, actorRef = null, watch = false,
   let released = false, tick = null, handle = null;
   const place = () => {
     if (released) return;
+    if (tick && root && !root.isConnected) { clearInterval(tick); tick = null; return; }   // removed without release()
     try {
       if (mode === "watch" && inBattle() && anchorWatch(host, actorId)) return;
       if (mode !== "gm") ownerPlace?.(root);
@@ -117,7 +126,8 @@ export function hostClassHud({ root, host, kind, actorRef = null, watch = false,
     else if (kind) gmCopies.set(kind, { apply, actorId, watch, last: null, handle });
   } else {
     place();
-    if (mode === "watch") tick = setInterval(place, TICK_MS);
+    // owner too: the action menu drawer can open (unit grows upward) after the HUD did, so keep re-placing (Pilot's 400 ms)
+    tick = setInterval(place, TICK_MS);
   }
   const playable = () => !released && !watch && (mode === "owner" || (mode === "gm" && !handle?.isLocked?.()));
   const unSfx = wireSfx(root, sfx, playable);

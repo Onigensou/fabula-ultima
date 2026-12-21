@@ -129,8 +129,9 @@ export async function runSplit(row, ctx) {
     if (!view.full) return no(`Beaded Weapon needs a full set of Soul Beads (${avail} / ${view.limit}).`, "not-full");
     const weapons = weaponsOf(actor);
     if (!weapons.length) return no("Beaded Weapon: equip a weapon first.", "no-weapon");
-    const pick = await askPanel(baseSpec(actor, "beaded", { weapons }), ctx);
-    const w = weapons.find((x) => x.id === pick?.weaponId);
+    // one equipped weapon → that one; more → the engine option menu (monk-clarity.js), never the Bead panel
+    const pickId = await (await import("./monk-clarity.js")).pickBeadedWeapon(actor, weapons, ctx);
+    const w = weapons.find((x) => x.id === pickId);
     if (!w) return no(null, "cancelled");
     v.mk_plan = JSON.stringify({ mode, weaponId: w.id, weaponName: w.name, range: w.range, category: w.category });
     v.mk_n = view.limit; v.mk_mp = 0;
@@ -346,7 +347,10 @@ export async function runTurnStart(row, ctx) {
   const turnKey = `${dc?.id ?? game.combat?.id ?? "x"}:${dc?.round ?? game.combat?.round ?? 0}:${dc?.turn ?? dc?.turnIndex ?? game.combat?.turn ?? 0}`;
   const res = await storeOp(actor, "tick", { turnKey });
   if (res?.gained) console.log(TAG, `${actor.name}: +${res.gained} Resolve bead(s)${res.newPair ? " (a new pair)" : ""}`);
-  return { ok: !!res?.ok, kind: "monk_turn_start", applied: [], gained: res?.gained ?? 0 };
+  // Clarity: choose a benefit for each pair waiting for one (the engine option menu, monk-clarity.js)
+  let picks = 0;
+  try { picks = await (await import("./monk-clarity.js")).runClarityPicks(actor, ctx); } catch (e) { console.warn(TAG, "Clarity pick failed", e); }
+  return { ok: !!res?.ok, kind: "monk_turn_start", applied: [], gained: res?.gained ?? 0, picks };
 }
 export async function runTurnEnd(row, ctx) {
   const actor = ctx.reactorActor;

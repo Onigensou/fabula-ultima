@@ -14,7 +14,7 @@
  * Power Chord: one On/Off toggle; R.chordPay picks ×2 MP, or 1 FP when the MP is short (the plan carries "mp" / "fp").
  */
 import * as R from "./chanter-rules.js";
-import { hostClassHud } from "../shared/class-hud-host.js";
+import { hostClassHud, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 import { esc, gem, staffSVG, play, SND, DYN, TONE_SHORT, toneText, wheelKeys, ensureCss } from "./chanter-ui.js";
 
 const ROOT_ID = "fu-ch-cz-root";
@@ -359,7 +359,7 @@ function placeHost(root) {
     const m = /matrix\(([^,]+)/.exec(tr ?? "");
     s = m ? Number(m[1]) || 1 : 1;
     left = r.left + 66 * s;
-    bottom = window.innerHeight - r.bottom + 164 * s;
+    bottom = dockBottomAbovePlate(r, s);
   }
   const w = 616 * s + 16;
   left = Math.max(8, Math.min(left, window.innerWidth - w));

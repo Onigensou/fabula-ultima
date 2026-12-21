@@ -15,7 +15,7 @@
  */
 import * as R from "./tamer-rules.js";
 import { stateOf, liveView, op as storeOp, skillsOf, levelOf, MOD } from "./tamer-store.js";
-import { inBattle, hostClassHud, gmRoute } from "../shared/class-hud-host.js";
+import { inBattle, hostClassHud, gmRoute, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 
 const ROOT_ID = "fu-tamer-root";
 const CSS_ID = "fu-tamer-panel-css";
@@ -56,7 +56,7 @@ function placeHost() {
   if (r && r.width) {
     const tr = getComputedStyle(unit.closest(".dhud-plate-root")).transform;
     const m = /matrix\(([^,]+)/.exec(tr ?? ""); s = m ? Number(m[1]) || 1 : 1;
-    left = r.left + 66 * s; bottom = window.innerHeight - r.bottom + 164 * s;
+    left = r.left + 66 * s; bottom = dockBottomAbovePlate(r, s);
   }
   left = Math.max(8, Math.min(left, window.innerWidth - (616 * s + 16)));
   host.style.left = `${Math.round(left)}px`; host.style.bottom = `${Math.round(bottom)}px`; host.style.scale = s === 1 ? "" : String(s);

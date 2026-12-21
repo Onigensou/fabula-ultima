@@ -47,7 +47,9 @@ async function run(label, o) {
     await a.createEmbeddedDocuments("Item", skills);
     await a.update({ "system.props.current_mp": a.system.props.max_mp, [`flags.${NS}.monkBeads`]: { load: o.load ?? [], recips: null } });
     if (o.hpPct) for (const n of [o.who, ...(o.allies ?? [])]) { const x = pc(n); await x.update({ "system.props.current_hp": Math.round(x.system.props.max_hp * o.hpPct) }); }
-    globalThis.__FU_MONK_TEST_PLAN = o.plan ? JSON.parse(JSON.stringify(o.plan)) : undefined;
+    // Clarity is picked when a pair forms (12-22): the scenario's `load` becomes the auto picks, in order
+    const plan = { ...(o.plan ?? {}), ...(o.load ? { clarity: o.load } : {}) };
+    globalThis.__FU_MONK_TEST_PLAN = Object.keys(plan).length ? JSON.parse(JSON.stringify(plan)) : undefined;
     const ops = [], cons = [], hpLog = [], aeLog = [], probe = [];
     const h1 = Hooks.on("updateActor", (x, diff, opt) => {
       if (isMe(x, o.who) && opt?.fuMonk) { const st = x.flags?.[NS]?.monkBeads; ops.push(`${opt.fuMonk} c${st?.core} r${st?.resolve} rel${st?.released ? 1 : 0}${st?.beaded ? " B:" + st.beaded.weaponName : ""}`);

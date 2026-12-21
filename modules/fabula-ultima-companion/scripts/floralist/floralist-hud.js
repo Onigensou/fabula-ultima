@@ -12,7 +12,7 @@
  * Plant sprites: assets/floralist/plant-<seedId>.png, 5 frames of 48 × 48 (just planted, T 1 sprout, T 2 leaves, T 3 bud, T 4 open).
  */
 const MODULE_ID = "fabula-ultima-companion";
-import { hostClassHud, gmRoute, watchAudience } from "../shared/class-hud-host.js";
+import { hostClassHud, gmRoute, watchAudience, dockBottomAbovePlate } from "../shared/class-hud-host.js";
 const ROOT_ID = "fu-floralist-garden";
 const CSS_ID = "fu-floralist-garden-css";
 const ACTION = "FU_FLORALIST_GARDEN_WATCH";
@@ -175,7 +175,7 @@ function placeHost(root) {
     const m = /matrix\(([^,]+)/.exec(tr ?? "");
     s = m ? Number(m[1]) || 1 : 1;
     left = r.left + 66 * s;
-    bottom = window.innerHeight - r.bottom + 164 * s;
+    bottom = dockBottomAbovePlate(r, s);
   }
   const w = 600 * s + 16;
   left = Math.max(8, Math.min(left, window.innerWidth - w));
