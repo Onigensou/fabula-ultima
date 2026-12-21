@@ -142,3 +142,23 @@ test("report lists resource movement next to what the ledger heard", () => {
   P.recordLedger(s, { actorKey: "h", resource: "mp", direction: "loss", amount: 10 });
   assert.deepEqual(P.buildCoverageReport(s).resources, [{ actor: "Hina", resource: "mp", direction: "loss", amount: 10, events: 1, ledgered: 10 }]);
 });
+
+test("gear not in play is inactive, not a filter bug, and hidden from the digest", () => {
+  const s = P.createProbeStore();
+  P.declareReactionRows(s, "Zarg", [{ carrierName: "Cursed Sword", rowKey: "0", trigger: "turn_start" }]);
+  P.recordFiltered(s, { actorName: "Zarg", carrierName: "Cursed Sword", rowKey: "0", filter: "container not in play" });
+  const r = P.buildCoverageReport(s);
+  assert.equal(r.reactions[0].verdict, "inactive");
+  assert.doesNotMatch(P.formatCoverageText(r), /Cursed Sword/);
+  assert.match(P.formatCoverageText(r, { showInactive: true }), /Cursed Sword/);
+});
+
+test("trigger reached the reactor but the row was never scanned = dropped-silently", () => {
+  const s = P.createProbeStore();
+  P.declareReactionRows(s, "Hina", [{ carrierName: "Instability", rowKey: "0", trigger: "creature_completes_action" }]);
+  P.recordTrigger(s, { trigger: "creature_completes_action", reactorName: "Hina" });
+  P.recordTrigger(s, { trigger: "creature_completes_action", reactorName: "Zarg" });
+  const row = P.buildCoverageReport(s).reactions[0];
+  assert.equal(row.verdict, "dropped-silently");
+  assert.equal(row.sentToReactor, 1);
+});

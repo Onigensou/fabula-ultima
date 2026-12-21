@@ -53,7 +53,7 @@ function bump(obj, key, n = 1) { obj[key] = (obj[key] ?? 0) + n; }
 function rowEntry(store, id) {
   let e = store.rows.get(id);
   if (!e) {
-    e = { reached: 0, available: 0, refused: {}, filtered: {}, fired: 0, fireFailed: {} };
+    e = { reached: 0, available: 0, refused: {}, filtered: {}, inactive: {}, fired: 0, fireFailed: {} };
     store.rows.set(id, e);
   }
   return e;
@@ -98,9 +98,14 @@ export function recordScan(store, { actorName, trigger, candidates }) {
 
 // A row whose trigger matched but a match filter (source skill, resource, cause,
 // weapon used...) refused it. findPassiveCandidates drops these silently.
+// Carrier-level gates that mean "this gear is not in play right now" (not equipped, the
+// container not worn). Legitimate state, not a bug shape: kept apart as `inactive`.
+export const INACTIVE_GATES = new Set(["weapon not in play", "container not in play"]);
+
 export function recordFiltered(store, { actorName, carrierName, rowKey, filter }) {
   const e = rowEntry(store, reactionRowId(actorName, carrierName, rowKey));
-  bump(e.filtered, filter || "match-filter");
+  if (INACTIVE_GATES.has(filter)) bump(e.inactive, filter);
+  else bump(e.filtered, filter || "match-filter");
 }
 
 export function recordFire(store, { actorName, carrierName, rowKey, ok, reason }) {
@@ -115,9 +120,9 @@ export function recordFire(store, { actorName, carrierName, rowKey, ok, reason }
 
 export function recordTrigger(store, { trigger, reactorName }) {
   let t = store.triggers.get(trigger);
-  if (!t) { t = { emitted: 0, reactors: new Set() }; store.triggers.set(trigger, t); }
+  if (!t) { t = { emitted: 0, reactors: new Set(), byReactor: {} }; store.triggers.set(trigger, t); }
   t.emitted++;
-  if (reactorName) t.reactors.add(reactorName);
+  if (reactorName) { t.reactors.add(reactorName); bump(t.byReactor, reactorName); }
 }
 
 // One evaluated action-pattern row (enemy autopilot / ActionReader).
@@ -214,12 +219,17 @@ export function checkLedgerGaps(store, { minAmount = 1 } = {}) {
 //   offered-unused   — available at least once, never fired (ask rows the AI passed, or a fire that failed)
 //   always-refused   — reached its trigger, every time refused (cost / condition / cap)
 //   filtered-out     — trigger matched, a match filter always dropped it
-//   never-triggered  — its trigger was never scanned for this reactor
-export function reactionVerdict(e) {
+//   dropped-silently — its trigger reached this reactor, yet the row was never scanned,
+//                      filtered or refused: something upstream skipped it without a trace
+//   inactive         — its carrier was never in play (gear not equipped / worn)
+//   never-triggered  — its trigger never reached this reactor
+export function reactionVerdict(e, sentToReactor = 0) {
   if (e.fired > 0) return "fired";
   if (e.available > 0) return "offered-unused";
   if (e.reached > 0) return "always-refused";
   if (Object.keys(e.filtered).length) return "filtered-out";
+  if (Object.keys(e.inactive ?? {}).length) return "inactive";
+  if (sentToReactor > 0) return "dropped-silently";
   return "never-triggered";
 }
 
@@ -241,11 +251,12 @@ export function buildCoverageReport(store, { ignoreTriggers = [] } = {}) {
   for (const [id, d] of store.declared) {
     if (ignore.has(d.trigger)) continue;
     const e = store.rows.get(id) ?? rowEntry(store, id);
+    const sent = d.trigger ? (store.triggers.get(d.trigger)?.byReactor?.[d.actor] ?? 0) : 0;
     reactions.push({
       id, actor: d.actor, carrier: d.carrierName, trigger: d.trigger ?? null, mode: d.mode ?? null,
-      verdict: reactionVerdict(e),
+      verdict: reactionVerdict(e, sent), sentToReactor: sent,
       reached: e.reached, available: e.available, fired: e.fired,
-      refused: topReasons(e.refused), filtered: topReasons(e.filtered), fireFailed: topReasons(e.fireFailed),
+      refused: topReasons(e.refused), filtered: topReasons(e.filtered), inactive: topReasons(e.inactive), fireFailed: topReasons(e.fireFailed),
       triggerEmitted: d.trigger ? (store.triggers.get(d.trigger)?.emitted ?? 0) : null,
     });
   }
@@ -273,14 +284,14 @@ export function buildCoverageReport(store, { ignoreTriggers = [] } = {}) {
   };
 }
 
-const REACTION_ORDER = ["filtered-out", "always-refused", "never-triggered", "offered-unused", "fired"];
+const REACTION_ORDER = ["dropped-silently", "filtered-out", "always-refused", "never-triggered", "offered-unused", "inactive", "fired"];
 const PATTERN_ORDER = ["never-passed", "passed-never-picked", "never-evaluated", "used"];
 function sortByVerdict(order) {
   return (a, b) => (order.indexOf(a.verdict) - order.indexOf(b.verdict)) || String(a.id).localeCompare(String(b.id));
 }
 
 // Plain-text digest for a terminal / report file.
-export function formatCoverageText(report, { maxRows = 60 } = {}) {
+export function formatCoverageText(report, { maxRows = 60, showInactive = false } = {}) {
   const L = [];
   L.push(`Playtest probe — coverage`);
   L.push(`reactions: ${JSON.stringify(report.summary.reactions)}  patterns: ${JSON.stringify(report.summary.patterns)}  warnings: ${report.summary.warnings}`);
@@ -288,14 +299,16 @@ export function formatCoverageText(report, { maxRows = 60 } = {}) {
     L.push(``, `WARNINGS`);
     for (const w of report.warnings) L.push(`  [${w.code}] ${w.message}`);
   }
-  const bad = report.reactions.filter((r) => r.verdict !== "fired");
+  const bad = report.reactions.filter((r) => r.verdict !== "fired" && (showInactive || r.verdict !== "inactive"));
+  const inactive = report.reactions.filter((r) => r.verdict === "inactive").length;
   if (bad.length) {
     L.push(``, `REACTION ROWS THAT NEVER FIRED`);
     for (const r of bad.slice(0, maxRows)) {
       const why = [...r.filtered, ...r.refused, ...r.fireFailed].join("; ");
-      L.push(`  ${r.verdict.padEnd(16)} ${r.id}  [${r.trigger ?? "?"}${r.triggerEmitted != null ? ` emitted ${r.triggerEmitted}` : ""}]${why ? `  — ${why}` : ""}`);
+      L.push(`  ${r.verdict.padEnd(16)} ${r.id}  [${r.trigger ?? "?"}${r.triggerEmitted != null ? ` sent ${r.sentToReactor ?? 0}/${r.triggerEmitted}` : ""}]${why ? `  — ${why}` : ""}`);
     }
     if (bad.length > maxRows) L.push(`  … ${bad.length - maxRows} more`);
+    if (inactive && !showInactive) L.push(`  (${inactive} row(s) on gear that was never in play hidden: --inactive to list)`);
   }
   const pbad = report.patterns.filter((p) => p.verdict !== "used");
   if (pbad.length) {

@@ -2793,7 +2793,7 @@ async function _findPassiveCandidates({ casterActor, trigger, payload, includeUn
       const row = rc[key];
       if (!shouldKeep(row)) continue;
       if (closedDrop(effectTable, row, item.name)) continue;
-      if (!reactionWeaponUsedSatisfied(row, item, casterActor, payload)) continue;
+      if (!reactionWeaponUsedSatisfied(row, item, casterActor, payload)) { globalThis.__fuProbe?.active && !globalThis.__fuProbe.rerun && globalThis.__fuProbe.tapFiltered({ actor: casterActor, carrierName: item.name, rowKey: key, trigger, filter: "weapon_used filter" }); continue; }
       if (!(await passesMatchFilters(row, item, casterActor, payload))) { probeFiltered(casterActor, item.name, key, trigger); continue; }
       const refLabel = String(row.reaction_effect_ref ?? "").trim();
       let { available, unavailableKind, unavailableReason } =

@@ -22,7 +22,7 @@ for (const f of res.fights ?? []) {
   console.log(`fight seed ${f.seed}: ${f.outcome ?? "?"} in ${f.rounds ?? "?"} round(s), ${Math.round(f.ms / 1000)} s${f.error ? `  ERROR ${f.error.split("\n")[0]}` : ""}`);
 }
 console.log("");
-console.log(formatCoverageText(res.report, { maxRows }));
+console.log(formatCoverageText(res.report, { maxRows, showInactive: args.includes("--inactive") }));
 if (res.focus) {
   console.log("\nFOCUS");
   for (const r of res.focus.reactions) console.log(`  ${r.verdict.padEnd(16)} ${r.id} [${r.trigger}]`);
