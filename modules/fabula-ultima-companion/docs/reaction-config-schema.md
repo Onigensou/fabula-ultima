@@ -180,6 +180,7 @@ in `resolution_phase`).
 | `round_end` | `round_end` |
 | `turn_start` | `turn_start` |
 | `turn_end` | `turn_end` |
+| standalone (own window) | `magiseed_leaves_garden` — Floralist: a magiseed bloomed or was uprooted (not on Graft or scene end). Opened by floralist-garden.js leaveWindow through dispatchReactionMenu; payload `seedId`, `seedName`, `why` (bloom / uproot). Tree of Life and Greater Chloromancy ride it; `FLAG_GARDEN_GREATER_OK` is 1 only while Greater can pay. |
 | `action_phase` | `creature_performs_check`, `creature_performs_action`, `creature_targeted_by_action`, `creature_fumbles_check`, `creature_check_outcome_flipped` |
 | `resolution_phase` | `creature_hit_by_action`, `creature_critical_hit`, `creature_miss_action`, `creature_deals_damage`, `creature_takes_damage`, `creature_takes_vulnerable_damage`, `creature_takes_weak_damage`, `creature_resists_damage`, `creature_absorbs_damage`, `creature_immune_damage`, `creature_shield_break`, `creature_recovers_hp`, `creature_lose_mp`, `creature_recovers_mp`, `creature_status_applied`, `creature_enter_crisis`, `creature_exit_crisis`, `creature_defeated`, `creature_knocked_out`, `creature_stays_down`, `creature_unleashes_zero_power`, `creature_completes_spell` |
 
@@ -228,6 +229,7 @@ write them in JSON regardless — they just won't be evaluated.
 | `round_end` | — | — | — | — | yes |
 | `turn_start` | turn actor | yes | — | — | yes |
 | `turn_end` | turn actor | yes | — | — | yes |
+| `magiseed_leaves_garden` | the Floralist whose seed left | yes (`self`) | — | — | — |
 | `creature_performs_check` | performer | yes | — | — | — |
 | `creature_performs_action` | performer | yes | — | — | — |
 | `creature_targeted_by_action` | target | yes | yes | — | — |
