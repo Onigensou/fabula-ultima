@@ -258,7 +258,8 @@ async function obRelease(O, n, to, { stagger = 90, ms = OB.fly, burst = true } =
 async function obEnd(O, ms = OB.endMs) { mlog("end"); O.beads.forEach((b) => { b.al0 = b.al ?? 1; }); const c0 = O.crystal;
   await tween(ms, EASE.sine, (u) => { O.beads.forEach((b) => { b.al = b.al0 * (1 - u); }); O.crystal = Math.max(0, c0 * (1 - u)); }); O.dead = true; }
 
-const fullRes = (v) => !!v?.active && v.limit > 0 && v.resolve >= v.limit;
+// the Crystal Clear aura only when the Monk has the skill (user 12-22): viewOf.crystal = Crystal Clear learned + string all Resolve
+const fullRes = (v) => !!v?.active && !!v?.crystal;
 const lastLog = (actor) => { const log = stateOf(actor)?.log; return Array.isArray(log) && log.length ? log[log.length - 1] : null; };
 async function tokenOfUuid(u) { try { const d = await fromUuid(u); return d?.object ?? (d?.documentName === "Actor" ? d.getActiveTokens?.()[0] : null) ?? null; } catch { return null; } }
 
