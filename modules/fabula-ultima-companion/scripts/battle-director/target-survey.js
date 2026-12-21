@@ -782,6 +782,16 @@ export function registerBattleTargetingProvider() {
       return bdParticipantRoster(activeDirector())?.tokenIds ?? null;
     },
 
+    /* The running battle's round: the director's own dCombat round (1 = the
+       first round, 0 = Battle Start), or null with no director. Read by the
+       `round` action-pattern condition ("Round No."): core combat's round,
+       which ActionReader used to read, stays 0 in a Battle Director fight, so
+       every Round No. row (Fafnir's Ruinous Breath and 8 more) never passed. */
+    currentRound() {
+      const r = Number(activeDirector()?.dCombat?.round);
+      return Number.isFinite(r) ? Math.trunc(r) : null;
+    },
+
     /* "How many creatures can THIS action reach, right now?" A side head-count
        ("4 enemies exist") is a poor proxy: the action's own `skill_target` side
        and count, its `target_eligibility` formula and its pool focus all narrow

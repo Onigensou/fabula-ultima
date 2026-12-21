@@ -111,7 +111,22 @@ function getContextTurnNumber(context, options = {}) {
   return 0;
 }
 
-function evaluateABXProgression(currentValue, value1, value2) {
+/*
+ * The round the `round` condition ("Round No.") tests. In a Battle Director
+ * fight that is the director's own dCombat round, asked through the battle
+ * provider (ActionReader imports nothing from the director). Core combat's
+ * round, read before 2026-12-21, stays 0 there, so no Round No. row ever
+ * passed. Outside a director fight the core round is still used.
+ */
+export function getConditionRound(context) {
+  try {
+    const r = AR.battleProvider()?.currentRound?.();
+    if (Number.isFinite(r)) return Math.trunc(r);
+  } catch (_e) { /* fall back to core combat */ }
+  return AR.toInteger(context?.combat?.round ?? context?.actorData?.combat?.round, 0);
+}
+
+export function evaluateABXProgression(currentValue, value1, value2) {
   const current = AR.toInteger(currentValue, 0);
   const a = AR.toInteger(value1, 0);
   const b = AR.toInteger(value2, 0);
@@ -754,7 +769,7 @@ function evaluateOneCondition(context, row, options = {}) {
     }
 
     case "round": {
-      const currentRound = AR.toInteger(context?.combat?.round ?? context?.actorData?.combat?.round, 0);
+      const currentRound = getConditionRound(context);
       const result = evaluateABXProgression(currentRound, row?.value1, row?.value2);
 
       return {
@@ -974,7 +989,7 @@ export async function evaluateActionReaderConditions(context, options = {}) {
       ...summary,
       includeFailedRows,
       turnNumber: getContextTurnNumber(context, options),
-      currentRound: AR.toInteger(context?.combat?.round ?? context?.actorData?.combat?.round, 0)
+      currentRound: getConditionRound(context)
     };
 
     const hasTurnCondition = evaluatedRows.some(row => row?.conditionKey === "turn");
