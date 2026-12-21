@@ -62,6 +62,14 @@ eq("share open (Resonant 1)", R.shareOpen(pc, 3, 1), true);
 pc = R.shareNewest(pc, 3, 1).state;
 eq("newest shared", pc.load.map((p) => p.share), [false, true]);
 eq("share cap reached", R.shareOpen(pc, 3, 1), false);
+{
+  const base = { ...pc, load: pc.load.map((p) => ({ k: p.k, v: p.v, share: false })) };
+  const st = R.shareNewest(base, 3, 2, ["A", "B", "A", "C", "D"]).state;
+  eq("share keeps the chosen allies (no repeats, max 3)", st.load[1].to, ["A", "B", "C"]);
+  eq("share without a list has no to", "to" in R.shareNewest(base, 3, 2).state.load[1], false);
+  eq("readState keeps to", R.readState(st).load[1].to, ["A", "B", "C"]);
+  eq("unshared pick drops a stray to", "to" in R.normalizeLoad([{ k: "res", v: "fire", share: false, to: ["A"] }])[0], false);
+}
 const sp = R.spend(pc, 1);
 eq("losing a pair drops the newest pick (LIFO)", sp.state.load, [{ k: "res", v: "fire", share: false }]);
 eq("spend that keeps pairs keeps picks", R.spend({ ...pc, core: 2 }, 2).state.load.length, 2);

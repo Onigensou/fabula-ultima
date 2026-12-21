@@ -4,7 +4,7 @@
  *   Clarity, "choose when a pair forms": at the Monk's turn start (after +2 Resolve), for each pair waiting for a benefit:
  *     1. the kind (Immunity / Ignore Resistances / Resistance; a kind already lit is greyed: one of each, mk-same)
  *     2. its value (a status for Immunity, a damage type for the other two)
- *     3. with Resonant Clarity and a share left: "Share with allies?" (the allies in this battle, up to 3)
+ *     3. with Resonant Clarity and a share left: "Share with allies?" → BD targeting mode, up to 3 allies (cancel = back)
  *     Cancelling a menu leaves the pair waiting; it asks again at the next turn start. Losing a pair drops the newest pick
  *     (monk-rules.js dropUnpaired, no prompt).
  *   Beaded Weapon: which equipped weapon (one equipped → that one, no menu).
@@ -58,6 +58,20 @@ function autoPick(st) {
   return k ? { k, v: k === "imm" ? "dazed" : "physical", share: true } : null;
 }
 
+/** Resonant Clarity: pick up to 3 allies in BD targeting mode (on the Monk's client). → actor uuids, or null (cancel / none) */
+async function pickAllies(ctx, actor, skill, line) {
+  try {
+    const { resolveTargetRef } = await import("../battle-director/skill-targeting.js");
+    const row = { effect_label: "mk_share_to", effect_kind: "targeting", candidate_source: "combat", category: "ally", mode: "up_to", count: "3",
+      exclude_self: true, exclude_defeated: true, auto_target: "confirm", target_prompt: `Share ${line}: choose up to 3 allies` };
+    const tctx = { director: ctx.director ?? null, dCombat: ctx.dCombat ?? ctx.director?.dCombat ?? null, reactorActor: actor, reactorToken: ctx.reactorToken ?? null,
+      skill, payload: { _chainVars: {} }, remotePrompt: ctx.remotePrompt ?? null, isPassive: false, resolvedTargets: new Map() };
+    const r = await resolveTargetRef(row, tctx);
+    if (!r?.ok || !r.tokens?.length) return null;
+    return [...new Set(r.tokens.map((t) => t?.actor?.uuid).filter(Boolean))].slice(0, 3);
+  } catch (e) { console.warn(TAG, "ally pick threw", e); return null; }
+}
+
 /** Clarity: ask for every pair waiting for a benefit (turn start, after the tick). → number of picks made */
 export async function runClarityPicks(actor, ctx) {
   const sk = skillsOf(actor);
@@ -103,24 +117,27 @@ export async function runClarityPicks(actor, ctx) {
     // Resonant Clarity: share this one?
     const after = skillsOf(actor);
     if (R.shareOpen(stateOf(actor), after.clarity, after.resonant)) {
-      let yes = share;
+      let yes = share, to;
       if (!auto) {
-        const { recipientsOf } = await import("./monk-passives.js");
-        const who = recipientsOf(actor).map((a) => a.name);
-        if (!who.length) yes = false;
-        else {
+        const { battleAllies } = await import("./monk-passives.js");
+        const resSkill = skillItem(actor, "resonant") ?? skill;
+        yes = false;
+        // Share → BD targeting mode on the allies (up to 3); cancelling the pick comes back to this question
+        while (battleAllies(actor).length) {
           const si = await askMenu(ctx, {
-            skill: skillItem(actor, "resonant") ?? skill, title: "Resonant Clarity",
+            skill: resSkill, title: "Resonant Clarity",
             subtitle: `${R.benefitLine({ k, v })}. Share it?`,
             options: [
-              { label: "Share with allies", description: `${who.join(", ")} also get it while the pair stays.`, icon: ICON.resonant },
+              { label: "Share with allies", description: "Choose up to 3 allies: they also get it while the pair stays.", icon: ICON.resonant },
               { label: "Keep it to myself", description: "Only you get this benefit.", icon: ICON.clarity },
             ],
           });
-          yes = si === 0;
+          if (si !== 0) break;
+          const picked = await pickAllies(ctx, actor, resSkill, R.benefitLine({ k, v }));
+          if (picked?.length) { yes = true; to = picked; break; }
         }
       }
-      if (yes) await storeOp(actor, "share", {});
+      if (yes) await storeOp(actor, "share", to ? { to } : {});
     }
   }
   return made;

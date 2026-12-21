@@ -114,8 +114,8 @@ const OPS = {
     return { state: logPush(r.state, { op: "pick", why: R.benefitKey(r.pick) }), result: { pick: r.pick } };
   },
   /** Resonant Clarity: share the newest lit benefit */
-  share: (actor, st) => {
-    const sk = skillsOf(actor), r = R.shareNewest(st, sk.clarity, sk.resonant);
+  share: (actor, st, { to } = {}) => {
+    const sk = skillsOf(actor), r = R.shareNewest(st, sk.clarity, sk.resonant, to);
     if (!r.ok) return { error: r.error };
     return { state: logPush(r.state, { op: "share" }), result: {} };
   },

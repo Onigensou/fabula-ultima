@@ -5,7 +5,7 @@
  *   the bead-state sync (updateActor touching flags.<NS>.monkBeads, and any HP change of a Monk: KO drops the shares):
  *     Clarity  — the lit picks (one per pair of Resolve beads, up to SL) as effects on the Monk: Immunity (condition_<status> IM),
  *                Resistance (affinity RS), Ignore Resistances (outgoing_action_keywords "ignore_resistance@<element>").
- *     Resonant Clarity — the shared picks (up to SL of the lit ones) on up to 3 allies in the battle (player characters first).
+ *     Resonant Clarity — each shared pick (up to SL of the lit ones) on the up-to-3 allies picked for it (pick.to), else the first 3 allies.
  *     Crystal Clear    — a full set of Resolve beads: +2 DEF / MDEF / Accuracy on the Monk, +1 on the Resonant recipients
  *                        (decision mk-cc: rides free, no share slot).
  *   Beaded Weapon: stampBeaded puts the overlay on the weapon (+3 Accuracy, ignores Resistances, a melee weapon becomes ranged)
@@ -66,23 +66,29 @@ export function desiredFor(monk) {
   if (!sk.resonant) return want;
   const shares = R.sharedPicks(st, sk.clarity, sk.resonant);
   if (!shares.length && !crystal) return want;
-  for (const a of recipientsOf(monk, st)) {
-    const list = shares.map((p) => benefitAe(monk, p, { shared: true }));
-    if (crystal) list.push(crystalAe(monk, 1, true));
-    if (list.length) want.set(a.uuid, list);
-  }
+  // each shared pick goes to the allies chosen for it (pick.to, still alive and in the battle); no list = the auto three
+  const allies = battleAllies(monk), auto = recipientsOf(monk, st);
+  const toOf = (p) => (Array.isArray(p.to) ? allies.filter((a) => p.to.includes(a.uuid)) : auto);
+  const add = (a, e) => { const l = want.get(a.uuid) ?? []; l.push(e); want.set(a.uuid, l); };
+  const crystalTo = new Set();
+  for (const p of shares) for (const a of toOf(p)) { add(a, benefitAe(monk, p, { shared: true })); crystalTo.add(a); }
+  // Crystal Clear's +1 rides along (mk-cc): to everyone who holds a share, else the auto three
+  if (crystal) for (const a of (shares.length ? [...crystalTo] : auto)) add(a, crystalAe(monk, 1, true));
   return want;
 }
 /** The Resonant Clarity recipients: the first 3 living allies in the battle (player characters first). */
 export function recipientsOf(monk, st = stateOf(monk)) {
+  return battleAllies(monk).slice(0, 3);
+}
+/** Every living ally of the Monk in this battle (player characters first). */
+export function battleAllies(monk) {
   const allies = [];
   const mine = combatTokens().find((x) => x.actor === monk || x.actor?.uuid === monk.uuid)?.side ?? "party";
   for (const x of combatTokens()) if (x.side === mine && !x.defeated && hpOf(x.actor) > 0 && x.actor.uuid !== monk.uuid && !allies.includes(x.actor)) allies.push(x.actor);
   // the auto pick favours the player characters over summons, pets and guests
   const pcFirst = (a) => (a.type === "character" && a.hasPlayerOwner ? 0 : a.type === "character" ? 1 : 2);
   allies.sort((a, b) => pcFirst(a) - pcFirst(b));
-  // user 12-22: recipients are always the allies in this battle (no hand-picked list any more; a stored `recips` is ignored)
-  return allies.slice(0, 3);
+  return allies;
 }
 
 // ── the sync ─────────────────────────────────────────────────────────────

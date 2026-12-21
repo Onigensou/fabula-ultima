@@ -100,8 +100,10 @@ const normView = (v = {}) => ({
   beaded: v.beaded ?? null, editable: v.editable !== false, pairPing: num(v.pairPing), load: Array.isArray(v.load) ? v.load : [], recips: v.recips ?? null,
   sk: v.sk ?? {}, lit: Array.isArray(v.lit) ? v.lit : [], shared: Array.isArray(v.shared) ? v.shared : [], crystal: !!v.crystal, full: !!v.full,
 });
+/** Resonant Clarity: who holds this shared row (its chosen allies, else the auto three). */
+function toOf(L, allies) { return Array.isArray(L?.to) ? L.to : recipsShown(null, allies); }
 function rowsFrom(load) {
-  const rows = R.normalizeLoad(load).map((p) => ({ k: p.k, v: p.v, share: !!p.share }));
+  const rows = R.normalizeLoad(load).map((p) => ({ k: p.k, v: p.v, share: !!p.share, ...(p.to ? { to: p.to } : {}) }));
   for (const k of R.KINDS) if (!rows.some((r) => r.k === k)) rows.push({ k, v: null, share: false });
   return rows.slice(0, 3);
 }
@@ -290,9 +292,10 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     if (!resSl && !hasCc) return "";
     let left = "";
     if (resSl) {
-      const auto = H.allies.length <= 3, on = new Set(recipsShown(H.recips, H.allies));
-      const faces = H.allies.map((a) => { const isOn = auto || on.has(a.actorUuid);
-        return `<button type="button" class="mk-rf${isOn ? " on" : ""}${auto ? " auto" : ""}" ${peek || auto ? "disabled" : `data-mkz="recip" data-id="${esc(a.actorUuid)}"`} aria-pressed="${isOn}" data-tip="recip:${esc(a.actorUuid)}"><img src="${esc(a.img ?? "")}" alt=""><span>${esc(a.name)}</span></button>`; }).join("");
+      // read-only: lit = holds at least one of the shared benefits (chosen in BD targeting at the share)
+      const on = new Set(H.rows.filter((L) => L.share && L.v).flatMap((L) => toOf(L, H.allies)));
+      const faces = H.allies.map((a) => { const isOn = on.has(a.actorUuid);
+        return `<button type="button" class="mk-rf${isOn ? " on" : ""}" disabled aria-pressed="${isOn}" data-tip="recip:${esc(a.actorUuid)}"><img src="${esc(a.img ?? "")}" alt=""><span>${esc(a.name)}</span></button>`; }).join("");
       left = `<span class="mk-rh" data-tip="sk:resonant"><img src="${ICON.resonant}" alt="">Shared with <small>${shares} / ${resSl} share${resSl === 1 ? "" : "s"}</small></span>${faces || '<span class="mk-dim">no allies yet</span>'}`;
     }
     return `<div class="mk-rec">${left}${ccBox}</div>`;
@@ -334,7 +337,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
       c: `<b class="k-core">Core bead</b>${L("You start each battle with a full string. Core beads never count for Clarity, and they are spent first.")}`,
       e: `<b>Empty place</b>${L(`Your limit is half your WLP die (${lim()}). Resolve beads fill these.`)}` }[b] ?? "";
     if (a === "pair") { const p = +b, r = setRows()[p]; return p >= num(sk().clarity) ? `<b>Spare pair</b>${L(`Your Clarity SL is ${num(sk().clarity)}, so this pair lights nothing.`)}` : `<b>Pair ${p + 1}</b>${L(r ? `Lights Clarity row ${p + 1}: ${line(r)}.` : `Lights Clarity row ${p + 1} (not set yet).`)}`; }
-    if (a === "row") { const r = setRows()[+b]; if (!r) return ""; const to = H.allies.filter((x) => recipsShown(H.recips, H.allies).includes(x.actorUuid)).map((x) => esc(x.name));
+    if (a === "row") { const r = setRows()[+b]; if (!r) return ""; const to = H.allies.filter((x) => toOf(r, H.allies).includes(x.actorUuid)).map((x) => esc(x.name));
       return `<b>${KIND[r.k].n}</b>${L(`${line(r)}${r.share && num(sk().resonant) && to.length ? `, shared with ${to.join(", ")}` : ""}.`)}`; }
     if (a === "lit") return `<b>${KIND[b]?.n ?? ""}</b>${L(`${line({ k: b, v: c })}.`)}`;
     if (a === "st") return `<b class="st">${esc(R.ST_LABEL[b] ?? b)}</b>${L(esc(ST_TEXT[b] ?? ""))}`;

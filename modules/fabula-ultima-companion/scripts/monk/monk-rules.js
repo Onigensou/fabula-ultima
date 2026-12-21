@@ -9,7 +9,8 @@
  *     (user 2026-12-22, replaces the preset loadout of mk-pick "a"): the engine option menu at the Monk's turn start, kind
  *     then value (monk-clarity.js). `load` = the benefits picked this conflict, oldest first; losing a pair drops the NEWEST
  *     (no prompt). Nothing carries over to the next conflict.
- *   - Resonant Clarity: up to SL of the lit benefits shared (asked right after the pick) with up to 3 allies in the battle;
+ *   - Resonant Clarity: up to SL of the lit benefits shared (asked right after the pick), each with up to 3 allies the Monk
+ *     picks in BD targeting mode (pick.to; user 12-22);
  *     Crystal Clear's +1 rides free (mk-cc "a")
  *   - Crystal Clear: Resolve = limit → +2 DEF / MDEF / Accuracy
  *   - Beaded Weapon: only with a full set (Core + Resolve = limit); empties both pools
@@ -37,6 +38,8 @@ export function limitFor(wlpDie) {
   return Math.max(3, Math.min(6, Math.floor(d / 2)));
 }
 
+/** Resonant Clarity recipients of one shared pick: actor uuids, no repeats, at most 3. */
+export const normalizeTo = (to) => [...new Set((Array.isArray(to) ? to : []).map((u) => String(u ?? "")).filter(Boolean))].slice(0, 3);
 /** A clean loadout: up to 3 picks, one per kind, valid values; share flags as booleans. */
 export function normalizeLoad(load) {
   const out = [], seen = new Set();
@@ -44,7 +47,7 @@ export function normalizeLoad(load) {
     const k = String(p?.k ?? ""), v = String(p?.v ?? "").toLowerCase();
     if (!KINDS.includes(k) || seen.has(k)) continue;
     if (k === "imm" ? !STATUSES.includes(v) : !ELEMENTS.includes(v)) continue;
-    seen.add(k); out.push({ k, v, share: !!p.share });
+    seen.add(k); out.push({ k, v, share: !!p.share, ...(p.share && Array.isArray(p.to) ? { to: normalizeTo(p.to) } : {}) });
     if (out.length >= 3) break;
   }
   return out;
@@ -131,12 +134,12 @@ export function shareOpen(st, clarSl, resSl) {
   const lit = litPicks(st, clarSl), last = lit[lit.length - 1];
   return int(resSl) > 0 && !!last && !last.share && lit.filter((p) => p.share).length < int(resSl);
 }
-/** Share the newest lit pick. → { ok, state } | { ok:false, error } */
-export function shareNewest(st, clarSl, resSl) {
+/** Share the newest lit pick with the chosen allies (to = actor uuids, up to 3; absent = the auto list). → { ok, state } | { ok:false, error } */
+export function shareNewest(st, clarSl, resSl, to) {
   const s = readState(st);
   if (!shareOpen(s, clarSl, resSl)) return { ok: false, error: "no-share" };
   const n = litPicks(s, clarSl).length - 1;
-  return { ok: true, state: { ...s, load: s.load.map((p, i) => (i === n ? { ...p, share: true } : p)) } };
+  return { ok: true, state: { ...s, load: s.load.map((p, i) => (i === n ? { ...p, share: true, ...(Array.isArray(to) ? { to: normalizeTo(to) } : {}) } : p)) } };
 }
 /** Resonant Clarity: the lit picks marked share, at most SL of them. */
 export const sharedPicks = (st, clarSl, resSl) => (int(resSl) > 0 ? litPicks(st, clarSl).filter((p) => p.share).slice(0, int(resSl)) : []);
