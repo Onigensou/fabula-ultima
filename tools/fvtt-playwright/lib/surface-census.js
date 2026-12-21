@@ -122,7 +122,9 @@ export function analyseCensus({ clients, owners = {}, windowMs = 4000, blindMs =
         if (!ownersOnline.length) continue;
         const reached = ownersOnline.some((u) => {
           const pc = players.find((p) => p.user === u);
-          return opens(pc).some((pe) => pe.decision && Math.abs(pe.t - e.t) <= windowMs);
+          // the owner's surface must open AROUND or AFTER the GM's: an earlier, unrelated prompt
+          // that happened to close just before does not count (self-test 2026-12-21)
+          return opens(pc).some((pe) => pe.decision && pe.t >= e.t - 500 && pe.t <= e.t + windowMs);
         });
         if (!reached) {
           warnings.push({ code: "gm-only-decision", surface: key(e), actor: name, owners: ownersOnline, t: e.t,

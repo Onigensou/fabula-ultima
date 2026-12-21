@@ -81,3 +81,14 @@ test("matrix counts per client and formats", () => {
   assert.deepEqual(r.matrix, [{ surface: "dialog: Reaction", GM: 1, Rinri: 1, Spectator: 0 }]);
   assert.match(formatCensus(r, ["GM", "Rinri", "Spectator"]), /dialog: Reaction/);
 });
+
+test("an earlier, unrelated player prompt does not excuse a later GM-only decision", () => {
+  const r = analyseCensus({
+    clients: [
+      { user: "GM", isGM: true, events: [ev(5000, "s2", { title: "Zarg orbment" }), close(6000, "s2")] },
+      { user: "Rinri", isGM: false, events: [ev(1500, "s1", { title: "some other prompt" }), close(4800, "s1")] },
+    ],
+    owners: { Zarg: ["Rinri"] },
+  });
+  assert.equal(r.warnings.filter((w) => w.code === "gm-only-decision").length, 1);
+});
