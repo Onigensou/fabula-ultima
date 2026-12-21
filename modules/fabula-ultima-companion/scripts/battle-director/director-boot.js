@@ -1881,6 +1881,35 @@ Hooks.once("ready", () => {
     } catch (e) { warn("fp-spend ledger hook threw", e); }
   });
 
+  // Cost-spend ledger (2026-12-21). skill-cost.debitCost / settleCostDelta stamp
+  // what a cost actually took on the update options ({ fuCostSpend: { spent,
+  // label } }); here, on the GM, that becomes creature_lose_resource
+  // {cause:"cost"} per resource. Options travel with the update to every
+  // client, so a cost paid on a player's client is heard too. Before this no
+  // skill/spell/item cost was ledgered: Storm Gathering never latched.
+  Hooks.on("updateActor", (actor, _changes, options) => {
+    try {
+      const stamp = options?.fuCostSpend;
+      if (!stamp?.spent || !game.user?.isGM) return;
+      const director = _instance;
+      const dc = director?.dCombat;
+      if (!dc?.started || dc.ended) return;
+      const c = (dc.combatants ?? []).find((x) => x?.actorDoc?.uuid === actor.uuid || x?.actorUuid === actor.uuid);
+      if (!c) return;
+      const tokenUuid = c.tokenDoc?.uuid ?? c.tokenUuid ?? null;
+      for (const [resource, amount] of Object.entries(stamp.spent)) {
+        if (!(Number(amount) > 0)) continue;
+        fireResourceChangeTrigger({
+          director, actor, tokenUuid,
+          resource, direction: "loss", amount: Number(amount), cause: "cost",
+          source: { actorUuid: actor.uuid, tokenUuid },
+          originLabel: stamp.label ?? null,
+        });
+      }
+      log(`cost-spend: ${actor.name} paid ${JSON.stringify(stamp.spent)}${stamp.label ? ` for ${stamp.label}` : ""} — queued creature_lose_resource`);
+    } catch (e) { warn("cost-spend ledger hook threw", e); }
+  });
+
   // Async-load freeActions onto the api surface (require isn't available
   // in ESM; the eager-loaded value above is a stub fallback). The async
   // path is the real wire.

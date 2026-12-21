@@ -556,7 +556,7 @@ async function resolveAction(director, ar, opts = {}) {
       if (Object.keys(owed).length) {
         try {
           const { settleCostDelta } = await import("./skill-cost.js");
-          const st = await settleCostDelta(casterActor, owed);
+          const st = await settleCostDelta(casterActor, owed, { label: ar.skillName ?? skill?.name ?? null });
           for (const [resource, amount] of Object.entries(st?.settled ?? {})) {
             if (Number(amount) > 0) playResourceSpendVfx({ tokenUuid: ar.attacker?.tokenUuid, resource, amount: Number(amount) });
           }
@@ -564,7 +564,7 @@ async function resolveAction(director, ar, opts = {}) {
       }
     } else if (costMap.size > 0) {
       try {
-        const debitRes = await debitCost(casterActor, costMap);
+        const debitRes = await debitCost(casterActor, costMap, { label: ar.skillName ?? skill?.name ?? null });
         // Spend float over the caster's token, one per resource actually
         // debited — so skill/spell casting costs animate like reaction costs.
         if (debitRes?.ok) {
@@ -852,7 +852,7 @@ async function resolveAction(director, ar, opts = {}) {
         if (owed !== 0) delta[res] = owed;
       }
       if (Object.keys(delta).length) {
-        const res = await settleCostDelta(casterActor, delta);
+        const res = await settleCostDelta(casterActor, delta, { label: ar.skillName ?? skill?.name ?? null });
         for (const [resource, amount] of Object.entries(res?.settled ?? {})) {
           if (Number(amount) > 0) playResourceSpendVfx({ tokenUuid: ar.attacker?.tokenUuid, resource, amount: Number(amount) });
         }
