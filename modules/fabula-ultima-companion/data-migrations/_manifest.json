@@ -1298,6 +1298,10 @@
     {
       "key": "2026-12-21-floralist-reactions",
       "path": "data-migrations/2026-12-21-floralist-reactions.js"
+    },
+    {
+      "key": "2026-12-21-pilot-level-picks",
+      "path": "data-migrations/2026-12-21-pilot-level-picks.js"
     }
   ]
 }

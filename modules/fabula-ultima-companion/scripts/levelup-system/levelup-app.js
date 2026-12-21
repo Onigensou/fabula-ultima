@@ -20,7 +20,7 @@ import {
   classIcon, CLASS_META_DEFAULT,
 } from "./levelup-const.js";
 import { renderDescription, keywordRowHTML, RICHTEXT_CSS } from "./levelup-richtext.js";
-import { choiceTarget } from "./levelup-choices.js";
+import { choiceTarget, groupTarget } from "./levelup-choices.js";
 import { asideNeeded } from "../chimerist/mimic-grimoire.js";
 import { isAdvancementSubject } from "../advancement/advancement-subject.js";
 import {
@@ -80,6 +80,8 @@ const REASON = {
   not_owner: "That isn't your character.",
   no_nuts: "You need a Forget me Nut for that.",
   facet_count: "Choose the right number of Facets for that level.",
+  choice_count: "Choose the right number for that level.",
+  choice_no_swap: "That choice can't be swapped (a Pilot's frame stays until Personal Vehicle is refunded to 0).",
   heroic_not_held: "You don't have that Heroic Skill.",
   heroic_from_gear: "That Heroic Skill comes from your equipment, so it can't be unlearned.",
   would_exceed_heroic_slots: SLOTS_OVER_TEXT,
@@ -419,6 +421,7 @@ function injectStyles() {
 #${ROOT_ID} .lu-fbtn b { font-size: 13.5px; }
 #${ROOT_ID} .lu-fbtn .lu-rt { margin-top: 3px; font-size: 11.5px; opacity: .78; }
 #${ROOT_ID} .lu-fhead { display: flex; align-items: center; gap: 8px; }
+#${ROOT_ID} .lu-fgroup { margin: 4px 2px 7px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6b4f24; }
 /* The global sheet stylesheet puts a border on every img; these are inline
    glyphs and must not inherit it. */
 #${ROOT_ID} .lu-fhead > img { width: 26px; height: 26px; object-fit: contain; flex: 0 0 auto;
@@ -1475,7 +1478,8 @@ const LevelUpApp = {
     if (staged >= 0) return this._unswapBtn(staged);
     const granted = this._heroicGranted(s, h.key);
     const ch = h.choice;
-    const canChoice = ch && ch.options.some((o) => o.held) && ch.options.some((o) => !o.held);
+    const swappable = (o) => !ch.groups || ch.groups.some((g) => g.id === o.group && g.swap !== false);
+    const canChoice = ch && ch.options.some((o) => o.held && swappable(o)) && ch.options.some((o) => !o.held && swappable(o));
     const canSpell = granted.length && granted.some((g) => this._swapInFacets(s, g.classKey).length);
     if (!canChoice && !granted.length) return "";
     const nut = s.nuts?.name ?? "Forget me Nut";
@@ -1537,20 +1541,22 @@ const LevelUpApp = {
     }
     const ch = h.choice;
     if (!ch) return false;
-    const opt = (o) => ({ uuid: o.key, key: o.key, name: o.label, img: o.img, cost: "", description: "" });
+    const opt = (o) => ({ uuid: o.key, key: o.key, name: o.label, img: o.img, cost: "", description: o.description ?? "", group: o.group ?? "" });
+    // grouped (Personal Vehicle): modules swap for modules; the frame never swaps
+    const swappable = (o) => !ch.groups || ch.groups.some((g) => g.id === o.group && g.swap !== false);
     this._facet = {
       mode: "swap", kind: "choice", stage: "pickout", fromStart: true,
-      skillName: h.name, skillKey: h.key, skillUuid: h.uuid, noun: ch.noun,
+      skillName: h.name, skillKey: h.key, skillUuid: h.uuid, noun: ch.groups ? "module" : ch.noun,
       stays: `${h.name} stays at ${h.level}`,
-      out: null, outPool: ch.options.filter((o) => o.held).map(opt), sel: null,
-      inAll: ch.options.filter((o) => !o.held).map(opt),
+      out: null, outPool: ch.options.filter((o) => o.held && swappable(o)).map(opt), sel: null,
+      inAll: ch.options.filter((o) => !o.held && swappable(o)).map(opt),
     };
     return true;
   },
 
   /** What the swap overlay offers to bring in, once the outgoing one is known. */
   _swapInPool(f) {
-    if (f.kind === "choice") return f.inAll ?? [];
+    if (f.kind === "choice") return (f.inAll ?? []).filter((o) => !f.out || (o.group ?? "") === (f.out.group ?? ""));
     const s = this._readState();
     return f.out ? this._swapInFacets(s, f.out.classKey) : [];
   },
@@ -2089,6 +2095,19 @@ const LevelUpApp = {
         if (this._asideSlots(f, f.selected) >= f.need) f.stage = "confirm";
         return this.render();
       }
+      if (f.groups) {
+        const gOf = (k) => f.pool.find((p) => p.uuid === k)?.group ?? "";
+        const g = f.groups.find((x) => x.id === gOf(u));
+        const at = f.selected.indexOf(u);
+        if (at >= 0) f.selected.splice(at, 1);
+        else if (g) {
+          const mine = f.selected.filter((k) => gOf(k) === g.id);
+          if (mine.length >= g.need) f.selected.splice(f.selected.indexOf(mine[0]), 1);
+          f.selected.push(u);
+        }
+        if (f.groups.every((x) => f.selected.filter((k) => gOf(k) === x.id).length === x.need)) f.stage = "confirm";
+        return this.render();
+      }
       const at = f.selected.indexOf(u);
       // one list only (Extra Spells): a spell from another list starts the choice over
       if (at < 0 && f.sameList) { const list = f.pool.find((p) => p.uuid === u)?.list; if (f.selected.some((s) => f.pool.find((p) => p.uuid === s)?.list !== list)) f.selected = []; }
@@ -2492,12 +2511,27 @@ const LevelUpApp = {
     const heldNow = ch.options.filter((o) => (o.held && !givenByOthers.has(o.key)) || pickedByOthers.has(o.key));
 
     let pool, need;
-    if (act === "refund") {
+    const reach = act === "refund" ? levelNow - 1 : act === "spend" || act === "heroic" ? levelNow + 1 : levelNow;   // "choose" settles what is owed now
+    // Grouped choices (Personal Vehicle: Frame + Modules): each group counts on its own, asked in one picker.
+    let groups = null;
+    if (ch.groups?.length) {
+      pool = []; need = 0; groups = [];
+      for (const g of ch.groups) {
+        const heldG = heldNow.filter((o) => o.group === g.id);
+        const poolG = act === "refund" ? heldG : ch.options.filter((o) => o.group === g.id && !heldNow.includes(o));
+        const needG = Math.min(poolG.length, act === "refund"
+          ? Math.max(0, heldG.length - groupTarget(g, reach))
+          : Math.max(0, groupTarget(g, reach) - heldG.length));
+        if (!needG) continue;
+        groups.push({ id: g.id, label: g.label, noun: g.noun, plural: g.plural ?? g.noun, need: needG });
+        pool.push(...poolG);
+        need += needG;
+      }
+    } else if (act === "refund") {
       pool = heldNow;
-      need = Math.max(0, heldNow.length - choiceTarget(ch, levelNow - 1));
+      need = Math.max(0, heldNow.length - choiceTarget(ch, reach));
     } else {
       pool = ch.options.filter((o) => !heldNow.includes(o));
-      const reach = act === "spend" || act === "heroic" ? levelNow + 1 : levelNow;   // "choose" settles what is owed now
       need = Math.max(0, choiceTarget(ch, reach) - heldNow.length);
     }
     need = Math.min(need, pool.length);
@@ -2505,9 +2539,10 @@ const LevelUpApp = {
 
     this._facet = {
       mode: "choice", act, classKey: cls.key, skillUuid, skillKey: sk.key, editIndex,
-      className: cls.name, skillName: sk.name, noun: ch.noun,
-      need,
-      pool: pool.map((o) => ({ uuid: o.key, name: o.label, img: o.img, cost: "", description: "" })),
+      className: cls.name, skillName: sk.name, noun: groups ? (need === 1 ? "choice" : "choices") : ch.noun,
+      need, groups,
+      pool: pool.map((o) => ({ uuid: o.key, name: o.label, img: o.img, cost: groups ? (groups.find((g) => g.id === o.group)?.label ?? "") : "",
+        description: o.description ?? "", group: o.group ?? "" })),
       selected: editIndex >= 0 ? [...(this._pending[editIndex].choiceKeys ?? [])] : [],
       stage: "pick",
     };
@@ -2971,18 +3006,29 @@ const LevelUpApp = {
     }
 
     const left = f.need - f.selected.length;
+    const gWord = (g, n) => `${n} ${n === 1 ? g.noun : g.plural}`;
+    const gOf = (k) => f.pool.find((p) => p.uuid === k)?.group ?? "";
+    const what = f.groups ? f.groups.map((g) => gWord(g, g.need)).join(" and ") : `${f.need} ${plural(f.need)}`;
+    let lastGroup = null;
     return `<div class="lu-facet"><div class="lu-panel lu-facetpanel">
       <div class="lu-head"><div>
         <div class="lu-name">${esc(f.skillName)}</div>
         <div class="lu-sub">${f.act !== "refund"
-          ? `Choose ${f.need} ${plural(f.need)}`
-          : `Choose ${f.need} ${plural(f.need)} to give back`} — ${left > 0 ? `${left} to go` : "ready"}</div></div>
+          ? `Choose ${what}`
+          : `Choose ${what} to give back`} — ${left > 0 ? `${left} to go` : "ready"}</div></div>
         <button class="lu-x" data-act="facetcancel" title="Back to the skill tree">×</button>
       </div>
       <div class="lu-main">
         ${f.pool.map((p) => {
           const on = f.selected.includes(p.uuid);
-          return `<button class="lu-fbtn ${on ? "is-on" : ""}" data-act="facettoggle" data-uuid="${esc(p.uuid)}">
+          let head = "";
+          if (f.groups && p.group !== lastGroup) {
+            lastGroup = p.group;
+            const g = f.groups.find((x) => x.id === p.group);
+            const got = f.selected.filter((k) => gOf(k) === p.group).length;
+            if (g) head = `<div class="lu-fgroup">${esc(g.label)} — ${got} of ${g.need} ${f.act === "refund" ? "given back" : "chosen"}</div>`;
+          }
+          return `${head}<button class="lu-fbtn ${on ? "is-on" : ""}" data-act="facettoggle" data-uuid="${esc(p.uuid)}">
             <span class="lu-fhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}
               <b>${on ? "✓ " : ""}${esc(p.name)}</b>${p.cost ? ` <span class="lu-tag">${esc(p.cost)}</span>` : ""}</span>
             ${describe(p.description, { clamp: false })}

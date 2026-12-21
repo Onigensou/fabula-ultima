@@ -5,9 +5,11 @@
  *   centre the loadout on the frame silhouette (square slots on the body parts), the Disabled rack
  *   right  Weapon / Armor / Support tabs, the icon grid, the selected module (Enable / Disable / Main / Off, its option),
  *          System check (every rule, live)
- * First visit: pick the frame (fixed for the rest of the game, book p. 160). Personal Vehicle's module picks (3, then 2
- * per later SL) are learned here (drag a dim module onto the banner, or Learn). Out of battle the loadout is free to
- * change (book p. 160); while driving it is locked (Flexible Configuration changes it in battle).
+ * The frame and the learned modules are Personal Vehicle's Level Up picks (user 12-21: frame once with the first level,
+ * modules 3 then 2 per level; a refund gives them back). This page is the fallback for picks still owed (a skill granted
+ * outside Level Up): the frame cards and Learn send the same "choose" request as Level Up's catch-up button, so they work
+ * where Level Up does (camp, title screen). Out of battle the loadout is free to change (book p. 160); while driving it is
+ * locked (Flexible Configuration changes it in battle).
  */
 import * as R from "./pilot-rules.js";
 import { ensureStyles, iconOf, artOf } from "./pilot-hud.js";
@@ -49,23 +51,42 @@ async function move(api, id, dest) {
   await save(api, r.v);
   api.render(); setTimeout(() => { api.pv.landed = null; }, 700);
 }
+/** Level Up's "choose" request (a pick Personal Vehicle still owes). Returns true when it landed. */
+const CHOOSE_WHY = { gate_closed: "Picks are made at camp (or the title screen), like Level Up.", choice_count: "Nothing left to pick at this level.",
+  not_owner: "That isn't your character.", timeout: "The GM didn't respond — are they connected?" };
+async function choose(api, key) {
+  const lu = globalThis.FUCompanion?.api?.levelUp;
+  if (!lu?.chooseOptions) { api.toast("Level Up isn't ready."); return false; }
+  const res = await lu.chooseOptions({ actorUuid: api.actor.uuid, skillKey: "personalvehicle", choiceKeys: [key] });
+  if (!res?.ok) { play(SND.bad, 0.35); api.toast(CHOOSE_WHY[res?.reason] ?? res?.message ?? "That didn't work."); return false; }
+  return true;
+}
 async function learn(api, id) {
   const M = model(api);
   if (!M.canEdit) return;
   const r = R.learn(M.v, id, R.pvSL(api.actor));
   if (r.why === "") return;
   if (r.why) { api.toast(r.why); return; }
-  await save(api, r.v);
-  try { const V = await import("./pilot-vehicle.js"); await V.ensureModuleItems(api.actor, [id]); } catch (e) { console.warn(TAG, "module item", e); }
+  if (!(await choose(api, R.moduleChoiceKey(id)))) return;
   api.pv.landed = id; api.pv.sel = id; play(SND.learn, 0.5);
   api.toast(`Learned ${R.MOD[id].n}`);
   api.render(); setTimeout(() => { api.pv.landed = null; }, 700);
 }
+async function confirmFrame(F) {
+  const D = foundry.applications?.api?.DialogV2;
+  const content = `<p>Choose the <b>${F.n}</b> frame?</p><p>It stays for the rest of the game. Only refunding Personal Vehicle back to level 0 lets you choose again.</p>`;
+  try {
+    if (D?.confirm) return !!(await D.confirm({ window: { title: "Personal Vehicle" }, content, rejectClose: false }));
+    return !!(await Dialog.confirm({ title: "Personal Vehicle", content }));
+  } catch { return false; }
+}
 async function pickFrame(api, f) {
   const v = R.readVehicle(api.actor);
   if (v.frame || !R.FRAMES[f] || !api.actor.isOwner) return;
-  v.frame = f; v.name = `${api.actor.name}'s ${R.FRAMES[f].n}`;
-  await save(api, v);
+  if (!(await confirmFrame(R.FRAMES[f]))) return;
+  if (!(await choose(api, R.frameChoiceKey(f)))) return;
+  const n = R.readVehicle(api.actor);
+  if (!R.storedVehicle(api.actor).name) { n.name = `${api.actor.name}'s ${R.FRAMES[f].n}`; await save(api, n); }
   play(SND.learn, 0.5); api.toast(`${R.FRAMES[f].n} frame chosen`);
   api.render();
 }

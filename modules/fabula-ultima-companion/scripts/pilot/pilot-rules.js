@@ -210,7 +210,35 @@ export const skillSL = (actor, name) => { const it = skillItem(actor, name); ret
 export const pvSL = (actor) => skillSL(actor, "Personal Vehicle");
 export const isPilot = (actor) => actor?.type === "character" && pvSL(actor) > 0;
 export const hasSkill = (actor, name) => !!skillItem(actor, name);
-export const readVehicle = (actor) => normVehicle(actor?.getFlag?.(NS, FLAG) ?? actor?.flags?.[NS]?.[FLAG] ?? null);
+/**
+ * The frame and the learned modules are Personal Vehicle's level-up picks (levelup-choices.js "personalvehicle"): its
+ * "Frame: X" / "Module: X" effects, enabled = chosen (user 12-21: the frame is picked in Level Up, once, and goes back
+ * only with the skill's first level). The vehicle flag keeps the rest (loadout, hands, look, aboard...). A copy without
+ * the effects (before migration 2026-12-21-pilot-level-picks) still reads the flag.
+ */
+export const FRAME_PREFIX = "Frame: ", MODULE_PREFIX = "Module: ";
+export const frameAeName = (f) => `${FRAME_PREFIX}${FRAMES[f]?.n ?? f}`;
+export const moduleAeName = (id) => `${MODULE_PREFIX}${MOD[id]?.n ?? id}`;
+const idk = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/** The level-up choice keys (levelup-choices.js optionOf: "<group>-<idKey of the label>"). */
+export const frameChoiceKey = (f) => `frame-${idk(FRAMES[f]?.n)}`;
+export const moduleChoiceKey = (id) => `module-${idk(MOD[id]?.n)}`;
+export function pickedOf(actor) {
+  const it = skillItem(actor, "Personal Vehicle");
+  const effs = it?.effects?.contents ?? (it?.effects ? [...it.effects] : []);
+  if (!effs.some((e) => String(e.name ?? "").startsWith(FRAME_PREFIX))) return null;
+  const on = effs.filter((e) => !e.disabled).map((e) => String(e.name ?? ""));
+  const frame = FRAME_IDS.find((f) => on.includes(frameAeName(f))) ?? null;
+  const owned = on.filter((n) => n.startsWith(MODULE_PREFIX)).map((n) => moduleIdOfName(n)).filter(Boolean);
+  return { frame, owned };
+}
+/** The flag as stored (no level-up picks laid over it). */
+export const storedVehicle = (actor) => normVehicle(actor?.getFlag?.(NS, FLAG) ?? actor?.flags?.[NS]?.[FLAG] ?? null);
+export function readVehicle(actor) {
+  const v = storedVehicle(actor);
+  const p = pickedOf(actor);
+  return p ? normVehicle({ ...v, frame: p.frame, owned: p.owned }) : v;
+}
 export const ctxOf = (actor) => ({ pvSL: pvSL(actor), dualShield: hasSkill(actor, "Dual Shieldbearer") });
 export const ownModuleItems = (actor) => itemsOf(actor).filter((i) => i.flags?.[NS]?.pilotModule);
 export const ownModuleItem = (actor, id) => ownModuleItems(actor).find((i) => i.flags[NS].pilotModule === id) ?? null;

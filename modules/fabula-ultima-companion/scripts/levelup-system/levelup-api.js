@@ -953,6 +953,9 @@ async function applySwap({ actorUuid, kind, classKey, skillKey, outKey, inUuid, 
     if (!out || !inn) return fail("choice_unknown", { key: !out ? outKey : inKey });
     if (!out.held) return fail("choice_not_held", { key: out.key });
     if (inn.held) return fail("choice_already_held", { key: inn.key });
+    // grouped choices (Personal Vehicle): a module for a module, never the frame (fixed until its level is refunded)
+    const grp = (c.spec.groups ?? []).find((g) => g.id === out.group);
+    if ((out.group ?? "") !== (inn.group ?? "") || grp?.swap === false) return fail("choice_no_swap", { key: out.key });
     if (nutsBefore < 1) return fail("no_nuts", { have: nutsBefore, need: 1 });
     try {
       await setPicks(held.item, [out], false);

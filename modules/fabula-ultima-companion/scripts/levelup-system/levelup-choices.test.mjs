@@ -86,11 +86,24 @@ function classActor(id, name, items) {
   return a;
 }
 const slayer = classActor("slayer", "Slayer", [baneOils(), plain("Giant Killer")]);
+// Personal Vehicle (Pilot): two groups, Frame (once, no swap) + Module (3, then 2 per level)
+const FRAMES_ = ["Exoskeleton", "Mecha", "Steed"];
+const MODS_ = ["Rifle", "Sword", "Standard Plating", "Advanced Targeting", "Seat", "Turbo", "Sensor", "Power"];
+const personalVehicle = (props = {}, on = []) => ({
+  name: "Personal Vehicle", img: "",
+  system: { props: { skill_type: "Other", level: 1, max_level: 5, description: "", ...props } },
+  effects: [
+    ...FRAMES_.map((n) => ({ name: `Frame: ${n}`, disabled: !on.includes(n) })),
+    ...MODS_.map((n) => ({ name: `Module: ${n}`, disabled: !on.includes(n) })),
+    { name: "Pilot Vehicle Actions", disabled: false },   // the skill's own effect — never a choice
+  ],
+});
+const pilotCls = classActor("pilot", "Pilot", [personalVehicle()]);
 
 const folders = [rootFolder, classicFolder];
 globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
 globalThis.game = {
-  actors: { contents: [slayer], get: (id) => docs.get(`Actor.${id}`) ?? null },
+  actors: { contents: [slayer, pilotCls], get: (id) => docs.get(`Actor.${id}`) ?? null },
   items: [],
   folders: Object.assign(folders, { get: (id) => folders.find((f) => f.id === id) }),
   users: new Map([["gm", { id: "gm", isGM: true }], ["p1", { id: "p1", isGM: false }], ["p2", { id: "p2", isGM: false }]]),
@@ -204,6 +217,56 @@ console.log("catch-up");
   const g = API.getState(z.uuid).classes.find((c) => c.key === "slayer").skills.find((s) => s.key === "baneoils");
   eq("window view", [g.choice.label, g.choice.held, g.choice.owed], ["Species", 2, 0]);
   eq("not held → refused", (await API.chooseOptions({ actorUuid: pc("Z2").uuid, skillKey: "baneoils", choiceKeys: ["beast"] })).reason, "skill_not_held");
+}
+
+console.log("grouped: Personal Vehicle");
+{
+  const pvUuid = pilotCls.items.contents[0].uuid;
+  function pilotPc(id, { level = 0, sp = 0, on = [] } = {}) {
+    const class_list = level ? { 0: { class_name: "Pilot", level, benefit: "hp" } } : {};
+    const a = makeActor(id, id, { owners: ["p1"], props: { level: level + sp, skill_point: sp, skill_point_bonus: 0, class_list } });
+    a.items.contents = [nut(5), ...(level ? [personalVehicle({ level }, on)] : [])].map((d) => makeItem(a, d));
+    docs.set(a.uuid, a);
+    return a;
+  }
+  const pv = (a) => a.items.contents.find((i) => i.name === "Personal Vehicle");
+  const held = (a) => (readChoices(pv(a))?.options ?? []).filter((o) => o.held).map((o) => o.key);
+  const pSpend = (a, keys) => API.spendPoint({ actorUuid: a.uuid, classKey: "pilot", skillUuid: pvUuid, benefit: "hp", choiceKeys: keys });
+  const pRefund = (a, keys) => API.refundPoint({ actorUuid: a.uuid, classKey: "pilot", skillUuid: pvUuid, choiceKeys: keys });
+
+  const c = readChoices(personalVehicle({ level: 2 }, ["Mecha", "Rifle"]));
+  eq("11 options, the skill's own effect is not one", c.options.length, 11);
+  eq("grouped keys", c.options.slice(0, 4).map((o) => o.key), ["frame-exoskeleton", "frame-mecha", "frame-steed", "module-rifle"]);
+  eq("SL 2: frame 1 + modules 5 → owed 0 frame, 4 modules", c.groups.map((g) => [g.id, g.target, g.owed]), [["frame", 1, 0], ["module", 5, 4]]);
+
+  const a = pilotPc("P1", { sp: 2 });
+  eq("first level: 4 modules refused", (await pSpend(a, ["frame-mecha", "module-rifle", "module-sword", "module-seat", "module-turbo"])).reason, "choice_count");
+  eq("first level: 2 frames refused", (await pSpend(a, ["frame-mecha", "frame-steed", "module-rifle"])).reason, "choice_count");
+  eq("first level: Mecha + 3 modules", (await pSpend(a, ["frame-mecha", "module-rifle", "module-sword", "module-standardplating"])).ok, true);
+  eq("held", held(a), ["frame-mecha", "module-rifle", "module-sword", "module-standardplating"]);
+  eq("second level: a second frame refused", (await pSpend(a, ["frame-steed"])).reason, "choice_count");
+  eq("second level: 2 modules", (await pSpend(a, ["module-seat", "module-turbo"])).ok, true);
+  eq("refund to SL 1: giving back the frame refused", (await pRefund(a, ["frame-mecha", "module-seat"])).reason, "choice_count");
+  eq("refund to SL 1: one module refused", (await pRefund(a, ["module-seat"])).reason, "choice_count");
+  eq("refund to SL 1: two modules (any two)", (await pRefund(a, ["module-rifle", "module-turbo"])).ok, true);
+  eq("frame stays", held(a), ["frame-mecha", "module-sword", "module-standardplating", "module-seat"]);
+  eq("refund to 0: the frame must go too", (await pRefund(a, ["module-sword", "module-standardplating", "module-seat"])).reason, "choice_count");
+  eq("refund to 0: everything back", (await pRefund(a, ["frame-mecha", "module-sword", "module-standardplating", "module-seat"])).ok, true);
+  eq("skill gone", pv(a), undefined);
+  a.system.props.skill_point = 1;
+  eq("re-take asks the frame again (Steed)", (await pSpend(a, ["frame-steed", "module-rifle", "module-seat", "module-power"])).ok, true);
+  eq("Steed now", held(a).filter((k) => k.startsWith("frame-")), ["frame-steed"]);
+
+  const b = pilotPc("P2", { level: 2, on: ["Mecha", "Rifle", "Sword", "Seat", "Turbo", "Sensor"] });
+  const sw = (out, inn) => API.swapSkill({ actorUuid: b.uuid, kind: "choice", skillKey: "personalvehicle", outKey: out, inKey: inn });
+  eq("swap the frame refused", (await sw("frame-mecha", "frame-steed")).reason, "choice_no_swap");
+  eq("swap a module for a frame refused", (await sw("module-rifle", "frame-steed")).reason, "choice_no_swap");
+  eq("swap a module for a module ok", (await sw("module-rifle", "module-power")).ok, true);
+  const z = pilotPc("P3", { level: 3 });
+  const g = API.getState(z.uuid).classes.find((x) => x.key === "pilot").skills.find((x) => x.key === "personalvehicle");
+  eq("window view of a granted SL 3 (nothing picked)", [g.choice.owed, g.choice.groups.map((x) => x.owed)], [8, [1, 7]]);
+  eq("catch-up: the frame alone", (await API.chooseOptions({ actorUuid: z.uuid, skillKey: "personalvehicle", choiceKeys: ["frame-exoskeleton"] })).ok, true);
+  eq("catch-up: a second frame refused", (await API.chooseOptions({ actorUuid: z.uuid, skillKey: "personalvehicle", choiceKeys: ["frame-mecha"] })).reason, "choice_count");
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

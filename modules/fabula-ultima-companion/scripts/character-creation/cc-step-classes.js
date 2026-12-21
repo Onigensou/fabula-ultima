@@ -757,6 +757,22 @@ async function onPanelClick(ev, v, d, ctx) {
     const f = v._facet;
     if (!f) return;
     const u = btn.dataset.uuid;
+    if (f.groups) {
+      // grouped choice (Personal Vehicle: Frame + Modules): each group fills on its own (levelup-app does the same)
+      const gOf = (k) => f.pool.find((p) => p.uuid === k)?.group ?? "";
+      const g = f.groups.find((x) => x.id === gOf(u));
+      const i = f.selected.indexOf(u);
+      if (i >= 0) f.selected.splice(i, 1);
+      else if (g) {
+        const mine = f.selected.filter((k) => gOf(k) === g.id);
+        if (mine.length >= g.need) f.selected.splice(f.selected.indexOf(mine[0]), 1);
+        f.selected.push(u);
+      }
+      if (f.groups.every((x) => f.selected.filter((k) => gOf(k) === x.id).length === x.need)) f.stage = "confirm";
+      sfx("toggle");
+      v.render();
+      return;
+    }
     const at = f.selected.indexOf(u);
     if (at >= 0) f.selected.splice(at, 1);            // re-click deselects
     else if (f.selected.length < f.need) f.selected.push(u);

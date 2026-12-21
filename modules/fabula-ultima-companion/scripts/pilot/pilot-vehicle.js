@@ -45,6 +45,21 @@ export async function saveVehicle(actor, v) {
   await actor.update({ [`flags.${NS}.${R.FLAG}`]: n, [`flags.${NS}.${R.ANIM_FLAG}`]: R.animFlagOf(n) });
   return n;
 }
+/**
+ * GM / test tool (api.pilot.save): set Personal Vehicle's frame and module picks straight to v.frame / v.owned, with no
+ * Skill Point or Level Up. Players pick through Level Up (or the Garage's fallback, which sends the same request).
+ */
+export async function writePicks(actor, v) {
+  const it = R.skillItem(actor, "Personal Vehicle");
+  const effs = it?.effects?.contents ?? [];
+  if (!effs.some((e) => String(e.name).startsWith(R.FRAME_PREFIX))) return 0;
+  const n = R.normVehicle(v);
+  const want = new Set([...(n.frame ? [R.frameAeName(n.frame)] : []), ...n.owned.map((id) => R.moduleAeName(id))]);
+  const upd = effs.filter((e) => String(e.name).startsWith(R.FRAME_PREFIX) || String(e.name).startsWith(R.MODULE_PREFIX))
+    .filter((e) => e.disabled === want.has(e.name)).map((e) => ({ _id: e.id, disabled: !want.has(e.name) }));
+  if (upd.length) await it.updateEmbeddedDocuments("ActiveEffect", upd);
+  return upd.length;
+}
 /** The animation side's flag (scripts/tfa/tfa-flags.js FLAG_VEHICLE), written ahead of a board / call so the take sees it. */
 async function mirrorDriving(actor, v, driving) {
   await actor.update({ [`flags.${NS}.${R.ANIM_FLAG}`]: R.animFlagOf({ ...v, aboard: driving }) });
@@ -218,8 +233,11 @@ async function dropPassengers(pilot, v) {
 // ── the operations (GM)
 export async function board(actor, { quiet = false } = {}) {
   let v = R.readVehicle(actor);
-  if (!v.frame) return { ok: false, why: "No vehicle yet: pick a frame in the Garage." };
+  if (!v.frame) return { ok: false, why: "No vehicle yet: choose its frame in Level Up (Personal Vehicle)." };
   if (v.aboard) return { ok: false, why: "Already aboard." };
+  // a loadout a refund left over the limits (fewer modules allowed) is fixed in the Garage before anyone drives it
+  const bad = R.firstBad(v, R.ctxOf(actor));
+  if (bad) return { ok: false, why: `${v.name} can't run like this: ${bad.text}. Fix it in the Garage.` };
   if (!v.present) return { ok: false, why: "Your vehicle is stowed. Call it with Compression Tech." };
   await mirrorDriving(actor, v, true);
   await takeover(actor, v);
@@ -315,6 +333,39 @@ export async function setLoadout(actor, next) {
   return { ok: true };
 }
 /** Conflict / scene end: the per-scene pieces reset (the vehicle stays boarded or parked as it was). */
+/**
+ * Personal Vehicle's level-up picks changed (spend / refund / choose / swap; levelup-hooks, GM side, awaited).
+ * level 0 (the skill is gone): out of the vehicle, its loadout and module items go; name, colour, looks and the Overload
+ * Burst type stay for a re-buy. Otherwise: anyone aboard gets out if an enabled module went back, the loadout drops what
+ * is no longer learned, and module items no longer learned are removed.
+ */
+export async function syncPicks(actor, { level = null } = {}) {
+  if (!actor) return;
+  const gone = !(Number(level ?? R.pvSL(actor)) > 0);
+  const stored = R.storedVehicle(actor);
+  if (gone) {
+    if (stored.aboard) await leave(actor, { why: "Personal Vehicle refunded" });
+    await removeMarkers(actor, [NAMES.driving, NAMES.flying, NAMES.stowed, NAMES.overloadSpent, NAMES.witchTurn, NAMES.overdrive, NAMES.brace]);
+    const s = R.storedVehicle(actor);
+    const keep = { ...R.blankVehicle(), name: "", skin: s.skin, look: s.look, overloadType: s.overloadType };
+    await actor.update({ [`flags.${NS}.${R.FLAG}`]: keep, [`flags.${NS}.${R.ANIM_FLAG}`]: R.animFlagOf(keep) });
+    const mods = R.ownModuleItems(actor).map((i) => i.id);
+    if (mods.length) await actor.deleteEmbeddedDocuments("Item", mods);
+    console.log(TAG, `${actor.name}: Personal Vehicle refunded, vehicle cleared`);
+    return;
+  }
+  const v = R.readVehicle(actor);
+  const lost = stored.en.filter((id) => !v.owned.includes(id));
+  if (stored.aboard && lost.length) await leave(actor, { why: "a module went back" });
+  const now = R.readVehicle(actor);
+  // a frame just chosen in Level Up: the vehicle gets its owner's name, as the Garage's pick gives it
+  if (now.frame && !stored.name) now.name = `${actor.name}'s ${R.FRAMES[now.frame].n}`;
+  await saveVehicle(actor, now);
+  const stale = R.ownModuleItems(actor).filter((i) => !now.owned.includes(i.flags[NS].pilotModule) && !i.system?.props?.isEquipped).map((i) => i.id);
+  if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
+  await ensureModuleItems(actor, now.owned);
+}
+
 export async function sceneReset(actor) {
   const v = R.readVehicle(actor);
   if (v.heart || v.sync) { v.heart = null; v.sync = null; await saveVehicle(actor, v); }
