@@ -135,3 +135,10 @@ test("a new battle clears the stop mark (several fights in one probe)", () => {
   assert.equal(s.warnings.length, 0);
   assert.equal(P.buildCoverageReport(s).summary.battles, 1);
 });
+
+test("report lists resource movement next to what the ledger heard", () => {
+  const s = P.createProbeStore();
+  P.recordResourceDelta(s, { actorKey: "h", actorName: "Hina", resource: "mp", before: 40, after: 30 });
+  P.recordLedger(s, { actorKey: "h", resource: "mp", direction: "loss", amount: 10 });
+  assert.deepEqual(P.buildCoverageReport(s).resources, [{ actor: "Hina", resource: "mp", direction: "loss", amount: 10, events: 1, ledgered: 10 }]);
+});

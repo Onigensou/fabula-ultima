@@ -268,6 +268,8 @@ export function buildCoverageReport(store, { ignoreTriggers = [] } = {}) {
     reactions: reactions.sort(sortByVerdict(REACTION_ORDER)),
     patterns: patterns.sort(sortByVerdict(PATTERN_ORDER)),
     triggers: Object.fromEntries([...store.triggers].map(([k, t]) => [k, { emitted: t.emitted, reactors: t.reactors.size }])),
+    // Resource movement seen on actors vs what the ledger was told, per actor/resource/direction.
+    resources: [...store.deltas].map(([k, e]) => ({ actor: e.actorName, resource: e.resource, direction: e.direction, amount: e.amount, events: e.events, ledgered: store.ledger.get(k) ?? 0 })),
   };
 }
 
