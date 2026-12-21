@@ -1891,6 +1891,7 @@ Hooks.once("ready", () => {
     try {
       const stamp = options?.fuCostSpend;
       if (!stamp?.spent || !game.user?.isGM) return;
+      // MP / IP only (see skill-cost COST_SPEND_OPTION): HP is never ledgered here.
       const director = _instance;
       const dc = director?.dCombat;
       if (!dc?.started || dc.ended) return;
@@ -1898,10 +1899,10 @@ Hooks.once("ready", () => {
       if (!c) return;
       const tokenUuid = c.tokenDoc?.uuid ?? c.tokenUuid ?? null;
       for (const [resource, amount] of Object.entries(stamp.spent)) {
-        if (!(Number(amount) > 0)) continue;
+        if (!(Number(amount) > 0) || (resource !== "mp" && resource !== "ip")) continue;
         fireResourceChangeTrigger({
           director, actor, tokenUuid,
-          resource, direction: "loss", amount: Number(amount), cause: "cost",
+          resource, direction: "loss", amount: Number(amount), cause: stamp.cause ?? "cost",
           source: { actorUuid: actor.uuid, tokenUuid },
           originLabel: stamp.label ?? null,
         });

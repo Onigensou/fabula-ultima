@@ -421,9 +421,13 @@ export function sumCostParts(override, sinceIndex = 0) {
 // no running director, and the hook sees every client's write (the same route
 // as the Fabula Point spend ledger). Before 2026-12-21 no cost was ledgered:
 // Fafnir's Storm Gathering ("when I lose MP" at < 100 MP) never latched.
-// HP / MP / IP only: FP has its own spend hook, the rest have no ledger.
+// MP / IP only. FP has its own spend hook. HP stays off on purpose: a ledgered
+// HP loss reaches the settle's Crisis / Defeat reactors, and an ordinary cost
+// must not be able to defeat its payer (consume_resource's consume_can_defeat
+// is the opt-in for that). The effect-chain cost route (consume_resource) uses
+// the same stamp through skill-effects writeResourceDelta.
 export const COST_SPEND_OPTION = "fuCostSpend";
-const LEDGERED_COST = new Set(["hp", "mp", "ip"]);
+const LEDGERED_COST = new Set(["mp", "ip"]);
 function costSpendOptions(spent, label) {
   const out = {};
   for (const [res, amt] of Object.entries(spent ?? {})) {

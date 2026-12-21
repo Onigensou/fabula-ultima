@@ -9139,7 +9139,15 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
     }
     const hpBefore = canDefeat ? readPropNum(actor, ["current_hp", "hp"]) : 0;
     const subjectSnapshot = canDefeat ? captureSubjectSnapshot(actor) : null;
-    const result = await writeResourceDelta(actor, def, -effAmount);
+    // MP / IP: ledgered (a spend is a "cost", taking it from someone else is a
+    // "drain"). HP keeps its own opt-in route below (consume_can_defeat).
+    const result = await writeResourceDelta(actor, def, -effAmount, {
+      costLedger: (resource === "mp" || resource === "ip") ? {
+        resource,
+        label: ctx?.sourceLabel ?? ctx?.skill?.name ?? row.effect_label ?? null,
+        cause: isSpend ? "cost" : (String(row.consume_cause ?? "").trim().toLowerCase() || "drain"),
+      } : null,
+    });
     if (result.ok && canDefeat && resource === "hp") {
       // Itemize onto the director's ledger so the settle sees this loss (crisis
       // + defeat). No-op out of combat (getActiveDirector() → null).
@@ -9197,7 +9205,11 @@ async function consumeResourceApply(row, ctx, { resource, targetRef, amount }) {
   return { ok: true, kind: "consume_resource", applied };
 }
 
-async function writeResourceDelta(actor, resourceDef, delta, { dosage = null } = {}) {
+// costLedger { resource, label, cause }: an MP / IP debit is stamped on the update
+// (fuCostSpend, see skill-cost COST_SPEND_OPTION) so the host GM queues
+// creature_lose_resource for it. Before 2026-12-21 a consume_resource cost (a
+// reaction's MP, a rider's IP) reached no ledger at all.
+async function writeResourceDelta(actor, resourceDef, delta, { dosage = null, costLedger = null } = {}) {
   const cur = Number(actor.system?.props?.[resourceDef.prop] ?? 0) || 0;
   const max = resourceDef.max ? Number(actor.system?.props?.[resourceDef.max] ?? 0) || 0 : null;
   const hardMin = Number.isFinite(resourceDef.hardMin) ? resourceDef.hardMin : 0;
@@ -9214,7 +9226,10 @@ async function writeResourceDelta(actor, resourceDef, delta, { dosage = null } =
   try {
     const over = max && next > max && (resourceDef.prop === "current_hp" || resourceDef.prop === "current_mp")
       ? overFlagUpdate(actor, resourceDef.prop === "current_hp" ? next : null, resourceDef.prop === "current_mp" ? next : null) : {};
-    await actor.update({ [`system.props.${resourceDef.prop}`]: next, ...over });
+    const ledgerOpts = costLedger && next < cur && (costLedger.resource === "mp" || costLedger.resource === "ip")
+      ? { fuCostSpend: { spent: { [costLedger.resource]: cur - next }, label: costLedger.label ?? null, cause: costLedger.cause ?? "cost" } }
+      : {};
+    await actor.update({ [`system.props.${resourceDef.prop}`]: next, ...over }, ledgerOpts);
     return { ok: true, applied: next - cur, newValue: next };
   } catch (e) {
     warn("skill-effects.grant: actor.update threw", e);
