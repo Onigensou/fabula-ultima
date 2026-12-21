@@ -126,6 +126,9 @@ async function loadDeps(reuseToken = null) {
     resolveArmorSlotWeapon: snapshot.resolveArmorSlotWeapon,
     // Spider's Web: the lone melee flail that attacks twice (mode "two-weapon-flail").
     resolveFlailTwinWeapon: snapshot.resolveFlailTwinWeapon,
+    // Double Arrow (lone-weapon two-weapon grant): mirrors buildWeaponBundle's solo rule.
+    actorTwoWeaponGrants: snapshot.actorTwoWeaponGrants,
+    evaluateTwoWeaponRules: snapshot.evaluateTwoWeaponRules,
     resolvePrimaryAttackWeapon: snapshot.resolvePrimaryAttackWeapon,
     applyAffinityToDamage: snapshot.applyAffinityToDamage,
     classifyActionIntent: skillIntent.classifyActionIntent,
@@ -2855,7 +2858,13 @@ async function runDirectorAttackCompute({
     }
     queue = Array.from({ length: Math.max(2, Math.floor(Number(attackerSnap.multiAttack.count) || 2)) }, () => attackerSnap.weapon);
   } else if (mode === "two-weapon" || mode === "two-weapon-main-first") {
-    const off = attackerSnap.offWeapon;
+    // A lone weapon with a soloWeapon grant (Double Arrow: lone bow) fires twice:
+    // the second pass uses the same weapon, as snapshot.buildWeaponBundle sets it.
+    const heldOff = (() => { try { return resolveAttackerWeapon(attackerToken.actor, { which: "off" }); } catch { return null; } })();
+    const solo = (!heldOff && attackerSnap.weapon && deps.actorTwoWeaponGrants && deps.evaluateTwoWeaponRules)
+      ? deps.evaluateTwoWeaponRules(attackerSnap.weapon, null, deps.actorTwoWeaponGrants(attackerToken.actor).filter((r) => r.soloWeapon))
+      : null;
+    const off = solo?.ok && solo.solo ? attackerSnap.weapon : attackerSnap.offWeapon;
     if (!attackerSnap.weapon || !off) {
       return { ok: false, reason: "two_weapon_needs_both_hands",
         hint: "Need a weapon in each hand for two-weapon mode" };
