@@ -3026,7 +3026,7 @@ const LevelUpApp = {
             lastGroup = p.group;
             const g = f.groups.find((x) => x.id === p.group);
             const got = f.selected.filter((k) => gOf(k) === p.group).length;
-            if (g) head = `<div class="lu-fgroup">${esc(g.label)} — ${got} of ${g.need} ${f.act === "refund" ? "given back" : "chosen"}</div>`;
+            if (g) head = `<div class="lu-fgroup">${esc(g.need === 1 ? g.label : `${g.label}s`)} — ${got} of ${g.need} ${f.act === "refund" ? "given back" : "chosen"}</div>`;
           }
           return `${head}<button class="lu-fbtn ${on ? "is-on" : ""}" data-act="facettoggle" data-uuid="${esc(p.uuid)}">
             <span class="lu-fhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}

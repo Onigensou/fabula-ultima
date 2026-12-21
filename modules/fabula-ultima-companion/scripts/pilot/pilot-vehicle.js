@@ -356,7 +356,8 @@ export async function syncPicks(actor, { level = null } = {}) {
   }
   const v = R.readVehicle(actor);
   const lost = stored.en.filter((id) => !v.owned.includes(id));
-  if (stored.aboard && lost.length) await leave(actor, { why: "a module went back" });
+  // out of the vehicle when an enabled module went back, or when the smaller allowance leaves the loadout over the limits
+  if (stored.aboard && (lost.length || R.firstBad(v, R.ctxOf(actor)))) await leave(actor, { why: "Personal Vehicle refunded" });
   const now = R.readVehicle(actor);
   // a frame just chosen in Level Up: the vehicle gets its owner's name, as the Garage's pick gives it
   if (now.frame && !stored.name) now.name = `${actor.name}'s ${R.FRAMES[now.frame].n}`;
