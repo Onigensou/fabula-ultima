@@ -264,6 +264,7 @@ async function tokenOfUuid(u) { try { const d = await fromUuid(u); return d?.obj
 
 /** One state change, played as the matching moment(s). Runs in each orbit's own queue. */
 async function playDiff(O, prev, next, actor) {
+  if (O.gone) return;
   if (!refreshA(O)) { if (next) snapTo(O, next); return; }
   // battle start: the string forms (Saint5, then one Core bead after another, 180 ms apart)
   if ((!prev || !prev.active) && next.active) {
@@ -358,9 +359,10 @@ function frame() {
   const cg = beginLayer(L.ground, B);
   for (const O of ORBITS.values()) {
     const t = tokOf(O.token), actor = t?.actor;
-    if (!t || t.destroyed) { O.dead = true; continue; }
-    refreshA(O);
-    const show = !_hidden && meshShown(t) && Number(actor?.system?.props?.current_hp ?? 1) > 0;
+    // the battler went away (battle end deletes the tokens): fade out where it stood (obEnd), as the mockup's end
+    if (!t || t.destroyed) { if (!O.a) { O.dead = true; continue; } O.gone = true; if (!O.ending) { O.ending = true; queue(O, () => obEnd(O)); } }
+    if (!O.gone) refreshA(O);
+    const show = O.gone ? true : !_hidden && meshShown(t) && Number(actor?.system?.props?.current_hp ?? 1) > 0;
     O.vis = Math.max(0, Math.min(1, O.vis + (show ? 1 : -1) * dt / 260));
     O.dt = dt; O.t += dt;
     if (O.a) { cg.save(); try { obDraw(cg, O, false); } catch (e) { console.warn(TAG, e); } cg.restore(); }
