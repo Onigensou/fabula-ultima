@@ -20,6 +20,7 @@
 
 import { log, warn } from "./logger.js";
 import { deskAdopt } from "./gm-desk.js";
+import { showKeywordHover, hideKeywordHover } from "./keyword-tooltip.js";
 
 const CSS_ID  = "fud-passive-mgr-style";
 const ROOT_ID = "fud-passive-mgr-root";
@@ -93,6 +94,8 @@ function ensureStyles() {
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30) !important;
     }
     .fud-passive-mgr-row .info { min-width: 0; overflow: hidden; }
+    .fud-passive-mgr-row .icon, .fud-passive-mgr-row .info { cursor: help; }
+    .fud-passive-mgr-row.is-tip-open { box-shadow: 0 0 0 2px rgba(201, 154, 60, 0.85); }
     .fud-passive-mgr-row .primary {
       font-weight: 900; font-size: 13px;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -230,11 +233,29 @@ async function writeMode(item, next) {
 }
 
 function despawn() {
+  hideRowTip();
   const root = document.getElementById(ROOT_ID);
   if (!root) return;
   root.classList.remove("is-visible");
   root.classList.add("is-resolving");
   setTimeout(() => root.remove(), 200);
+}
+
+// Click a row (not its mode buttons) = the skill's full text in the tooltip panel (user 2026-12-21: the row
+// cuts the description at 2 lines). Click it again, another row, outside, Esc or Close = gone.
+let _tipRow = null;
+function hideRowTip() {
+  if (_tipRow) _tipRow.classList.remove("is-tip-open");
+  _tipRow = null;
+  try { hideKeywordHover(); } catch { /* none */ }
+}
+function toggleRowTip(row, item) {
+  if (_tipRow === row) { hideRowTip(); return; }
+  hideRowTip();
+  const b = row.getBoundingClientRect();
+  const html = String(item.system?.props?.description ?? "").trim();
+  showKeywordHover({ label: item.name, icon: item.img, kicker: "Passive", descHtml: html || null }, { x: b.right, y: b.top - 14 });
+  _tipRow = row; row.classList.add("is-tip-open");
 }
 
 function buildRow({ item, container }) {
@@ -264,7 +285,7 @@ function buildRow({ item, container }) {
   refresh();
   row.addEventListener("click", async (ev) => {
     const btn = ev.target.closest?.(".mode-btn");
-    if (!btn) return;
+    if (!btn) { ev.stopPropagation(); toggleRowTip(row, item); return; }
     ev.stopPropagation();
     const next = btn.dataset.mode;
     if (next === readMode(item)) return;
@@ -320,8 +341,9 @@ export function showPassiveManager({ actor }) {
   requestAnimationFrame(() => root.classList.add("is-visible"));
 
   // Close behaviour — Escape, click on Close, click outside the card.
-  const onKey = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } };
-  const onRoot = (ev) => { if (ev.target === root) close(); };
+  // Escape: the open text panel first, then the manager
+  const onKey = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); if (_tipRow) hideRowTip(); else close(); } };
+  const onRoot = (ev) => { if (ev.target === root) close(); else if (!ev.target.closest?.(".fud-passive-mgr-row")) hideRowTip(); };
   const close = () => {
     document.removeEventListener("keydown", onKey, true);
     root.removeEventListener("click", onRoot);
