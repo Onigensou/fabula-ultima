@@ -115,6 +115,7 @@ export async function runClarityPicks(actor, ctx) {
     made++;
     console.log(TAG, `${actor.name}: Clarity → ${R.benefitLine({ k, v })}`);
     // Resonant Clarity: share this one?
+    let holders = [];
     const after = skillsOf(actor);
     if (R.shareOpen(stateOf(actor), after.clarity, after.resonant)) {
       let yes = share, to;
@@ -137,10 +138,47 @@ export async function runClarityPicks(actor, ctx) {
           if (picked?.length) { yes = true; to = picked; break; }
         }
       }
-      if (yes) await storeOp(actor, "share", to ? { to } : {});
+      if (yes) {
+        const sh = await storeOp(actor, "share", to ? { to } : {});
+        if (sh?.ok !== false) holders = to ?? (await import("./monk-passives.js")).battleAllies(actor).slice(0, 3).map((a) => a.uuid);
+      }
     }
+    // the benefit goes on: the engine's rising buff lines on the Monk, then on each ally holding the share, + the chime
+    await playClarityBuff(actor, holders);
   }
   return made;
+}
+
+// ── "Clarity goes on" (approved spend mockup r4, user 12-22): passive-fallback's buff beat (lines up, #ffb347, Up1),
+// the Monk first and the share holders 110 ms apart, plus the Bell3 chime. One pseudo play from the acting client
+// (the Battle Director's), so every client sees it.
+const CLARITY_BUFF = { chime: "Soundboard/Bell3.ogg", vol: 0.35 };
+export async function playClarityBuff(actor, holderActorUuids = []) {
+  try {
+    if (game.settings.get("fabula-ultima-companion", "defaultActionAnimations") === "off") return false;
+  } catch { /* setting missing: play */ }
+  try {
+    const { tokenOf } = await import("./monk-play.js");
+    const own = tokenOf(actor);
+    if (!own?.uuid) return false;
+    const toks = [own.uuid];
+    for (const u of holderActorUuids ?? []) {
+      let a = null; try { a = fromUuidSync(u); } catch { a = null; }
+      const d = a ? tokenOf(a) : null;
+      if (d?.uuid && !toks.includes(d.uuid)) toks.push(d.uuid);
+    }
+    const { buildPassiveCfg, passiveInnerBody } = await import("../battle-director/passive-anim.js");
+    const cfg = buildPassiveCfg({ beats: [{ k: "buff", recipients: toks }], ownerTokenUuid: own.uuid });
+    const chime = cfg.sfxBase + CLARITY_BUFF.chime;
+    // not awaited: the next menu opens while the lines rise (passive-fallback does the same)
+    const p = game.ONI?.pseudo?.play?.({
+      scriptId: "fu.monk.clarity-buff",
+      scriptSource: `oni.sfx(ctx.params.chime, { volume: ${CLARITY_BUFF.vol} });\n${passiveInnerBody()}`,
+      casterTokenUuid: own.uuid, targetTokenUuids: toks, params: { cfg, chime }, meta: { source: "monk:clarity-buff" },
+    });
+    Promise.resolve(p).catch((e) => console.warn(TAG, "Clarity buff lines", e));
+    return true;
+  } catch (e) { console.warn(TAG, "Clarity buff lines", e); return false; }
 }
 
 /** Beaded Weapon: which equipped weapon. weapons = monk-play weaponsOf(). → weapon id or null (cancel) */

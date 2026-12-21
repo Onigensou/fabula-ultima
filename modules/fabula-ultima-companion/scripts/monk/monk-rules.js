@@ -84,19 +84,29 @@ export function freshBattle(st, limit, combatId = null) {
 export const dropUnpaired = (st) => ({ ...st, load: (st.load ?? []).slice(0, pairs(st.resolve)) });
 
 /**
- * Release n beads, Core first (mk-order). → { ok, state, core, resolve } (how many of each kind went) or { ok:false, error }.
+ * Release n beads. → { ok, state, core, resolve } (how many of each kind went) or { ok:false, error }.
+ * pick = { core, resolve }: the exact beads the player clicked (spend panel, user 12-22: the player picks which beads go,
+ * replacing mk-order). No pick → Core first (sims and auto paths only).
  * Marks the conflict as released (regen starts on the next turn).
  */
-export function spend(st, n) {
+export function spend(st, n, pick = null) {
   const s = readState(st), want = Math.max(0, int(n));
   if (!want) return { ok: true, state: s, core: 0, resolve: 0 };
   if (want > total(s)) return { ok: false, error: `Only ${total(s)} Soul Bead${total(s) === 1 ? "" : "s"} left.` };
-  const c = Math.min(s.core, want), r = want - c;
+  let c = Math.min(s.core, want), r = want - c;
+  if (pick && (pick.core != null || pick.resolve != null)) {
+    const pc = Math.max(0, int(pick.core)), pr = Math.max(0, int(pick.resolve));
+    if (pc + pr !== want) return { ok: false, error: `The beads you picked (${pc + pr}) do not match the ${want} to release.` };
+    if (pc > s.core) return { ok: false, error: `Only ${s.core} Core bead${s.core === 1 ? "" : "s"} left.` };
+    if (pr > s.resolve) return { ok: false, error: `Only ${s.resolve} Resolve bead${s.resolve === 1 ? "" : "s"} left.` };
+    c = pc; r = pr;
+  }
   return { ok: true, state: dropUnpaired({ ...s, core: s.core - c, resolve: s.resolve - r, released: true }), core: c, resolve: r };
 }
 
-/** Which kinds n beads would take (Core first): "ccr…" (for the take's kinds and the HUD preview). */
-export function spendKinds(st, n) {
+/** Which kinds n beads would take: "ccr…" (for the take's kinds and the HUD preview). pick as in spend, else Core first. */
+export function spendKinds(st, n, pick = null) {
+  if (pick && (pick.core != null || pick.resolve != null)) return "c".repeat(Math.max(0, int(pick.core))) + "r".repeat(Math.max(0, int(pick.resolve)));
   const s = readState(st), c = Math.min(s.core, n);
   return "c".repeat(Math.max(0, c)) + "r".repeat(Math.max(0, Math.min(s.resolve, n - c)));
 }

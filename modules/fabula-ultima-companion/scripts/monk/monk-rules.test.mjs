@@ -31,6 +31,12 @@ r = R.tick(st, 6); eq("full: no gain", r.gained, 0);
 r = R.spend(st, 5); eq("spend 5: 4 core + 1 resolve", [r.core, r.resolve, r.state.resolve], [4, 1, 1]);
 eq("over-spend refused", R.spend(st, 7).ok, false);
 eq("spendKinds", R.spendKinds(st, 5), "ccccr");
+// the player picks which beads go (spend panel, user 12-22)
+r = R.spend(st, 2, { core: 0, resolve: 2 }); eq("pick 2 resolve: core kept", [r.core, r.resolve, r.state.core, r.state.resolve], [0, 2, 4, 0]);
+r = R.spend(st, 3, { core: 2, resolve: 1 }); eq("pick 2 core + 1 resolve", [r.core, r.resolve, r.state.core, r.state.resolve], [2, 1, 2, 1]);
+eq("pick more resolve than held refused", R.spend(st, 3, { core: 0, resolve: 3 }).ok, false);
+eq("pick count must match n", R.spend(st, 2, { core: 1, resolve: 0 }).ok, false);
+eq("spendKinds with pick", R.spendKinds(st, 3, { core: 1, resolve: 2 }), "crr");
 
 // Clarity
 const cl = { ...st, core: 0, resolve: 5, load: R.normalizeLoad([{ k: "res", v: "fire" }, { k: "imm", v: "dazed", share: true }, { k: "pierce", v: "ice", share: true }, { k: "res", v: "ice" }]) };

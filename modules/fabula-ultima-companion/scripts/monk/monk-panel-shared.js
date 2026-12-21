@@ -45,6 +45,9 @@ const ORB = { r: "Resolve bead", c: "Core bead", e: "Empty place" };
  */
 export function stringHTML(o) {
   const { core = 0, res = 0, lim = 3, w, size, sag, mini = false, lift = 0, pairs = false, clarSl = 0, land = [], grab = false, next = false, sel = false } = o;
+  // the spend panel (approved mockup spend r4): picks = the slot indexes the player clicked (those exact beads rise), tag(i) = the
+  // A/B/C letter with several targets, anim = { i, dir } the bead sliding up (1) or back down (-1), click = beads are buttons
+  const { picks = null, tag = null, anim = null, click = false } = o;
   const s = slotsOf(core, res, lim), n = Math.max(1, s.length), filled = core + res, pad = mini ? size * 0.7 : size * 1.25, x0 = pad, x1 = w - size * 0.7;
   const y0 = mini ? size * 0.55 : size * 0.62, h = y0 + sag + size * (mini ? 0.55 : pairs ? 1.55 : 0.9);
   const pt = (t) => ({ x: x0 + (x1 - x0) * t, y: y0 + 4 * sag * t * (1 - t) });
@@ -55,6 +58,13 @@ export function stringHTML(o) {
   out += "</svg>";
   out += `<i class="mk-guru" style="left:${f(x0 - pad * 0.55 - size * 0.3)}px;top:${f(y0 - size * 0.3)}px;width:${f(size * 0.6)}px;height:${f(size * 0.6)}px"></i>`;
   s.forEach((k, i) => {
+    if (picks) {
+      const p = at(i), on = k !== "e" && picks.includes(i), an = anim && anim.i === i ? (anim.dir > 0 ? " rise" : " fall") : "";
+      out += `<span class="mk-bead ${k}${on ? " picked" : ""}${an}" style="left:${f(p.x - size / 2)}px;top:${f(p.y - size / 2)}px;width:${f(size)}px;height:${f(size)}px;"`
+        + (click && k !== "e" ? ` data-mkp="${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${ORB[k]}: ${on ? "marked to spend, click to keep it" : "click to spend it"}"` : "")
+        + `>${on && tag ? `<b class="mk-badge">${tag(i)}</b>` : ""}</span>`;
+      return;
+    }
     const p = at(i), lifted = k !== "e" && i >= filled - lift, ld = land.indexOf(i), isNext = next && i === filled - lift - 1;
     const drag = grab && k !== "e" && !lifted;
     out += `<span class="mk-bead ${k}${lifted ? " lifted" : ""}${ld >= 0 ? " land" : ""}${isNext ? (sel ? " next sel" : " next") : ""}" style="left:${f(p.x - size / 2)}px;top:${f(p.y - size / 2)}px;width:${f(size)}px;height:${f(size)}px;${ld >= 0 ? `animation-delay:${ld * 0.18}s` : ""}"${drag ? ` data-mkbead="${i}" tabindex="0" role="button" aria-label="${ORB[k]}: drag onto a target"` : ""}${mini ? "" : ` data-tip="bead:${k}"`}></span>`;

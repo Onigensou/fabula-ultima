@@ -15,7 +15,8 @@
  *                    affinities), RESOLVE (here: spend the beads + MP, play the take).
  *   monk_turn_start  (turn_start force row on Soul Beads) +2 Resolve after the first release; the loadout unlocks.
  *   monk_turn_end    (turn_end force row on Soul Beads) the loadout locks.
- * Beads spend Core first (decision mk-order); every bead costs 2 MP except Beaded Weapon (40 MP, the skill's cost).
+ * The player picks which beads go (the spend panel returns pick { core, resolve }, user 12-22, replacing mk-order); sims and
+ * auto paths spend Core first. Every bead costs 2 MP except Beaded Weapon (40 MP, the skill's cost).
  */
 import * as R from "./monk-rules.js";
 import { skillsOf, stateOf, levelOf, op as storeOp, skillItem, isMonk, viewOf, limitOf, curMp, MOD } from "./monk-store.js";
@@ -60,8 +61,30 @@ export function baseSpec(actor, mode, extra = {}) {
 }
 const targetRow = (u, monk) => {
   const d = tokDoc(u), a = d?.actor ?? null, p = a?.system?.props ?? {};
-  return { tokenUuid: u, actorUuid: a?.uuid ?? null, name: d?.name ?? a?.name ?? "?", img: d?.texture?.src ?? a?.img ?? "", hp: num(p.current_hp), maxHp: num(p.max_hp), mp: num(p.current_mp), maxMp: num(p.max_mp), self: !!a && !!monk && (a === monk || a.uuid === monk.uuid) };
+  return { tokenUuid: u, actorUuid: a?.uuid ?? null, name: d?.name ?? a?.name ?? "?", img: d?.texture?.src ?? a?.img ?? "", face: a?.img ?? d?.texture?.src ?? "", hp: num(p.current_hp), maxHp: num(p.max_hp), mp: num(p.current_mp), maxMp: num(p.max_mp), self: !!a && !!monk && (a === monk || a.uuid === monk.uuid) };
 };
+
+const propNum = (a, keys) => { const p = a?.system?.props ?? {}; for (const k of keys) { const n = Number(p[k]); if (Number.isFinite(n)) return n; } return 0; };
+/** A foe's DEF / M.DEF for the spend summary, only once the party has Studied it (the action card's own gate, heal-warning.js). */
+async function defsOf(u, monk) {
+  const d = tokDoc(u), a = d?.actor;
+  if (!a) return { def: null, mdef: null };
+  let known = true;
+  try {
+    const { speciesKnown } = await import("../battle-director/heal-warning.js");
+    known = speciesKnown({ casterDisposition: Number(tokenOf(monk)?.disposition ?? 1), targetDisposition: Number(d.disposition),
+      uuids: [d.actorId ? `Actor.${d.actorId}` : null, a.uuid].filter(Boolean), enc: globalThis.FUCompanion?.api?.encyclopedia });
+  } catch { known = true; }
+  return known ? { def: propNum(a, ["defense", "current_def", "def"]), mdef: propNum(a, ["magic_defense", "current_mdef", "mdef"]) } : { def: null, mdef: null };
+}
+/** The beads the panel says were clicked → { core, resolve } or null (auto: Core first). Refused when it no longer fits. */
+function pickOf(res, st, beads) {
+  const p = res?.pick;
+  if (!p || typeof p !== "object") return { pick: null };
+  const pick = { core: Math.max(0, Math.trunc(num(p.core))), resolve: Math.max(0, Math.trunc(num(p.resolve))) };
+  if (pick.core + pick.resolve !== beads || pick.core > num(st.core) || pick.resolve > num(st.resolve)) return { bad: true };
+  return { pick };
+}
 
 /** The computer's pick (sims / no human). Test seam: __FU_MONK_TEST_PLAN = { renewal|shot|fortress|beaded: result | [results] }. */
 export function autoPlan(spec) {
@@ -146,12 +169,15 @@ export async function runSplit(row, ctx) {
   const perBead = mode === "renewal" ? R.renewalPerBead(levelOf(actor)) : R.shotPerBead(sk.shot);
   const maxTargets = mode === "renewal" ? 3 : 99;
   // enemies: no numbers for players (spec contract)
-  const specTargets = mode === "shot" ? targets.map(({ tokenUuid, actorUuid, name, img }) => ({ tokenUuid, actorUuid, name, img })) : targets;
+  // (the spend summary shows a foe's DEF / M.DEF only once it is Studied, like the action card)
+  const specTargets = mode === "shot" ? await Promise.all(targets.map(async ({ tokenUuid, actorUuid, name, img, face }) => ({ tokenUuid, actorUuid, name, img, face, ...(await defsOf(tokenUuid, actor)) }))) : targets;
   const res = await askPanel(baseSpec(actor, mode, { perBead, maxTargets, targets: specTargets }), ctx);
   if (!res) return no(null, "cancelled");
   const chk = R.checkSplit(res.split, { avail, mp, allowed: uuids, maxTargets, kind: "hpmp" });
   if (!chk.ok) return no(`${mode === "renewal" ? "Soul Renewal" : "Spirit Shot"}: ${chk.error}`, "invalid");
-  v.mk_plan = JSON.stringify({ mode, split: chk.split, beads: chk.beads, perBead });
+  const pk = pickOf(res, st, chk.beads);
+  if (pk.bad) return no("Your Soul Beads changed. Pick the beads again.", "invalid");
+  v.mk_plan = JSON.stringify({ mode, split: chk.split, beads: chk.beads, perBead, ...(pk.pick ? { pick: pk.pick } : {}) });
   v.mk_n = chk.beads; v.mk_mp = chk.mp;
   if (mode === "shot") {
     // the card's hit line per target: an all-MP target is rolled against its Magic Defense
@@ -180,7 +206,7 @@ export async function runPay(row, ctx) {
     return { ok: true, kind: "monk_pay", applied: [] };
   }
   if (curMp(actor) < num(v.mk_mp)) { ui.notifications?.warn(`Not enough MP (${v.mk_mp} needed).`); return { ok: false, kind: "monk_pay", reason: "no-mp", abort: true }; }
-  const res = await storeOp(actor, "spend", { n: plan.beads, why: plan.mode, to: beadTargets(plan.split) });
+  const res = await storeOp(actor, "spend", { n: plan.beads, why: plan.mode, to: beadTargets(plan.split), pick: plan.pick ?? null });
   if (!res?.ok) { ui.notifications?.warn(`Your Soul Beads changed (${res?.reason ?? "failed"}).`); return { ok: false, kind: "monk_pay", reason: res?.reason ?? "failed", abort: true }; }
   v.mk_done = JSON.stringify({ kinds: res.kinds ?? "", n: plan.beads });
   return { ok: true, kind: "monk_pay", applied: [] };
@@ -309,18 +335,51 @@ export async function previewFortress(row, ctx) {
   const p = ctx.payload ?? {};
   const mine = sideOf(actor);
   const raw = [...new Set((p.targetTokenUuids ?? p.targets ?? ctx.actionTargetUuids ?? []).map(uuidOf).filter(Boolean))];
-  const uuids = raw.filter((u) => { const a = tokDoc(u)?.actor; return a && (sideOf(a) === mine); });
+  // The live card (director actionResult): who is really hit and for how much. A missed creature takes nothing, so it is
+  // not offered. Payload `sourceActorUuid` on this trigger is the SUBJECT (the Monk), never the attacker.
+  const ar = arOf(ctx);
+  const rowOf = (u) => (Array.isArray(ar?.perTargetResults) ? ar.perTargetResults.find((r) => r?.tokenUuid === u) : null) ?? null;
+  const uuids = raw.filter((u) => { const a = tokDoc(u)?.actor; const r = rowOf(u); return a && (sideOf(a) === mine) && !(r && r.hit === false); });
   if (!uuids.length) return { ok: false, abort: true };
   const sk = skillsOf(actor), perBead = R.fortressPerBead(sk.fortress);
-  const attacker = p.attackerActor ?? (p.sourceActorUuid ? tokDoc(p.sourceActorUuid) : null);
-  const incoming = { attackerName: attacker?.name ?? p.attackerName ?? "", actionName: p.skillName ?? p.actionName ?? p.itemName ?? "", element: p.damageType ?? p.element ?? null };
-  const targets = uuids.map((u) => ({ ...targetRow(u, actor), damage: null }));
+  let attackerName = ar?.attacker?.name ?? "";
+  if (!attackerName) { try { attackerName = (p.attackerActorUuid ? fromUuidSync(p.attackerActorUuid)?.name : null) ?? p.attackerActor?.name ?? ""; } catch { attackerName = ""; } }
+  const incoming = { attackerName, actionName: ar?.skillName ?? p.sourceSkillName ?? p.actionName ?? "", element: ar?.damageType ?? p.damageType ?? p.element ?? null };
+  const targets = uuids.map((u) => {
+    const r = rowOf(u);
+    if (r) return { ...targetRow(u, actor), damage: Math.max(0, Number(r.damage) || 0), raw: Math.max(0, Number(r.rawDamage ?? r.damage) || 0), aff: r.affinity ?? null };
+    const d = u === uuidOf(p.subjectTokenUuid) ? Number(p.incomingDamage) : NaN;
+    return { ...targetRow(u, actor), damage: Number.isFinite(d) ? Math.max(0, d) : incomingOf(p, u) };
+  });
   const res = await askPanel(baseSpec(actor, "fortress", { perBead, maxTargets: 3, incoming, targets }), ctx);
   if (!res) return { ok: false, abort: true };
   const chk = R.checkSplit(res.split, { avail: R.total(st), mp, allowed: uuids, maxTargets: 3, kind: "n" });
   if (!chk.ok) { ui.notifications?.warn(`Spiritual Fortress: ${chk.error}`); return { ok: false, abort: true }; }
+  const pk = pickOf(res, st, chk.beads);
+  if (pk.bad) { ui.notifications?.warn("Spiritual Fortress: your Soul Beads changed. Pick the beads again."); return { ok: false, abort: true }; }
   v.mk_fort = JSON.stringify(chk.split); v.mk_per = perBead; v.mk_n = chk.beads; v.mk_mp = chk.mp;
+  if (pk.pick) v.mk_pick = JSON.stringify(pk.pick);
   return { ok: true, split: chk.split, beads: chk.beads, perBead };
+}
+/** The action on the card right now (the director's actionResult), or null. */
+function arOf(ctx) {
+  try { return ctx?.director?.ctx?.actionResult ?? globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.()?.ctx?.actionResult ?? null; } catch { return null; }
+}
+/** The damage a creature is about to take from the incoming action (the reaction payload's per-target rows), or null. */
+function incomingOf(p, u) {
+  const lists = [p?.perTargetResults, p?.actionResult?.perTargetResults, p?.perTargets, p?.targetResults];
+  const tg = [p?.targets, p?.actionResult?.targets];
+  for (let li = 0; li < lists.length; li++) {
+    const L = lists[li];
+    if (!Array.isArray(L)) continue;
+    for (let i = 0; i < L.length; i++) {
+      const r = L[i], id = r?.tokenUuid ?? (Array.isArray(tg[li > 1 ? 0 : li]) ? uuidOf(tg[li > 1 ? 0 : li][i]) : null);
+      if (id !== u) continue;
+      const d = Number(r?.damage ?? r?.amount ?? r?.finalDamage);
+      if (Number.isFinite(d)) return Math.max(0, d);
+    }
+  }
+  return null;
 }
 /** RESOLVE: spend the beads + MP, play the take. The cut itself is the card mutation (card-mutations.js). */
 export async function runFortress(row, ctx) {
@@ -330,7 +389,7 @@ export async function runFortress(row, ctx) {
   if (paidFortress.has(v)) return { ok: true, kind: "monk_fortress", reused: true };
   paidFortress.add(v);
   const beads = R.splitTotal(split), mp = R.mpFor(beads);
-  const res = await storeOp(actor, "spend", { n: beads, why: "fortress", to: beadTargets(split) });
+  const res = await storeOp(actor, "spend", { n: beads, why: "fortress", to: beadTargets(split), pick: parse(v.mk_pick) });
   if (!res?.ok) { console.warn(TAG, `Spiritual Fortress: the beads changed (${res?.reason})`); return { ok: false, kind: "monk_fortress", reason: res?.reason ?? "spend-failed" }; }
   try { await actor.update({ "system.props.current_mp": Math.max(0, curMp(actor) - mp) }); } catch (e) { console.warn(TAG, "Spiritual Fortress MP", e); }
   const skill = skillItem(actor, "fortress") ?? ctx.skill ?? null;

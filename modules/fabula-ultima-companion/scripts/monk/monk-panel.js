@@ -8,19 +8,22 @@
  *
  *   openBeadPanel({ spec, externalCancel, mirror }) → Promise<result | null>   (null = cancel / skip / × / Escape / externalCancel)
  *   spec = { mode, actorUuid, name, img, view (viewOf), mp, maxMp, level, … per mode (monk-build contract) }
- *   results: renewal / shot → { split: [{ tokenUuid, hp, mp }] }   fortress → { split: [{ tokenUuid, n }] }
+ *   results: renewal / shot → { split: [{ tokenUuid, hp, mp }], pick: { core, resolve } }   fortress → { split: [{ tokenUuid, n }], pick }
  *            beaded → { weaponId }                                 clarity → null (edits are saved as they happen)
  *   watchPanel({ spec }) → { apply(state), close() }   the other players' read-only copy (monk-panel-watch.js)
  *   specFor(actor, mode, extra) → a clarity / peek spec from the live actor;  peekPanel(actor) toggles the peek
  *
- * Beads: drag one from the string onto a target (pointer events), or click / Enter on a target to add one, Backspace / the −
- * button to take one back; click a placed bead to switch HP / MP; drag a placed bead to another target or back to the string.
+ * Spend (Spirit Shot / Soul Renewal / Spiritual Fortress): the approved lacquer spend card (mockup orbit/spend.src.html r4,
+ * user 12-22). The targets come from BD targeting, so no target cards: a summary per target at the top, then the string. Click
+ * (or Enter / Space on) the exact bead to spend: it slides up and glows; click it again to keep it. Marked beads are dealt
+ * round-robin over the targets; − / + moves one between targets, HP / MP per target (Fortress: none). The player picks Core or
+ * Resolve this way (pick { core, resolve }, replacing mk-order). No description box: Cancel / Release is the last row.
  * Clarity rows: ⋮⋮ drag or ▲▼, value picker, Share tick (Resonant Clarity), recipients (skipped when every ally is covered,
  * decision mk-resonant "auto"). Tooltips are our own panel (data-tip), never title=.
  */
 import * as R from "./monk-rules.js";
 import { hostClassHud, dockBottomAbovePlate } from "../shared/class-hud-host.js";
-import { LAC, ensureLacCss, head as lacHead } from "./monk-lacquer.js";
+import { LAC, ensureLacCss, head as lacHead, swoosh, seal } from "./monk-lacquer.js";
 import { ICON, esc, KIND, optIcon, optName, optPool, ELCOL, ST_TEXT, elIcon, stringHTML, slotsOf, ensureBeadCss, alliesOf, recipsShown, skillLines } from "./monk-panel-shared.js";
 import { sendPanelWatch } from "./monk-panel-watch.js";
 
@@ -78,7 +81,7 @@ function placeHost(root) {
     left = r.left + 66 * s;
     bottom = dockBottomAbovePlate(r, s);
   }
-  const w = 600 * s + 16;
+  const w = (root.querySelector(".fu-mklac.mkp") ? LAC.spend.w : 600) * s + 16;
   left = Math.max(8, Math.min(left, window.innerWidth - w));
   host.style.left = `${Math.round(left)}px`;
   host.style.bottom = `${Math.round(bottom)}px`;
@@ -166,10 +169,11 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     v: v0, mp: num(spec.mp), maxMp: num(spec.maxMp), level: num(spec.level),
     perBead: num(spec.perBead), maxTargets: num(spec.maxTargets) || 3,
     targets: Array.isArray(spec.targets) ? spec.targets : [], incoming: spec.incoming ?? null, weapons: Array.isArray(spec.weapons) ? spec.weapons : [],
-    picks: [], sel: false, wpn: null, rows: rowsFrom(v0.load), recips: v0.recips ?? null, picker: -1,
+    picks: [], tmode: [], anim: null, sel: false, wpn: null, rows: rowsFrom(v0.load), recips: v0.recips ?? null, picker: -1,
     allies: Array.isArray(spec.allies) ? spec.allies : [], toast: "", landBeads: [], landPick: -1, popRow: -1,
     landed: Math.max(0, num(spec.landed)), reason: spec.reason ?? null, hover: null,
   };
+  H.tmode = H.targets.map(() => "hp");
   if (H.landed) H.landBeads = Array.from({ length: Math.min(H.landed, v0.resolve) }, (_, i) => v0.resolve - Math.min(H.landed, v0.resolve) + i);
   const sk = () => H.v.sk ?? {};
   const core = () => H.v.core, res = () => H.v.resolve, lim = () => H.v.limit, total = () => H.v.core + H.v.resolve;
@@ -201,62 +205,102 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   }
 
   const tgName = (t) => (t.self ? `${t.name} (you)` : t.name);
-  function portrait(t, foe) {
-    return `<span class="mk-face${foe ? " foe" : ""}">${t.img ? `<img src="${esc(t.img)}" alt="">` : ""}</span>`;
-  }
-  function targetHTML(t) {
-    const id = t.tokenUuid, mode = H.mode, per = H.perBead;
-    const mine = H.picks.map((p, i) => ({ ...p, i })).filter((p) => p.t === id), n = mine.length;
-    const distinct = new Set(H.picks.map((p) => p.t)), full = !distinct.has(id) && distinct.size >= H.maxTargets;
-    const nm = tgName(t);
-    let stat = "", prev = "";
-    if (mode === "renewal") {
-      const hpM = Math.max(1, num(t.maxHp, 1)), mpM = Math.max(1, num(t.maxMp, 1)), hpV = num(t.hp), mpV = num(t.mp);
-      const hp = mine.filter((p) => p.r === "hp").length * per, mp = mine.filter((p) => p.r === "mp").length * per;
-      const w = (x, m) => Math.max(0, Math.min(100, (x / m) * 100)).toFixed(1);
-      stat = `<span class="mk-bars"><i class="hp" style="width:${w(hpV, hpM)}%"></i>${hp ? `<i class="hp gain" style="left:${w(hpV, hpM)}%;width:${w(Math.min(hp, hpM - hpV), hpM)}%"></i>` : ""}</span>`
-        + `<span class="mk-bars mp"><i class="mp" style="width:${w(mpV, mpM)}%"></i>${mp ? `<i class="mp gain" style="left:${w(mpV, mpM)}%;width:${w(Math.min(mp, mpM - mpV), mpM)}%"></i>` : ""}</span>`;
-      prev = [hp ? `<b class="k-hp">+${hp} HP</b>` : "", mp ? `<b class="k-mp">+${mp} MP</b>` : ""].filter(Boolean).join(" ") || `<span class="mk-dim">HP ${hpV}/${num(t.maxHp)} · MP ${mpV}/${num(t.maxMp)}</span>`;
-    } else if (mode === "shot") {
-      const hp = mine.filter((p) => p.r === "hp").length, mp = mine.filter((p) => p.r === "mp").length;
-      stat = `<span class="mk-def"><span class="${hp ? "on" : ""}" data-tip="def">DEF</span><span class="${mp ? "on m" : "m"}" data-tip="mdef">M.DEF</span></span>`;
-      prev = [hp ? `<b class="k-dmg">−${hp * per} HP</b>` : "", mp ? `<b class="k-mp">−${mp * per} MP</b>` : ""].filter(Boolean).join(" ") || '<span class="mk-dim">no beads</span>';
-    } else if (mode === "fortress") {
-      const dmg = t.damage == null ? null : num(t.damage), red = n * per, d = dmg == null ? null : Math.max(0, dmg - red), el = H.incoming?.element || "physical";
-      stat = `<span class="mk-inc"><img src="${elIcon(el)}" alt="">${dmg == null ? `<b style="color:${ELCOL[el] ?? "#7a4ac8"}">?</b>` : n ? `<s>${dmg}</s> <b class="k-el" style="color:${darkerEl(el)}">${d}</b>` : `<b style="color:${darkerEl(el)}">${dmg}</b>`}</span>`;
-      prev = n ? `<b class="k-shield">−${red} before affinities</b>` : '<span class="mk-dim">no beads</span>';
-    }
-    const orbs = mine.map((p) => `<span class="mk-orb ${mode === "fortress" ? "" : p.r}${p.i === H.landPick ? " land" : ""} ${p.i < core() ? "c" : "r"}"${ro() ? "" : ` data-mkpick="${p.i}" role="button" tabindex="0"`} data-tip="pick:${mode}:${p.r}"><i>${mode === "fortress" ? "" : p.r.toUpperCase()}</i></span>`).join("");
-    return `<div class="mk-tg${n ? " has" : ""}${full ? " full" : ""}" data-mkdrop="${esc(id)}"${ro() ? "" : ` tabindex="0" role="button" aria-label="${esc(nm)}: add a bead (Enter), take one back (Backspace)"`} data-tip="tg:${esc(id)}">
-      ${portrait(t, mode === "shot")}<span class="mk-tn">${esc(nm)}</span>${stat}<span class="mk-orbs">${orbs || '<span class="mk-slot">drop beads</span>'}</span><span class="mk-prev">${prev}</span>
-      ${n && !ro() ? `<button type="button" class="mk-minus" data-mkminus="${esc(id)}" aria-label="Take one bead back from ${esc(nm)}">−</button>` : ""}</div>`;
-  }
-  // element colour on the light card face (the mockup's dark purple for Dark; a readable shade for the pale ones)
-  function darkerEl(el) { return { dark: "#7a4ac8", light: "#b08a1c", ice: "#2f74c4", air: "#1f9b78", bolt: "#a88a10", fire: "#d23a2e", earth: "#a06a22", poison: "#6a9a1c", physical: "#6b5a3c" }[el] ?? "#7a4ac8"; }
 
-  function splitHTML() {
-    const mode = H.mode, n = H.picks.length, c = R.mpFor(n), per = H.perBead, maxT = H.maxTargets;
-    const titles = {
-      renewal: [SKILL_NAME.renewal, `Up to ${maxT} creatures · each bead restores <b class="k-hp">${per} HP</b> or <b class="k-mp">${per} MP</b>`],
-      shot: [SKILL_NAME.shot, `【<b>DEX + WLP</b>】 check · each bead deals <b class="k-dmg">${per}</b>, ignores Resistances · HP beads vs DEF, MP beads vs M.DEF`],
-      fortress: [SKILL_NAME.fortress, `Reaction · up to ${maxT} of the targets · each bead: <b class="k-shield">−${per} damage</b> before affinities`],
-    }[mode];
-    const pill = H.watch ? watchPill() : `<span class="mk-pill${n ? " go" : ""}">${n} bead${n === 1 ? "" : "s"} · <b class="k-mp">${c} MP</b></span>`;
-    let ask = "";
-    if (mode === "fortress" && H.incoming) {
-      const inc = H.incoming, el = inc.element || "physical", dm = [...new Set(H.targets.map((t) => t.damage).filter((x) => x != null))];
-      const elName = (R.EL_LABEL[el] ?? el).toLowerCase();
-      ask = `<div class="mk-ask"><img src="${elIcon(el)}" alt=""><span><b>${esc(inc.attackerName ?? "A foe")}</b> uses <b>${esc(inc.actionName ?? "an attack")}</b> → ${H.targets.map((t) => esc(t.name)).join(", ")} · <b style="color:${ELCOL[el] ?? "#d6b0ff"}">${dm.length === 1 ? `${num(dm[0])} ${esc(elName)} each` : `${esc(elName)} damage`}</b></span></div>`;
+  // ───────── the spend card (approved mockup spend r4). H.picks = [{ i: slot index, t: target index }] in click order
+  const kindsNow = () => slotsOf(core(), res(), lim());
+  const allocOf = () => { const a = H.targets.map(() => 0); for (const p of H.picks) a[p.t] = (a[p.t] || 0) + 1; return a; };
+  const nextT = () => { const a = allocOf(); let b = 0; for (let i = 1; i < a.length; i++) if (a[i] < a[b]) b = i; return b; };
+  const lastOf = (t) => { for (let k = H.picks.length - 1; k >= 0; k--) if (H.picks[k].t === t) return k; return -1; };
+  let animT = null;
+  const setAnim = (i, dir) => { H.anim = { i, dir }; clearTimeout(animT); animT = setTimeout(() => { H.anim = null; }, LAC.spend.animMs); };
+  function freeSlot() { const k = kindsNow(); for (let i = k.length - 1; i >= 0; i--) if (k[i] !== "e" && !H.picks.some((p) => p.i === i)) return i; return -1; }
+  function mark(i, t) {
+    if (i == null) i = freeSlot();
+    if (i < 0 || kindsNow()[i] === "e" || H.picks.some((p) => p.i === i) || !H.targets.length) return false;
+    H.picks.push({ i, t: t ?? nextT() }); setAnim(i, 1); return true;
+  }
+  function unmark(i) { const k = H.picks.findIndex((p) => p.i === i); if (k < 0) return false; H.picks.splice(k, 1); setAnim(i, -1); return true; }
+  // the mockup's sounds: Cursor1 on a mark, Cancel1 on a keep (0.3)
+  const beadSfx = (key) => { import("../battle-director/director-sfx.js").then((m) => m.playSfx?.(`${LAC.spend.sfxBase}${key}.ogg`, LAC.spend.sfxVol)).catch(() => {}); };
+  function toggleBead(i) {
+    if (!isSplit() || ro()) return;
+    const was = H.picks.some((p) => p.i === i);
+    if (!(was ? unmark(i) : mark(i))) return;
+    beadSfx(was ? "Cancel1" : "Cursor1"); paint();
+  }
+  function plusT(i) {   // move a bead TO this target (from the target with the most), or mark a new one for it
+    const a = allocOf(); let from = -1;
+    for (let j = 0; j < a.length; j++) if (j !== i && a[j] > 0 && (from < 0 || a[j] > a[from])) from = j;
+    if (from >= 0) H.picks[lastOf(from)].t = i; else if (!mark(null, i)) return;
+    paint();
+  }
+  function minusT(i) {   // move a bead FROM this target to the target with the fewest
+    const k = lastOf(i), a = allocOf(); if (k < 0) return; let to = -1;
+    for (let j = 0; j < a.length; j++) if (j !== i && (to < 0 || a[j] < a[to])) to = j;
+    if (to < 0) return; H.picks[k].t = to; paint();
+  }
+  const elOf = () => String(H.incoming?.element || "physical").toLowerCase();
+  const elLow = (el) => String(R.EL_LABEL[el] ?? el).toLowerCase();
+  // Fortress cuts BEFORE affinities (book): the card's number is affinity(raw); after the cut it is affinity(raw − cut).
+  function afterCut(t, cut) {
+    const dmg = Math.max(0, Number(t.damage) || 0);
+    if (t.raw == null || !t.aff) return Math.max(0, dmg - cut);
+    const base = Math.max(0, Number(t.raw) - cut), a = String(t.aff).toUpperCase();
+    if (a === "VU") return base * 2;
+    if (a === "RS") return Math.floor(base / 2);
+    if (a === "IM") return 0;
+    if (a === "AB") return dmg;
+    return base;
+  }
+  function lineHTML(t, i, alloc) {
+    const n = alloc[i] || 0, m = H.tmode[i] === "mp" ? "mp" : "hp", multi = H.targets.length > 1, per = H.perBead, s = n === 1 ? "" : "s";
+    let mid = "", out = "";
+    if (H.mode === "shot") {
+      const dv = (x) => (x == null ? "" : ` ${num(x)}`);
+      mid = `${n} ${m.toUpperCase()} bead${s}`;
+      out = n ? (m === "hp" ? `<span class="k-dmg">${n * per} damage</span><small>vs DEF${dv(t.def)}</small>` : `<span class="k-mp">${n * per} MP lost</span><small>vs M.DEF${dv(t.mdef)}</small>`) : "<small>no beads</small>";
+    } else if (H.mode === "renewal") {
+      mid = `${n} bead${s}`;
+      out = n ? (m === "hp" ? `<span class="k-hp">+${n * per} HP</span>` : `<span class="k-mp">+${n * per} MP</span>`) : "<small>no beads</small>";
+    } else {
+      const dmg = t.damage == null ? null : num(t.damage), el = elLow(elOf());
+      mid = `${n} bead${s}`;
+      if (dmg == null) out = n ? `<span class="k-shield">cuts ${n * per} damage</span><small>before affinities</small>` : "<small>no beads</small>";
+      else { const after = afterCut(t, n * per), cut = Math.max(0, dmg - after); out = n ? `<span class="k-shield">cuts ${cut} damage</span><small>${dmg} → ${after} ${esc(el)}</small>` : `<small>takes ${dmg} ${esc(el)}</small>`; }
     }
-    const nT = H.targets.length, cols = Math.max(1, Math.min(nT, 5));
-    const hint = H.watch ? `<span class="mk-hint">${esc(H.name)} is placing beads…</span>`
-      : `<span class="mk-hint">Drag a bead onto a ${mode === "shot" ? "foe" : "portrait"} · or click / Enter on a target to add one${mode === "fortress" ? "" : " · click a placed bead to switch HP / MP"}</span>`;
-    const over = c > H.mp;
-    const btns = H.watch ? "" : `<span class="mk-btns"><button type="button" class="mk-btn" data-mkz="${mode === "fortress" ? "skip" : "cancel"}">${mode === "fortress" ? "Let it hit" : "Cancel"}</button><button type="button" class="mk-btn go" data-mkz="go"${n && !over ? "" : " disabled"}>Release ${n} · <b class="k-mp">${c} MP</b></button></span>`;
-    return `<div class="mk-card${H.watch ? " ro" : ""}">${ask}${head(ICON[mode], titles[0], titles[1], pill, "sk:" + mode)}
-      ${strip({ lift: n, grab: !ro(), next: !ro(), sel: H.sel })}
-      <div class="mk-tgs${nT > 4 ? " many" : ""}" style="--cols:${cols}">${H.targets.map(targetHTML).join("") || '<span class="mk-hint">No one to choose.</span>'}</div>
-      <div class="mk-foot">${afterLine(n)}${btns}</div>${hint}</div>`;
+    const live = !ro();
+    const tog = H.mode === "fortress" ? "" : `<span class="tog"><button type="button" class="hp" data-mkmode="${i}:hp" aria-pressed="${m === "hp"}"${live ? "" : " disabled"}>HP</button><button type="button" class="mp" data-mkmode="${i}:mp" aria-pressed="${m === "mp"}"${live ? "" : " disabled"}>MP</button></span>`;
+    const canPlus = H.picks.length < total() || alloc.some((x, j) => j !== i && x > 0);
+    const pm = multi ? `<button type="button" data-mkpm="${i}" ${n && live ? "" : "disabled"} aria-label="Move a bead away from ${esc(t.name)}">−</button><span class="n">${n}</span><button type="button" data-mkpp="${i}" ${canPlus && live ? "" : "disabled"} aria-label="Move a bead to ${esc(t.name)}">+</button>` : "";
+    const face = t.face || t.img || "";
+    return `<div class="mkp-sline${n ? "" : " zero"}">${face ? `<img class="f" src="${esc(face)}" alt="">` : '<span></span>'}<span class="who"><b>${esc(t.name)}</b><small>${mid}</small></span><span class="res">${out}</span><span class="mkp-ctl">${pm}${tog}</span></div>`;
+  }
+  function spendHTML() {
+    const mode = H.mode, n = H.picks.length, cost = R.mpFor(n), over = cost > H.mp, T = H.targets, per = H.perBead, alloc = allocOf();
+    const sk = {
+      shot: [SKILL_NAME.shot, `【DEX + WLP】 check · each bead deals <b class='k-dmg'>${per}</b>, ignores Resistances · HP beads vs DEF, MP beads vs M.DEF`, "Cancel"],
+      renewal: [SKILL_NAME.renewal, `Up to ${H.maxTargets} creatures · each bead restores <b class='k-hp'>${per} HP</b> or <b class='k-mp'>${per} MP</b>`, "Cancel"],
+      fortress: [SKILL_NAME.fortress, `Reaction · up to ${H.maxTargets} of the targets · each bead cuts <b class='k-shield'>${per} damage</b> before affinities`, "Let it hit"],
+    }[mode];
+    let ask = "";
+    if (mode === "fortress") {
+      const inc = H.incoming ?? {}, el = elOf(), dm = [...new Set(T.map((t) => t.damage).filter((x) => x != null).map(num))];
+      const col = el === "fire" ? LAC.spend.fire : (ELCOL[el] ?? LAC.spend.fire);
+      ask = `<div class="mkp-ask"><img src="${elIcon(el)}" alt=""><span><b>${esc(inc.attackerName || "A foe")}</b> uses <b>${esc(inc.actionName || "an attack")}</b> → ${T.map((t) => esc(t.name)).join(", ")} · <b style="color:${col}">${dm.length === 1 ? `${dm[0]} ${esc(elLow(el))} each` : `${esc(elLow(el))} damage`}</b></span></div>`;
+    }
+    const dmgAll = mode === "shot" ? T.reduce((a, t, i) => a + (H.tmode[i] !== "mp" ? (alloc[i] || 0) * per : 0), 0) : 0;
+    const kinds = kindsNow(), pc = H.picks.filter((p) => kinds[p.i] === "c").length, pr = n - pc;
+    const tag = T.length > 1 ? (i) => { const p = H.picks.find((x) => x.i === i); return p ? String.fromCharCode(65 + p.t) : ""; } : null;
+    const str = stringHTML({ core: core(), res: res(), lim: lim(), ...LAC.spend.string, picks: H.picks.map((p) => p.i), tag, anim: H.anim, click: !ro() });
+    const btns = H.watch ? `<span class="mkp-watch">${esc(H.name)} is choosing beads…</span>`
+      : `<span class="mkp-btns"><button type="button" class="mkp-btn" data-mkz="${mode === "fortress" ? "skip" : "cancel"}">${sk[2]}</button><button type="button" class="mkp-btn go" data-mkz="go"${n && !over ? "" : " disabled"}>Release ${n} · <b class="k-mp">${cost} MP</b></button></span>`;
+    return `<div class="fu-mklac mkp${H.watch ? " ro" : ""}">
+      <div class="mkl-hd">${swoosh(LAC.spend.swoosh[0], LAC.spend.swoosh[1])}<img class="mkp-skic" src="${ICON[mode]}" alt=""><span class="mkl-ttl">${sk[0]}</span>${seal()}</div>
+      <div class="mkl-sec mkp-sub">${sk[1]}</div>
+      ${ask}
+      <div class="mkp-sum">${T.map((t, i) => lineHTML(t, i, alloc)).join("")}<div class="mkp-stot"><span>${n} bead${n === 1 ? "" : "s"} · <b class="k-mp">${cost} MP</b>${dmgAll ? ` · <b class="k-dmg">${dmgAll} damage</b> in all` : ""}</span><span style="color:${over ? LAC.spend.dmg : "var(--mut)"}">MP ${H.mp} → ${H.mp - cost}${over ? " · not enough MP" : ""}</span></div></div>
+      <div class="mkl-sec"><div class="mkp-string${n ? " has-picks" : ""}">${str}<span class="mkp-note">${n ? `<b>${n}</b> marked to spend` : "Click the beads you want to spend"}</span></div></div>
+      <div class="mkp-foot"><span class="mkp-after">After: <b class="cr">${core() - pc}</b> Core · <b class="rs">${res() - pr}</b> Resolve left</span>${btns}</div></div>`;
   }
 
   // ───────── the bead tracker (the Clarity look): lacquer + gold, approved mockup mk-hud-r2 (monk-lacquer.js). Read-only:
@@ -346,7 +390,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
       <div class="mk-foot">${full ? afterLine(0, !!H.wpn) : ""}${btns}</div>${hint}</div>`;
   }
 
-  const panelHTML = () => (H.mode === "beaded" ? beadedHTML() : isSplit() ? splitHTML() : clarityHTML());
+  const panelHTML = () => (H.mode === "beaded" ? beadedHTML() : isSplit() ? spendHTML() : clarityHTML());
 
   // ───────── tooltips (our own panel, never title)
   function tipHTML(key) {
@@ -396,7 +440,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   document.body.appendChild(root);
   const host = root.querySelector(".host"), inEl = root.querySelector(".mk-in"), tipEl = root.querySelector(".mk-tip");
   // Owner: above the plate. Watchers: above the Monk's party card. GM: docked in the desk (class-hud-host.js).
-  const hudHost = hostClassHud({ root, host, kind: "monk", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Soul Beads", sfx: { sel: "[data-mkz],[data-mkpick],[data-mkopt],[data-mkminus],[data-mkbead],button" } });
+  const hudHost = hostClassHud({ root, host, kind: "monk", actorRef: spec.actorUuid, watch, ownerPlace: placeHost, apply: (st) => apply(st), label: "Soul Beads", sfx: { sel: "[data-mkz],[data-mkp],[data-mkopt],[data-mkbead],button", noClick: "[data-mkp]" } });
 
   function showTip(el) {
     const html = tipHTML(el.dataset.tip);
@@ -413,7 +457,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   function hideTip() { tipEl.classList.remove("on"); }
 
   let toastT = null, previewed = false;
-  const stateOut = () => ({ picks: H.picks, wpn: H.wpn, rows: H.rows, recips: H.recips, picker: H.picker, sel: H.sel, v: H.v, mp: H.mp, allies: H.allies });
+  const stateOut = () => ({ picks: H.picks, tmode: H.tmode, anim: H.anim, wpn: H.wpn, rows: H.rows, recips: H.recips, picker: H.picker, sel: H.sel, v: H.v, mp: H.mp, allies: H.allies });
   function paint() {
     if (done) return;
     morphInto(inEl, `${panelHTML()}${H.toast ? `<div class="mk-toast">${H.toast}</div>` : ""}`);
@@ -446,7 +490,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancelDrag);
     if (hookId != null) globalThis.Hooks?.off?.("updateActor", hookId);
-    clearTimeout(toastT);
+    clearTimeout(toastT); clearTimeout(animT);
     if (drag?.ghost) drag.ghost.remove();
     if (previewed && actor?.id) import("../battle-director/director-player-hud.js").then((m) => m.previewPlateCost?.(actor.id, null)).catch(() => {});
     root.remove();
@@ -489,11 +533,11 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
       if (done || (a.uuid !== actor.uuid && a.id !== actor.id)) return;
       const S = await store();
       if (!S.viewOf || done) return;
-      const nv = normView(S.viewOf(a)), prevRes = H.v.resolve;
+      const nv = normView(S.viewOf(a)), prevRes = H.v.resolve, prevCore = H.v.core;
       H.v = nv; H.mp = num(a.system?.props?.current_mp, H.mp); H.maxMp = num(a.system?.props?.max_mp, H.maxMp);
       if (nv.resolve > prevRes) H.landBeads = Array.from({ length: nv.resolve - prevRes }, (_, i) => prevRes + i);
       if (H.mode === "clarity" && !saveT) { H.rows = rowsFrom(nv.load); H.recips = nv.recips; }
-      if (H.picks.length > total()) H.picks.length = total();
+      if (isSplit() && (nv.core !== prevCore || nv.resolve !== prevRes)) H.picks = [];
       paint();
     });
   }
@@ -502,27 +546,15 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   }
 
   // ───────── actions
-  function addPick(t) {
-    if (!isSplit() || ro()) return;
-    if (H.picks.length >= total()) { bounce(t, "No beads left on your string"); return; }
-    if (R.mpFor(H.picks.length + 1) > H.mp) { bounce(t, "Not enough MP (2 per bead)"); return; }
-    const d = new Set(H.picks.map((p) => p.t));
-    if (!d.has(t) && d.size >= H.maxTargets) { bounce(t, `Up to ${H.maxTargets} creatures`); return; }
-    H.picks.push({ t, r: "hp" }); H.landPick = H.picks.length - 1; H.sel = false; paint();
-  }
-  function removeLast(t) { for (let i = H.picks.length - 1; i >= 0; i--) if (H.picks[i].t === t) { H.picks.splice(i, 1); break; } paint(); }
-  function togglePick(i) { const p = H.picks[i]; if (!p || H.mode !== "renewal" && H.mode !== "shot") return; p.r = p.r === "hp" ? "mp" : "hp"; H.landPick = i; paint(); }
   function release() {
     const n = H.picks.length; if (!n) return;
-    const kind = H.mode === "fortress" ? "n" : "hpmp", by = new Map();
-    for (const p of H.picks) {
-      const row = by.get(p.t) ?? (kind === "n" ? { tokenUuid: p.t, n: 0 } : { tokenUuid: p.t, hp: 0, mp: 0 });
-      if (kind === "n") row.n++; else row[p.r === "mp" ? "mp" : "hp"]++;
-      by.set(p.t, row);
-    }
-    const chk = R.checkSplit([...by.values()], { avail: total(), mp: H.mp, allowed: H.targets.map((t) => t.tokenUuid), maxTargets: H.maxTargets, kind });
+    const fort = H.mode === "fortress", alloc = allocOf();
+    const split = H.targets.map((t, i) => (!alloc[i] ? null : fort ? { tokenUuid: t.tokenUuid, n: alloc[i] }
+      : { tokenUuid: t.tokenUuid, hp: H.tmode[i] === "mp" ? 0 : alloc[i], mp: H.tmode[i] === "mp" ? alloc[i] : 0 })).filter(Boolean);
+    const chk = R.checkSplit(split, { avail: total(), mp: H.mp, allowed: H.targets.map((t) => t.tokenUuid), maxTargets: H.maxTargets, kind: fort ? "n" : "hpmp" });
     if (!chk.ok) { toast(esc(chk.error)); return; }
-    finish({ split: chk.split });
+    const kinds = kindsNow(), pc = H.picks.filter((p) => kinds[p.i] === "c").length;
+    finish({ split: chk.split, pick: { core: pc, resolve: n - pc } });
   }
   function imbue() {
     if (!(total() >= lim() && H.wpn && H.mp >= R.BEADED_MP)) return;
@@ -544,7 +576,10 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     if (Date.now() - lastDrag < 80) return;
     const opt = e.target.closest("[data-mkopt]");
     if (opt) { if (ro()) return; const [i, val] = opt.dataset.mkopt.split(","); const row = H.rows[+i]; if (!row) return; row.v = val; H.picker = -1; sinkUnset(); scheduleSave(); paint(); return; }
-    const mi = e.target.closest("[data-mkminus]"); if (mi) { removeLast(mi.dataset.mkminus); return; }
+    const bp = e.target.closest("[data-mkp]"); if (bp) { toggleBead(+bp.dataset.mkp); return; }
+    const pp = e.target.closest("[data-mkpp]"); if (pp) { if (!ro()) plusT(+pp.dataset.mkpp); return; }
+    const pm = e.target.closest("[data-mkpm]"); if (pm) { if (!ro()) minusT(+pm.dataset.mkpm); return; }
+    const md = e.target.closest("[data-mkmode]"); if (md) { if (ro()) return; const [i, m] = md.dataset.mkmode.split(":"); H.tmode[+i] = m === "mp" ? "mp" : "hp"; paint(); return; }
     const z = e.target.closest("[data-mkz]");
     if (z) {
       const k = z.dataset.mkz, i = +z.dataset.i;
@@ -568,18 +603,16 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
       return;
     }
     const w = e.target.closest('[data-mkdrop^="w:"]'); if (w) { pickWeapon(w.dataset.mkdrop.slice(2)); return; }
-    const t = e.target.closest("[data-mkdrop]"); if (t && !e.target.closest("[data-mkpick]")) { addPick(t.dataset.mkdrop); return; }
   });
   host.addEventListener("keydown", (e) => {
     if (H.watch || done || hudHost.locked) return;
     const t = e.target;
+    if (t.dataset?.mkp && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); toggleBead(+t.dataset.mkp); return; }
     if (t.dataset?.mkdrop) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (t.dataset.mkdrop.startsWith("w:")) pickWeapon(t.dataset.mkdrop.slice(2)); else addPick(t.dataset.mkdrop); }
-      else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); e.stopPropagation(); removeLast(t.dataset.mkdrop); }
+      if ((e.key === "Enter" || e.key === " ") && t.dataset.mkdrop.startsWith("w:")) { e.preventDefault(); e.stopPropagation(); pickWeapon(t.dataset.mkdrop.slice(2)); }
       return;
     }
     if (t.dataset?.mkbead && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); H.sel = !H.sel; paint(); return; }
-    if (t.dataset?.mkpick && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); togglePick(+t.dataset.mkpick); }
   });
   function onKey(e) {
     if (H.watch || done || hudHost.locked) return;
@@ -589,6 +622,8 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
       e.preventDefault(); e.stopPropagation(); return;
     }
     if (e.key === "Enter" && H.mode === "clarity" && !host.contains(e.target?.closest?.("button, [tabindex]") ?? null)) { e.preventDefault(); e.stopPropagation(); finish(null); }
+    // the spend card: Enter (not on one of its buttons or beads) releases
+    if (e.key === "Enter" && isSplit() && H.picks.length && !host.contains(e.target?.closest?.("button, [tabindex]") ?? null)) { e.preventDefault(); e.stopPropagation(); release(); }
   }
   if (!watch) window.addEventListener("keydown", onKey, true);
 
@@ -628,21 +663,13 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   function onUp(e) {
     if (!drag) return;
     const d = drag; drag = null; d.src.classList.remove("dragging");
-    if (!d.ghost) { if (d.kind === "pick") togglePick(d.i); else if (d.kind === "bead") { H.sel = !H.sel; paint(); } lastDrag = Date.now(); return; }
+    if (!d.ghost) { if (d.kind === "bead") { H.sel = !H.sel; paint(); } lastDrag = Date.now(); return; }
     d.ghost.remove(); lastDrag = Date.now(); host.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
     const over = document.elementFromPoint(e.clientX, e.clientY);
     if (over && !host.contains(over)) return;
     if (d.kind === "row") { const r = over?.closest?.("[data-mkrow]"); if (r) moveRow(d.i, +r.dataset.mkrow); return; }
     const t = over?.closest?.("[data-mkdrop]");
-    if (d.kind === "bead") { if (!t) return; if (t.dataset.mkdrop.startsWith("w:")) { if (H.wpn !== t.dataset.mkdrop.slice(2)) pickWeapon(t.dataset.mkdrop.slice(2)); } else addPick(t.dataset.mkdrop); return; }
-    // a placed bead: onto another target = move it; onto the string = take it back
-    if (over?.closest?.("[data-mkstring]")) { H.picks.splice(d.i, 1); paint(); return; }
-    const p = H.picks[d.i];
-    if (p && t && !t.dataset.mkdrop.startsWith("w:") && t.dataset.mkdrop !== p.t) {
-      const tg = t.dataset.mkdrop, dd = new Set(H.picks.filter((_, j) => j !== d.i).map((x) => x.t));
-      if (!dd.has(tg) && dd.size >= H.maxTargets) { bounce(tg, `Up to ${H.maxTargets} creatures`); return; }
-      H.picks.splice(d.i, 1); p.t = tg; H.picks.push(p); H.landPick = H.picks.length - 1; paint();
-    }
+    if (d.kind === "bead" && t?.dataset.mkdrop.startsWith("w:") && H.wpn !== t.dataset.mkdrop.slice(2)) pickWeapon(t.dataset.mkdrop.slice(2));
   }
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
@@ -651,6 +678,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
   // tooltips on hover / focus
   host.addEventListener("pointerover", (e) => {
     if (drag) return;
+    if (isSplit()) { hideTip(); return; }
     if (H.mode === "clarity") {   // the tracker reads hovers into its description box (mockup mk-hud-r2), no floating tip
       const el = e.target.closest("[data-mkd],[data-tip^='bead:'],[data-tip^='pair:']");
       const key = el && host.contains(el) ? (el.dataset.mkd ?? el.dataset.tip) : null;
@@ -661,13 +689,15 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     }
     const el = e.target.closest("[data-tip]"); if (el && host.contains(el)) showTip(el); else hideTip(); });
   host.addEventListener("pointerleave", hideTip);
-  host.addEventListener("focusin", (e) => { const el = e.target.closest("[data-tip]"); if (el) showTip(el); });
+  host.addEventListener("focusin", (e) => { if (isSplit()) return; const el = e.target.closest("[data-tip]"); if (el) showTip(el); });
   host.addEventListener("focusout", hideTip);
 
   // the watcher's copy follows the owner's state
   function apply(st = {}) {
     if (done) return;
-    if (Array.isArray(st.picks)) H.picks = st.picks.map((p) => ({ t: String(p.t), r: p.r === "mp" ? "mp" : "hp" }));
+    if (Array.isArray(st.picks)) H.picks = st.picks.map((p) => ({ i: num(p.i), t: num(p.t) }));
+    if (Array.isArray(st.tmode)) H.tmode = st.tmode.map((m) => (m === "mp" ? "mp" : "hp"));
+    if ("anim" in st) { if (st.anim) setAnim(num(st.anim.i), num(st.anim.dir)); else H.anim = null; }
     if ("wpn" in st) H.wpn = st.wpn ?? null;
     if (Array.isArray(st.rows)) H.rows = st.rows.map((r) => ({ k: r.k, v: r.v ?? null, share: !!r.share }));
     if ("recips" in st) H.recips = st.recips ?? null;

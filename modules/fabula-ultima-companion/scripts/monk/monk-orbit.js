@@ -247,8 +247,10 @@ function mkFlyP(from, to, ms, rgb, r, K) { FLIGHTS.push({ from: { x: Math.round(
   const at = (u) => ({ x: (1 - u) * (1 - u) * from.x + 2 * (1 - u) * u * mid.x + u * u * to.x, y: (1 - u) * (1 - u) * from.y + 2 * (1 - u) * u * mid.y + u * u * to.y });
   addP("hit", { x: from.x, y: from.y, life: ms, onDie: res, update: () => {}, draw: (c, p) => { const u = EASE.sine(Math.min(1, p.t / ms)); for (let k = 1; k <= 5; k++) { const z = at(Math.max(0, u - k * .03)); glow(c, z.x, z.y, r * (1.6 - k * .22), rgb, .3 * (1 - k / 6)); }
     const q = at(u); mkBead(c, q.x, q.y, r, rgb, 1); } }); }); }
-async function obRelease(O, n, to, { stagger = 90, ms = OB.fly, burst = true } = {}) { const G = obGeo(O);
-  const order = [...O.beads.filter((b) => b.k === "c"), ...O.beads.filter((b) => b.k === "r")].slice(0, n);
+async function obRelease(O, n, to, { stagger = 90, ms = OB.fly, burst = true, kinds = null } = {}) { const G = obGeo(O);
+  // kinds = { c, r }: the beads the player picked (spend panel); else Core first
+  const order = kinds ? [...O.beads.filter((b) => b.k === "c").slice(0, kinds.c), ...O.beads.filter((b) => b.k === "r").slice(0, kinds.r)].slice(0, n)
+    : [...O.beads.filter((b) => b.k === "c"), ...O.beads.filter((b) => b.k === "r")].slice(0, n);
   order.forEach((b) => { b.flare = O.t + 400; }); sfx("Saint5", .28); await wait(260);
   const flights = order.map((b, j) => (async () => { await wait(j * stagger); const i = O.beads.indexOf(b), q = obPosAt(O, obGeo(O), b.ang, i < 0 ? 0 : i), dst = typeof to === "function" ? to(j) : to;
     b.fly = true; sfx("Wind1", .12); await mkFlyP(q, dst, ms, b.k === "r" ? MK_RES : MK_CORE, G.br * (b.k === "r" ? 1.2 : 1), O.K);
@@ -295,7 +297,7 @@ async function playDiff(O, prev, next, actor) {
     const to = (j) => (why !== "fortress" && dests.length ? dests[j % dests.length] : self(j));
     if (O.crystal > 0 && !fullRes(next)) tween(OB.endMs, EASE.sine, (u) => { O.crystal = Math.max(0, 1 - u); });
     mlog("release", { n: nOut, why, to: dests.length });
-    await obRelease(O, nOut, to, { ms: OB.fly });
+    await obRelease(O, nOut, to, { ms: OB.fly, kinds: { c: coreDrop, r: resDrop } });
   }
   // beads came: Resolve pops in (Up3), a new pair links, a full Resolve string lights up
   const addR = Math.max(0, next.resolve - prev.resolve), addC = Math.max(0, next.core - prev.core);

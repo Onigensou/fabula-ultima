@@ -97,6 +97,10 @@ await run("shot-hit", { who: "Hina", allies: [], rounds: 2, plan: { shot: { spli
 // … a fumble: the beads are spent, nothing lands
 await run("shot-miss", { who: "Hina", allies: [], rounds: 2, plan: { shot: { split: [{ tokenUuid: "#0", hp: 2, mp: 0 }] } },
   casts: [{ skill: "Spirit Shot", targets: "enemies", force: { fumble: true } }] });
+// … the player picks which beads go (spend panel, user 12-22): 2 Resolve beads, the 3 Core kept → log "spend:2:shot c0r2"
+await run("shot-pick", { who: "Hina", allies: [], rounds: 2, state: { core: 3, resolve: 2, released: true },
+  plan: { shot: { split: [{ tokenUuid: "#0", hp: 2, mp: 0 }], pick: { core: 0, resolve: 2 } } },
+  casts: [{ skill: "Spirit Shot", targets: "enemies", force: { hit: true } }] });
 // Spiritual Fortress (SL 3): the Imp attacks Hina; 1 bead → −6 before affinities
 await run("fortress-off", { who: "Hina", allies: [], imp: true, foeHits: true, rounds: 2, skills: NAMES.filter((n) => n !== "Spiritual Fortress"), casts: [] });
 await run("fortress", { who: "Hina", allies: [], imp: true, foeHits: true, rounds: 2, plan: { fortress: { split: [{ tokenUuid: "#0", n: 1 }] } }, casts: [] });

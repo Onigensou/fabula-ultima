@@ -75,10 +75,11 @@ const OPS = {
   },
   /** battle end: the beads and the Clarity picks are gone */
   end: (actor, st) => ({ state: { ...R.blank(st), load: [], log: st.log }, result: {} }),
-  /** release n beads, Core first. args { n, why, to } (to = one token uuid per bead, for the orbit's flight) → { core, resolve } spent */
-  spend: (actor, st, { n = 0, why = "", to = null } = {}) => {
+  /** release n beads. args { n, why, to, pick } (to = one token uuid per bead, for the orbit's flight; pick = { core, resolve }
+   *  the beads the player clicked, else Core first) → { core, resolve } spent */
+  spend: (actor, st, { n = 0, why = "", to = null, pick = null } = {}) => {
     if (!st.active) return { error: "no-beads" };
-    const r = R.spend(st, n);
+    const r = R.spend(st, n, pick);
     if (!r.ok) return { error: r.error };
     return { state: logPush(r.state, { op: "spend", n, why, core: r.core, resolve: r.resolve, ...(Array.isArray(to) && to.length ? { to: to.map(String).slice(0, 12) } : {}) }), result: { core: r.core, resolve: r.resolve, kinds: "c".repeat(r.core) + "r".repeat(r.resolve) } };
   },

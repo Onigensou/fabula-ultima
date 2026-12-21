@@ -18,6 +18,11 @@ export const LAC = {
   panelString: { w: 390, size: 40, sag: 18 }, pageString: { w: 340, size: 34, sag: 16 },
   noPairDrop: 16,           // px the beads sit lower while no Resolve pair bracket shows (r2b)
   orbit: { lapMs: 4200, rx: 150, ry: 34, bob: 4, bobMs: 620, depth: 0.16, backAlpha: 0.75 },   // the Party Menu sprite ring
+  // the spend panel (Spirit Shot / Soul Renewal / Spiritual Fortress), approved mockup orbit/spend.src.html r4 (user 12-22)
+  spend: { w: 620, string: { w: 390, size: 40, sag: 18 }, drop: 16, stringMinH: 108, lift: 26, pickScale: 1.08, riseMs: 340, fallMs: 300, animMs: 400,
+    pickMs: 1100, idleMs: 2800, dimOpacity: 0.6, dimSat: 0.75, swoosh: [360, 92], skic: 34,
+    dmg: "#ff8a6a", hp: "#8fe08a", mp: "#8fc6ff", shield: "#ffd27a", fire: "#ff9a5c", note: "#ffcf7a",
+    sfxBase: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Soundboard/", sfxVol: 0.3 },
 };
 
 const svgUrl = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
@@ -40,6 +45,65 @@ export function swoosh(w, h, col = LAC.ink, op = 0.9, cls = "mkl-swoosh") {
 export const seal = (style = "") => `<span class="mkl-seal"${style ? ` style="${style}"` : ""}>魂珠</span>`;
 /** the themed head: swoosh + italic gold title (+ small caps sub) + seal */
 export const head = (title, sub = "", extra = "", { withSeal = true } = {}) => `<div class="mkl-hd">${swoosh(330, 92)}<span class="mkl-ttl">${title}${sub ? `<small>${sub}</small>` : ""}</span>${withSeal ? seal() : ""}${extra}</div>`;
+
+/** the spend card (mockup spend.src.html r4), scoped to the panel root so it beats the panel's own #fu-monk-root resets */
+function spendCss() {
+  const S = LAC.spend, P = "#fu-monk-root .fu-mklac.mkp", B = `${P} .fu-mkb .mk-bead`;
+  return `
+${P} { width: ${S.w}px; transform-origin: 50% 100%; }
+#fu-monk-root.jelly .fu-mklac.mkp { animation: mkRise .45s cubic-bezier(.3,1.4,.5,1) both; }
+${P} .mkl-hd img.mkp-skic { position: relative; width: ${S.skic}px; height: ${S.skic}px; border-radius: 4px; margin-right: 10px; box-shadow: 0 0 0 1px var(--rim), 0 2px 6px #000a; }
+${P} .mkp-sub { padding-top: 0; color: var(--mut); font-size: 13.5px; }
+${P} .mkp-ask { display: flex; gap: 10px; align-items: center; margin: 0 18px 4px; padding: 7px 10px; border: 1px solid #c8402c99; background: linear-gradient(90deg, #5a0f0a99, #0000); font-size: 14px; }
+${P} .mkp-ask img { width: 24px; height: 24px; }
+${P} .mkp-sum { margin: 2px 18px 0; border: 1px solid color-mix(in srgb, var(--rim) 55%, transparent); background: #0006; }
+${P} .mkp-sline { display: grid; grid-template-columns: 30px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #ffffff12; font-size: 14.5px; }
+${P} .mkp-sline img.f { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; border: 1.5px solid var(--rim2); background: #222; }
+${P} .mkp-sline .who b { font-weight: 600; } ${P} .mkp-sline .who small { color: var(--mut); margin-left: 6px; }
+${P} .mkp-sline .res { font-weight: 700; text-align: right; } ${P} .mkp-sline .res small { display: block; font-weight: 600; color: var(--mut); font-size: 12px; }
+${P} .mkp-sline.zero { opacity: .55; }
+${P} .k-dmg { color: ${S.dmg}; } ${P} .k-hp { color: ${S.hp}; } ${P} .k-mp { color: ${S.mp}; } ${P} .k-shield { color: ${S.shield}; }
+${P} .mkp-ctl { display: inline-flex; gap: 4px; align-items: center; }
+${P} .mkp-ctl button { min-width: 26px; height: 26px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--rim) 70%, transparent); background: linear-gradient(#ffffff14, #0004); color: var(--txt); font: 700 13px var(--ui); cursor: pointer; padding: 0 6px; box-shadow: none; }
+${P} .mkp-ctl button:disabled { opacity: .35; cursor: default; }
+${P} .mkp-ctl .tog { display: inline-flex; border: 1px solid color-mix(in srgb, var(--rim) 70%, transparent); border-radius: 3px; overflow: hidden; margin-left: 4px; }
+${P} .mkp-ctl .tog button { border: 0; border-radius: 0; min-width: 34px; }
+${P} .mkp-ctl .tog button[aria-pressed="true"].hp { background: #2f6a2a; color: #fff; box-shadow: inset 0 0 8px #8fe08a88; }
+${P} .mkp-ctl .tog button[aria-pressed="true"].mp { background: #24509e; color: #fff; box-shadow: inset 0 0 8px #8fc6ff88; }
+${P} .mkp-ctl .n { min-width: 18px; text-align: center; font-weight: 700; color: var(--gold); }
+${P} .mkp-stot { display: flex; justify-content: space-between; padding: 7px 10px; font: 600 14px var(--ui); background: linear-gradient(90deg, color-mix(in srgb, var(--selbg) 35%, transparent), transparent); }
+${P} .mkp-stot b { color: var(--gold); }
+${P} .mkp-string { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 12px 14px 10px; border: 1px solid color-mix(in srgb, var(--rim) 45%, transparent); border-radius: 2px; background: radial-gradient(ellipse at 50% 60%, #ffcf7a10, #0006 70%); min-height: ${S.stringMinH}px; box-sizing: border-box; }
+${P} .mkp-string .fu-mkb { margin: 0; transform: translateY(${S.drop}px); }
+${B}.c, ${B}.r { cursor: pointer; }
+${B}.picked { opacity: 1; transform: translateY(-${S.lift}px) scale(${S.pickScale}); filter: brightness(1.2) saturate(1.1); z-index: 3;
+  box-shadow: 0 0 0 3px #fff6dc, 0 0 0 6px rgba(241,160,60,.85), 0 0 22px 6px rgba(255,190,90,.75) !important; animation: fuMkpPick ${S.pickMs}ms ease-in-out infinite; }
+@keyframes fuMkpPick { 50% { box-shadow: 0 0 0 3px #fff6dc, 0 0 0 7px rgba(241,160,60,.6), 0 0 30px 10px rgba(255,190,90,.9); } }
+${P} .fu-mkb .mk-badge { position: absolute; right: -9px; top: -9px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: linear-gradient(#c3342a, #7a1510); color: #fff3d6; font: 800 12px/20px var(--ui); text-align: center; box-shadow: 0 0 0 1.5px #f1cf7e; box-sizing: border-box; }
+${P} .mkp-string.has-picks .fu-mkb .mk-bead.c:not(.picked), ${P} .mkp-string.has-picks .fu-mkb .mk-bead.r:not(.picked) { opacity: ${S.dimOpacity}; filter: saturate(${S.dimSat}); }
+${B}.c:not(.picked) { animation: fuMkBreath 4.8s ease-in-out infinite, fuMkpIdleC ${S.idleMs}ms ease-in-out infinite; }
+${B}.r:not(.picked) { animation: fuMkBreath 4.8s ease-in-out infinite, fuMkpIdleR ${S.idleMs}ms ease-in-out infinite; }
+@keyframes fuMkpIdleC { 0%, 100% { box-shadow: 0 0 0 1px rgba(110,74,20,.55), 0 0 0 2px rgba(255,226,150,.22), 0 0 9px rgba(255,214,120,.45); } 50% { box-shadow: 0 0 0 1px rgba(110,74,20,.55), 0 0 0 3px rgba(255,226,150,.75), 0 0 17px rgba(255,214,120,.8); } }
+@keyframes fuMkpIdleR { 0%, 100% { box-shadow: 0 0 0 1px rgba(20,50,110,.55), 0 0 0 2px rgba(170,215,255,.25), 0 0 11px rgba(110,170,255,.6); } 50% { box-shadow: 0 0 0 1px rgba(20,50,110,.55), 0 0 0 3px rgba(190,228,255,.8), 0 0 20px rgba(110,170,255,.95); } }
+${B}.r:not(.picked):nth-child(odd), ${B}.c:not(.picked):nth-child(odd) { animation-delay: 0s, -1.4s; }
+${B}.picked.rise { animation: fuMkpRise ${S.riseMs}ms cubic-bezier(.3,1.45,.55,1) both, fuMkpPick ${S.pickMs}ms ease-in-out ${S.riseMs}ms infinite; }
+@keyframes fuMkpRise { from { transform: translateY(0) scale(1); } to { transform: translateY(-${S.lift}px) scale(${S.pickScale}); } }
+${B}.c.fall:not(.picked) { animation: fuMkpFall ${S.fallMs}ms cubic-bezier(.4,0,.6,1) both, fuMkpIdleC ${S.idleMs}ms ease-in-out ${S.fallMs}ms infinite; }
+${B}.r.fall:not(.picked) { animation: fuMkpFall ${S.fallMs}ms cubic-bezier(.4,0,.6,1) both, fuMkpIdleR ${S.idleMs}ms ease-in-out ${S.fallMs}ms infinite; }
+@keyframes fuMkpFall { from { transform: translateY(-${S.lift}px) scale(${S.pickScale}); } to { transform: translateY(0) scale(1); } }
+${B}:not(.e):not(.lifted):not(.picked):not(.fall):hover { transform: translateY(-3px) scale(1.06); }
+${B}:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { ${B}.rise, ${B}.fall { animation: none; } }
+${P} .mkp-note { align-self: center; margin-left: 8px; font-size: 12.5px; color: var(--mut); } ${P} .mkp-note b { color: ${S.note}; }
+${P} .mkp-foot { display: flex; align-items: center; gap: 10px; padding: 8px 18px 14px; }
+${P} .mkp-after { color: var(--mut); font-size: 13.5px; } ${P} .mkp-after b { color: var(--txt); } ${P} .mkp-after b.cr { color: #f6d88e; } ${P} .mkp-after b.rs { color: #9fd2ff; }
+${P} .mkp-btns { margin-left: auto; display: flex; gap: 8px; }
+${P} .mkp-btn { min-height: 40px; padding: 0 18px; border: 1px solid var(--rim); background: linear-gradient(180deg, #ffffff10, #0000 40%, #0005); color: var(--txt); font: 600 15px var(--ui); cursor: pointer; border-radius: 2px; box-shadow: none; }
+${P} .mkp-btn.go { border-color: var(--sel); background: linear-gradient(90deg, color-mix(in srgb, var(--selbg) 70%, transparent), color-mix(in srgb, var(--selbg) 25%, transparent)); box-shadow: 0 0 14px color-mix(in srgb, var(--sel) 45%, transparent); color: #fff; }
+${P} .mkp-btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+${P} .mkp-watch { margin-left: auto; color: var(--mut); font-size: 13px; }
+`;
+}
 
 const CSS = `
 .fu-mklac { --mk-cord: ${LAC.cord}; --mk-tassel: ${LAC.tassel}; --mk-empty: ${LAC.emptyRim}; --mk-emptybg: ${LAC.emptyBg};
@@ -147,7 +211,7 @@ const CSS = `
 .fu-mklac .mkl-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .fu-mklac .mkl-stage > .mkl-desc { left: 40px; right: 40px; bottom: 34px; margin: 0; min-height: 110px; font-size: 17px; padding: 16px 22px; }
 @media (prefers-reduced-motion: reduce) { .fu-mklac *, .fu-mklac *::after { animation: none !important; transition: none !important; } }
-`;
+${spendCss()}`;
 export function ensureLacCss() {
   if (typeof document === "undefined") return;
   let el = document.getElementById("fu-monk-lacquer-css");
