@@ -23,7 +23,8 @@ const CSS_ID = "fu-pilot-style";
 const WATCH = "FU_PILOT_PANEL_WATCH";
 export const ART = { exo: "modules/fabula-ultima-companion/assets/pilot/exo_back.png", mecha: "modules/fabula-ultima-companion/assets/pilot/mecha.png", steed: "modules/fabula-ultima-companion/assets/pilot/steed.png" };
 const HEART_ICON = "modules/fabula-ultima-companion/assets/pilot/mecha.png";
-const SND = { pick: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/BattleCursor_2.wav", bad: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Buzzer1.wav" };
+const SND = { pick: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/BattleCursor_2.wav", bad: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Buzzer1.wav",
+  open: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/Gundam.mp3" };
 const play = (src, volume = 0.45) => { try { foundry.audio.AudioHelper.play({ src, volume, autoplay: true, loop: false }, false); } catch { /* no audio */ } };
 
 export function ensureStyles() {
@@ -130,6 +131,8 @@ function paint() {
     S.hud = hostClassHud({ root, host, kind: "pilot", actorRef: S.actorId, watch: watching, ownerPlace: placeHost, apply: S.follow ?? null, label: "Vehicle", passive: S.mode === "peek",
       sfx: { sel: "[data-pvz],[data-pvd],[data-pvact],[data-pvopt],[data-pvsel]", noClick: '[data-pvz="heart"]' } });
   }
+  // the panel arriving (user 12-21): the Gundam cue, only on a copy this client plays (own peek / own pick), never a watch copy
+  if (!S.opened) { S.opened = true; const own = S.mode === "pick" ? (S.hud.mode !== "watch" && !S.hud.locked) : S.mode === "peek" && !S.readOnly; if (own) play(SND.open, 0.5); }
   S.hud.place();
   // the plate grows and shrinks (action menu drawer in / out): keep the panel just above it while open
   if (!S.tick) S.tick = setInterval(() => { try { S?.hud?.place(); } catch { /* gone */ } }, 400);
