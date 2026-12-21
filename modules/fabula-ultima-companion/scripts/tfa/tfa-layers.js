@@ -19,7 +19,7 @@
  *    the token's own image, offset and faded
  *  - facing: from the token's side (friendly = faces left, as the party stands on the right), mirrored for foes
  */
-import { NS, FLAG_VEHICLE, FLAG_FORMS, vehicleOf, formsOf } from "./tfa-flags.js";
+import { NS, FLAG_VEHICLE, FLAG_FORMS, FLAG_FORM_LOOK, vehicleOf, formsOf, formLookOf } from "./tfa-flags.js";
 
 const STYLE_ID = "fud-tfa-layers-style";
 const Z = 54;                                   // under the aspect aura (55) and the crest (60), under app windows
@@ -80,7 +80,7 @@ const shoulder = (b, side) => ({ x: b.fx - b.face * b.W * (.18 + side * .14), y:
 const eye = (b) => ({ x: b.fx + b.face * b.W * .1, y: b.fy - b.H * .84 });
 const handPt = (b) => ({ x: b.fx + b.face * b.W * .34, y: b.fy - b.H * .52 });
 
-/* ── the mecha hides the body ── */
+/* ── the mecha (and a Mutant's own therioform art) hides the body ── */
 function meshHide(token) { try { if (token?.mesh) token.mesh.alpha = 0; } catch { /* gone */ } }
 function meshShow(tokenId) {
   const t = canvas?.tokens?.get?.(tokenId);
@@ -147,6 +147,8 @@ const FORM_DRAW = {
 async function paint(token) {
   const actor = token?.actor; if (!actor) return;
   const veh = vehicleOf(actor), forms = formsOf(actor);
+  // the Mutant's own therioform art (class page → Therioform look) replaces the battler and the form overlays
+  const look = forms.length && !veh.driving ? formLookOf(actor) : { img: "", size: 100 };
   const want = veh.driving || forms.length;
   if (!want) { drop(token.id); return; }
   const { ART, LOOKS } = await assets();
@@ -158,12 +160,18 @@ async function paint(token) {
     r = { root, sig: "", veh: null, fx: [], cv: null, draw: [], img: null, t0: Date.now(), missing: 0 };
     _recs.set(token.id, r);
   }
-  const sig = JSON.stringify([veh, forms]);
+  const sig = JSON.stringify([veh, forms, look]);
   if (r.sig === sig) return;
   r.sig = sig;
-  r.root.replaceChildren(); r.veh = null; r.fx = []; r.cv = null; r.draw = [];
-  if (r.mecha && !(veh.driving && veh.frame === "mecha")) meshShow(token.id);
-  r.mecha = veh.driving && veh.frame === "mecha";
+  r.root.replaceChildren(); r.veh = null; r.fx = []; r.cv = null; r.draw = []; r.form = null;
+  const hide = (veh.driving && veh.frame === "mecha") || !!look.img;
+  if (r.mecha && !hide) meshShow(token.id);
+  r.mecha = hide;
+  if (look.img) {
+    const im = document.createElement("img"); im.src = look.img; r.root.appendChild(im); r.form = { im, size: look.size };
+    if (!_tickerOn) { PIXI.Ticker.shared.add(tick); _tickerOn = true; }
+    return;
+  }
   // the code-drawn accents share one canvas, behind the clips
   const drawn = forms.filter((f) => FORM_DRAW[f]);
   if (drawn.length) {
@@ -200,6 +208,13 @@ function tick() {
       r.cv.style.width = W + "px"; r.cv.style.height = H + "px";
       const c = r.cv.getContext("2d"); c.clearRect(0, 0, W, H); for (const d of r.draw) d(c, b, now, s, r.img);
     }
+    if (r.form) {
+      const { im, size } = r.form, ar = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1;
+      const h = b.H * size / 100, w = h * ar;
+      im.style.width = w + "px"; im.style.height = h + "px";
+      im.style.left = (b.fx - w / 2) + "px"; im.style.top = (b.fy - h) + "px";
+      im.style.transform = b.face < 0 ? "" : "scaleX(-1)";
+    }
     if (r.veh) {
       const { im, frame, size } = r.veh, ar = im.naturalWidth ? im.naturalWidth / im.naturalHeight : 1;
       const h = b.H * PI_SIZE[frame] * size / 100, w = h * ar, bob = Math.sin(now / 260) * PI_BOB[frame];
@@ -231,7 +246,7 @@ export function initTfaLayers() {
       _socket.register(ACTION_VIS, setTfaLayersHiddenLocal);
     }
   } catch { /* the hide stays GM-local */ }
-  Hooks.on("updateActor", (actor, diff) => { const f = diff?.flags?.[NS]; if (f && (FLAG_VEHICLE in f || FLAG_FORMS in f || ("-=" + FLAG_VEHICLE) in f || ("-=" + FLAG_FORMS) in f)) syncActor(actor); });
+  Hooks.on("updateActor", (actor, diff) => { const f = diff?.flags?.[NS]; if (f && [FLAG_VEHICLE, FLAG_FORMS, FLAG_FORM_LOOK].some((k) => k in f || ("-=" + k) in f)) syncActor(actor); });
   // an unlinked token's actor: its flags arrive through the token's delta
   Hooks.on("updateToken", (doc, diff) => { if (diff?.delta?.flags?.[NS] || diff?.actorData?.flags?.[NS]) { const t = canvas?.tokens?.get?.(doc.id); if (t) paint(t).catch(() => {}); } });
   Hooks.on("createToken", (doc) => { if (doc?.actor) setTimeout(() => syncActor(doc.actor), 100); });

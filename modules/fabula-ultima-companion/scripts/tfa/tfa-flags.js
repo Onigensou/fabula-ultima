@@ -12,12 +12,15 @@
  *  FLAG_FORMS    actor.flags[NS].tfaForms = { forms: [therioform keys] }   the Mutant's active therioforms (lasting looks),
  *                keys = the page's MU_FORMS: amphibia arpaktida dynamotheria electrophora neurophagodia placophora
  *                pneumophora polypoda pterotheria pyrophora tachytheria toxicophora
+ *  FLAG_FORM_LOOK actor.flags[NS].tfaFormLook = { img, size }   Mutant class page → Therioform look: the character's own
+ *                therioform art; while any form is active it stands in for the battler (img blank = the form overlays)
  *  PLAN_VAR      ar.preActivateVars.tfa_plan (JSON string): the action's take fields, set by a skill's chain
  *                (see the field list in tools/move-engine/moves/tfa/game.js); wins over what tfa-anim.js reads itself
  */
 export const NS = "fabula-ultima-companion";
 export const FLAG_VEHICLE = "tfaVehicle";
 export const FLAG_FORMS = "tfaForms";
+export const FLAG_FORM_LOOK = "tfaFormLook";
 export const PLAN_VAR = "tfa_plan";
 export const FRAMES = ["steed", "exo", "mecha"];
 export const FORMS = ["amphibia", "arpaktida", "dynamotheria", "electrophora", "neurophagodia", "placophora", "pneumophora", "polypoda", "pterotheria", "pyrophora", "tachytheria", "toxicophora"];
@@ -29,6 +32,12 @@ export function vehicleOf(actor) {
   const look = (frame && v?.look?.[frame]) || {};
   const size = Number(look.size);
   return { driving: !!(v?.driving && frame), frame, img: String(look.img ?? "").trim(), size: Number.isFinite(size) && size > 0 ? size : 100 };
+}
+/** the actor's therioform art, normalized: { img, size } (img "" = no art: the form overlays play; size 100 = battler height) */
+export function formLookOf(actor) {
+  const v = actor?.getFlag?.(NS, FLAG_FORM_LOOK) ?? actor?.flags?.[NS]?.[FLAG_FORM_LOOK] ?? null;
+  const size = Number(v?.size);
+  return { img: String(v?.img ?? "").trim(), size: Number.isFinite(size) && size > 0 ? size : 100 };
 }
 /** the actor's lasting therioforms: [form key] (unknown keys dropped). The live form AEs (flags[NS].tfaForm, the Mutant
  *  logic's truth) first: the tfaForms mirror is rewritten by the GM a moment after them; the mirror when no AE says. */

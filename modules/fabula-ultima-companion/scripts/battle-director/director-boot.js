@@ -2158,6 +2158,8 @@ Hooks.once("ready", () => {
   // Esper / Mutant / Pilot persistent battler layers (flags tfaVehicle / tfaForms) — same pattern.
   try { initTfaLayers(); }
   catch (e) { warn("initTfaLayers on ready threw", e); }
+  // Mutant: the Party Menu class page (Therioform look) + FUCompanion.api.mutant
+  import("../tfa/mutant-classpage.js").catch((e) => warn("mutant class page", e));
 
   // Necromancer: Pulse of the Maggots on / off cue when Grave Points cross 0 (one GM plays it).
   try { initNecroPulseCue(); }
