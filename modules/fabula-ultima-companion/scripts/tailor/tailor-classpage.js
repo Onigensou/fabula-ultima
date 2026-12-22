@@ -106,7 +106,6 @@ function tipHTML(D, key) {
     hlv: `<b>Level ${D.tv.level}.</b> ${N}'s character level. Every 10 levels from level 20 add +1 to the Rider (+${D.lvb} now).`,
     hip: `<b>IP ${D.tv.ip}/${D.tv.maxIp}.</b> Inventory Points. Life Threads (1 IP), the Marionette (2–6 IP) and Our Bond's payments come from here.`,
     hmp: `<b>MP ${D.tv.mp}/${D.tv.maxMp}.</b> Choosing a <span class='tl-kw'>Model</span> costs ${MODEL_MP} MP. Extra Spindle costs 10 MP per copied effect.`,
-    help: "Hover or focus anything on this screen to see what it means.",
     preview: `<b>Preview.</b> This ally is not your <span class='tl-kw'>Model</span> yet. Take measurements (<span class='k-mp'>${MODEL_MP} MP</span>) to choose them, or Esc to go back.`,
     podium: "Your <span class='tl-kw'>Model</span>. Pick another ally in the row below to preview them.",
     mannequin: "No <span class='tl-kw'>Model</span> yet. Pick an ally in the row below, then Take measurements.",
@@ -168,7 +167,6 @@ function modelTab(api, D) {
   const can = !!(P.pick && P.pick !== D.model);
   return `<div class="tl-sst${P.swap ? " swapping" : ""}">
       <div class="tl-sstage">${DIAGRAM}
-        <span class="tl-help" ${T("help")} aria-label="Help: hover anything">?</span>
         ${stats}${centre}${moves}
       </div>
       <div class="tl-sfoot"><div class="tl-party" ${T("line")}>${me}${cards}</div>

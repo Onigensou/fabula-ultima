@@ -62,9 +62,6 @@ export const CSS = `
 #fud-party-menu .fu-tl .tl-heart { width: 18px; height: 16px; }
 #fud-party-menu .fu-tl .tl-r-common { --rc: #9a8f80; color: #7a705f; } #fud-party-menu .fu-tl .tl-r-uncommon { --rc: #3f9a52; color: #3f9a52; } #fud-party-menu .fu-tl .tl-r-rare { --rc: #3a73c9; color: #3a73c9; } #fud-party-menu .fu-tl .tl-r-legendary { --rc: #d08a1a; color: #d08a1a; }
 .fu-tl-tip .tl-r-common { color: #c9c0b0; } .fu-tl-tip .tl-r-uncommon { color: #7fdc90; } .fu-tl-tip .tl-r-rare { color: #8fb6ff; } .fu-tl-tip .tl-r-legendary { color: #ffc160; }
-#fud-party-menu .fu-tl .tl-help { position: absolute; z-index: 6; right: 64px; top: 12px; display: flex; align-items: center; gap: 6px; cursor: help; color: #fff3e6; font: 600 12px Inter, sans-serif; }
-#fud-party-menu .fu-tl .tl-help::before { content: "?"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f2cc60; color: #5c3a0c; font: 900 14px Inter, sans-serif; box-shadow: 0 2px 0 #b78a2a; }
-#fud-party-menu .fu-tl .tl-help { font-size: 0; } #fud-party-menu .fu-tl .tl-help small { font-size: 12px; opacity: .85; }
 /* ───────── r4 Model tab: game status screen, medieval tailor's workroom ───────── */
 #fud-party-menu .fu-tl .tl-sst { position: relative; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
 #fud-party-menu .fu-tl .tl-sst [data-tip] { cursor: help; }
@@ -152,8 +149,6 @@ export const CSS = `
 #fud-party-menu .fu-tl .tl-keys .pm-btn { display: flex; align-items: center; gap: 8px; font-size: 15px; padding: 8px 14px; }
 #fud-party-menu .fu-tl .tl-keys .pm-btn[disabled] { opacity: .45; }
 #fud-party-menu .fu-tl .tl-khint { display: flex; align-items: center; gap: 6px; font: 600 12.5px Inter, sans-serif; color: var(--ink-soft, #6b5a3c); }
-#fud-party-menu .fu-tl .tl-sst .tl-help { top: 14px; right: auto; left: 50%; transform: translateX(-50%); z-index: 4; }
-#fud-party-menu .fu-tl .tl-sst .tl-help::before { box-shadow: 0 0 0 2px #6b4a10; }
 /* r5: Model rosette badge on the party card */
 #fud-party-menu .fu-tl .tl-rosette { position: absolute; top: -14px; right: -14px; width: 36px; height: 47px; z-index: 2; filter: drop-shadow(0 2px 1px rgba(40,20,0,.45)); transform-origin: 50% 40%; }
 #fud-party-menu .fu-tl .tl-rosette { animation: tlRosette 3s ease-in-out infinite; }
