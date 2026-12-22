@@ -25,6 +25,9 @@ const tokenOf = (a) => a?.token ?? a?.getActiveTokens?.()?.[0]?.document ?? null
 const rowT = (rows) => Object.fromEntries(rows.map((r, i) => [String(i), { $deleted: false, ...r }]));
 const ICON = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Skill%20Icon/Granblue%20Fantasy/50px-Ability_Croquis_d%27Ete.png";
 
+/** The bond aura ripples on both rings, every client (tailor-bond-aura.js); never blocks the rules. */
+function bondPulse(tailor) { import("./tailor-bond-aura.js").then((A) => A.bondPulse(tailor?.uuid)).catch((e) => console.warn(TAG, "bond pulse", e)); }
+
 /** Play a Tailor take if the anim port is loaded (scripts/tailor/tailor-anims.js); never blocks the rules. */
 export function cue(plan, sourceToken) {
   const u = (t) => t?.uuid ?? t?.document?.uuid ?? t ?? null;
@@ -193,6 +196,7 @@ export async function runThreadPay(row, ctx) {
     await payer.update({ "system.props.current_ip": ip(payer) - 1 });
   }
   cue({ m: "tl_thread", model: tokenOf(m), foe: ctx.payload?.attackerTokenUuid ?? undefined }, tokenOf(t));
+  bondPulse(t);
   return done("tailor_thread_pay", { payer: payer.name });
 }
 
@@ -210,6 +214,7 @@ export async function runBondPay(row, ctx) {
   if (n <= 0) return done("tailor_bond_pay", { paid: 0 });
   await t.update({ "system.props.current_ip": ipOf(t) - n });
   await m.update({ "system.props.current_ip": ipOf(m) + n });
+  bondPulse(t);
   await cue({ m: "tl_bondpay", model: tokenOf(m) }, tokenOf(t));
   return done("tailor_bond_pay", { paid: n });
 }
