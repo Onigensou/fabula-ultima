@@ -147,6 +147,7 @@ import { initKeywordSuggest } from "./keyword-suggest.js";
 import { initDevToolsMenu, registerDevTool } from "./dev-tools-menu.js";
 import { registerAutopilotSetting, registerAutopilotDevTool } from "./enemy-autopilot.js";
 import { tryRegisterTwoWeaponDamageSetting } from "./two-weapon-damage-setting.js";
+import { tryRegisterPlaytestProbeSetting, installPlaytestProbe } from "./playtest-probe.js";
 import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "./summon-autopilot.js";
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
@@ -1250,6 +1251,8 @@ Hooks.once("init", () => {
   try { registerAutopilotSetting(); } catch (e) { warn("registerAutopilotSetting threw", e); }
   // Two-weapon damage % (house rule; 100 = off). See two-weapon-damage-setting.js.
   tryRegisterTwoWeaponDamageSetting();
+  // Dev: playtest probe (off by default). See playtest-probe.js.
+  tryRegisterPlaytestProbeSetting();
   // Summon Autopilot — the same treatment for SUMMONED creatures, on its own
   // switch so a GM who hand-drives monsters still gets self-driving summons.
   try { registerSummonAutopilotSetting(); } catch (e) { warn("registerSummonAutopilotSetting threw", e); }
@@ -1267,6 +1270,9 @@ Hooks.once("ready", () => {
   catch (e) { warn("installDirectorHost threw", e); }
   try { installMainGMHosting(); }
   catch (e) { warn("installMainGMHosting threw", e); }
+  // Playtest probe: inert until a test or the dev setting arms it. See playtest-probe.js.
+  try { installPlaytestProbe({ getActiveDirector }); }
+  catch (e) { warn("installPlaytestProbe threw", e); }
 
   // Grappled rule #2: ending a Guard-cover when its guarder becomes Grappled.
   // Session-global, idempotent — install once here (path-independent of
