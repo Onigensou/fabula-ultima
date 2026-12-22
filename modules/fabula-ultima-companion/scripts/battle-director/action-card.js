@@ -897,6 +897,7 @@ export function ensureStyles() {
     /* A class resource in a sentence (Resonance): icon + label, sitting on the text line. */
     .fud-bf-card .fud-kw-term.is-resource { display: inline; white-space: nowrap; vertical-align: baseline; }
     .fud-bf-card .fud-kw-term.is-resource .fud-kw-term-icon { vertical-align: -3px; margin: 0 3px 0 0; }
+    .fud-bf-card .fud-kw-term .fud-kw-term-fa { font-size: 12px; margin: 0 3px 0 0; }
     /* "Transform 【Zarg's Bow - Light】": the lead-in's Item sits after the label, as written. */
     .fud-bf-card .fud-kw-term.is-keyword .fud-kw-detail { margin-left: 4px; font-size: 12px; font-weight: 600; color: #4a3a22; }
     .fud-bf-card .fud-kw-term .fud-kw-bullet {
@@ -6036,10 +6037,12 @@ export function parseEffectDescription(html) {
       const label = text || entry?.label || "";
 
       // A class RESOURCE (Resonance) is not a keyword rule: no badge, only its icon + label in the sentence.
-      if (entry?.resource) {
+      // Rules words (Melee, Range, Strike / Magic Damage; registry inlineTerm) read the same way.
+      if (entry?.resource || entry?.inlineTerm) {
         const span = document.createElement("span");
+        const ico = entry.faIcon ? `<i class="fa-solid ${escapeHtml(entry.faIcon)} fud-kw-term-fa"></i>` : chipIconHTML(entry.icon);
         span.innerHTML = `<span class="fud-kw-term is-keyword is-resource" role="button" tabindex="0" data-fud-kw="${escapeHtml(entry.key ?? uuid)}">`
-          + `${chipIconHTML(entry.icon)}<span class="fud-kw-label">${escapeHtml(label)}</span></span>`;
+          + `${ico}<span class="fud-kw-label">${escapeHtml(label)}</span></span>`;
         a.replaceWith(span.firstElementChild ?? document.createTextNode(text));
         continue;
       }
@@ -6202,13 +6205,58 @@ function buildNegotiationResultHTML(neg, roll) {
     <div style="margin-top:5px;font-size:11.5px;opacity:.8">${price}clock ${before}/4 → ${after}/4</div></div></fieldset>`;
 }
 
+/**
+ * Display-only forecast a pre_activate pick settled before the card (chain var card_damage_preview; Monk Spirit Shot /
+ * Soul Renewal). Shape: { kind: "damage" | "restore", perUnit, unitLabel, element, fixedBy,
+ *   rows: [{ tokenUuid, actorUuid, name, img, amount, resource: "hp" | "mp", resourceCur?, resourceMax? }] }.
+ * Damage: patches the Check's Result rows with each target's number (a miss stays MISS) and adds the Damage headline.
+ * Restore: Result rows "HEALED n HP" / "RESTORED n MP" (built from the forecast when the card has none).
+ * Returns the card's own values untouched when there is no forecast.
+ */
+function applyCardDamagePreview(fx, p) {
+  const own = { hasDamage: p.hasDamage, hasHealing: p.hasHealing, damage: p.damage, perTargetResults: p.perTargetResults };
+  if (!fx || !Array.isArray(fx.rows) || !fx.rows.length) return own;
+  const per = Math.max(0, Number(fx.perUnit) || 0);
+  const by = new Map(fx.rows.map((r) => [String(r.tokenUuid ?? ""), r]));
+  const ptr = Array.isArray(p.perTargetResults) ? p.perTargetResults : [];
+  if (fx.kind === "restore") {
+    const base = ptr.length ? ptr : fx.rows.map((r) => ({ tokenUuid: r.tokenUuid, actorUuid: r.actorUuid, name: r.name, tokenImg: r.img, hit: true, affinity: "NE", studied: true }));
+    const rows = base.map((r) => {
+      const f = by.get(String(r.tokenUuid ?? ""));
+      if (!f) return r;
+      return { ...r, grantAmount: Math.max(0, Number(f.amount) || 0), grantResource: f.resource === "mp" ? "mp" : "hp",
+        resourceCur: f.resourceCur ?? r.resourceCur ?? null, resourceMax: f.resourceMax ?? r.resourceMax ?? null };
+    });
+    const res = new Set(fx.rows.map((r) => (r.resource === "mp" ? "mp" : "hp")));
+    const one = res.size === 1 ? [...res][0] : null;
+    return {
+      hasDamage: false, hasHealing: true, perTargetResults: rows,
+      damage: { declaresHealing: true, isHealing: true, resource: one ?? "hp", resourceLabel: one ? one.toUpperCase() : "HP / MP",
+        resourceColour: one === "mp" ? "#1e6cff" : "#2a8a3a", base: per, finalIfHit: per, ignoreHR: true,
+        fixedBy: fx.fixedBy ?? null, legendSuffix: fx.unitLabel ?? "" },
+    };
+  }
+  const rows = ptr.map((r) => {
+    const f = by.get(String(r.tokenUuid ?? ""));
+    if (!f) return r;
+    return { ...r, damage: r.hit ? Math.max(0, Number(f.amount) || 0) : 0, resource: f.resource === "mp" ? "mp" : "hp", affinity: "NE" };
+  });
+  return {
+    hasDamage: true, hasHealing: false, perTargetResults: rows,
+    damage: { element: fx.element ?? "elementless", base: per, finalIfHit: per, ignoreHR: true,
+      fixedBy: fx.fixedBy ?? null, legendSuffix: fx.unitLabel ?? "" },
+  };
+}
+
 function buildSkillCard(payload) {
   const {
     attacker, skillName, skillImg, skillType, skillRange,
-    damageType, hasDamage, hasHealing, rawCost, targets, roll, damage,
-    perTargetResults, descriptionHtml, defenseTargetType, timedStrikes,
-    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg, cardTargets, negotiation,
+    damageType, rawCost, targets, roll,
+    descriptionHtml, defenseTargetType, timedStrikes,
+    actionWeaponCategory, effectDamagePreview, cardTitle, cardImg, cardTargets, negotiation, cardDamagePreview,
   } = payload ?? {};
+  // A pre_activate forecast (Monk beads) fills the standard Damage / Restore panel and Result rows. Display only.
+  const { hasDamage, hasHealing, damage, perTargetResults } = applyCardDamagePreview(cardDamagePreview, payload ?? {});
 
   // Visual identity (title icon, subtitle, "Spell" label) — driven by
   // skill_type. Defense resolution (DEF vs MDEF labels + Strike/Magic
@@ -6239,7 +6287,7 @@ function buildSkillCard(payload) {
   // buildDamagePreviewHTML. Status-only buff/debuff spells skip the
   // panel — the Effect section narrates them.
   const damageHTML = (hasDamage || hasHealing) && damage
-    ? tryBuild("skillDamage", () => buildDamagePreviewHTML({ damage, roll }))
+    ? tryBuild("skillDamage", () => buildDamagePreviewHTML({ damage, roll, legendSuffix: damage.legendSuffix ?? "" }))
     : "";
 
   // Per-target rows reuse Attack's helper so the layout is identical
@@ -6401,6 +6449,8 @@ const ACTION_CARD_RENDER_KEYS = [
   "attacker", "weapon", "targets", "roll", "damage", "perTargetResults",
   // No-Check effect-damage Result (effect-damage-preview-rules.js): plain rows + lines.
   "effectDamagePreview",
+  // Display-only forecast a pre_activate pick settled (Monk beads): headline + per-target numbers.
+  "cardDamagePreview",
   "attackMode", "passIndex", "totalPasses",
   // Chain N (chain-plan.js): { count, mode, strikeTargets? } — the header badge.
   "chain",

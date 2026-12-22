@@ -179,6 +179,17 @@ export async function runSplit(row, ctx) {
   if (pk.bad) return no("Your Soul Beads changed. Pick the beads again.", "invalid");
   v.mk_plan = JSON.stringify({ mode, split: chk.split, beads: chk.beads, perBead, ...(pk.pick ? { pick: pk.pick } : {}) });
   v.mk_n = chk.beads; v.mk_mp = chk.mp;
+  // The action card's standard Damage / Restore panel + Result rows (action-card.js applyCardDamagePreview; display only).
+  v.card_damage_preview = JSON.stringify({
+    kind: mode === "renewal" ? "restore" : "damage", perUnit: perBead, unitLabel: "per Bead", element: "elementless", fixedBy: "Soul Beads",
+    rows: chk.split.map((s) => {
+      const t = targets.find((x) => x.tokenUuid === s.tokenUuid) ?? {};
+      const mpRow = !(num(s.hp) > 0) && num(s.mp) > 0;
+      return { tokenUuid: s.tokenUuid, actorUuid: t.actorUuid ?? null, name: t.name ?? "?", img: t.img ?? "",
+        amount: (mpRow ? num(s.mp) : num(s.hp)) * perBead, resource: mpRow ? "mp" : "hp",
+        resourceCur: mpRow ? t.mp : t.hp, resourceMax: mpRow ? t.maxMp : t.maxHp };
+    }),
+  });
   if (mode === "shot") {
     // the card's hit line per target: an all-MP target is rolled against its Magic Defense
     const by = {};

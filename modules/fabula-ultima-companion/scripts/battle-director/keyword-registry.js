@@ -191,6 +191,15 @@ const KW_EXTRA = [
 // Terms that are a class RESOURCE, not a rule of the action: the card gives them no
 // keyword badge, only an icon + hover where the sentence names them.
 const RESOURCE_TERMS = new Set(["SpFnResonanceKw1", "HeatGaugeKwd0001", "RprCollSoulKwd01"]);
+// Rules words, not action keywords (user 12-22): the card styles them inside the sentence with an icon and a hover,
+// never as a badge in the keyword headline. faIcon = a Font Awesome icon; icon = an image (overrides the list's).
+const FU_ICON = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Fabula%20Ultima/UI/fu-icon/";
+const INLINE_TERMS = {
+  "10LjF01NAYNKpRvn": { inlineTerm: true, faIcon: "fa-sword" },                       // Melee
+  "Fcq1HgCEh3jxxELa": { inlineTerm: true, faIcon: "fa-crosshairs" },                  // Range
+  "ZunRGiMDSgAapm5G": { inlineTerm: true, icon: FU_ICON + "physical_icon.png" },      // Strike Damage
+  "XYQUsuXPU0CQjEYa": { inlineTerm: true, icon: FU_ICON + "magical_icon.png" },       // Magic Damage
+};
 
 // ── Equipment Keywords (Equipment Keyword section) ──────────────────────────
 // [ name, journalIdTail, iconFile (under SK) ]
@@ -395,7 +404,7 @@ const _allEntries = [
   // Additional action keywords.
   ...KW_EXTRA.map(([name, tail, file]) =>
     _mk("JournalEntry." + tail, name, file ? SK + file : null, "keyword", tail,
-        RESOURCE_TERMS.has(tail) ? { resource: true } : {})),
+        RESOURCE_TERMS.has(tail) ? { resource: true } : (INLINE_TERMS[tail] ?? {}))),
   // Equipment keywords.
   ...EQUIP.map(([name, tail, file]) =>
     _mk("JournalEntry." + tail, name, SK + file, "equipment", tail)),

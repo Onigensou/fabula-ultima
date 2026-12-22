@@ -1599,6 +1599,10 @@ export async function computeActionProfile(input) {
     selfEffects,
     appliedEffects: targetedEffects,   // non-primary, non-self effect rows
     effectDamage,                      // no-Check effect-damage forecast per target (or null)
+    // Display-only damage / restore forecast a pre_activate pick settled before the card (Monk Spirit Shot / Soul Renewal:
+    // the beads per target). Chain var card_damage_preview (JSON). Never sets hasDamage or perTargetResults, so RESOLVE
+    // is untouched: the skill's own rows still deal what they deal.
+    cardDamagePreview: (() => { try { const s = chainVars?.card_damage_preview; return s ? (typeof s === "string" ? JSON.parse(s) : s) : null; } catch { return null; } })(),
     decisions: [],
     reactions: { pending: false, candidates: [] },
     gate: { canRoll: true, canConfirm: true, reason: null },
@@ -1842,6 +1846,7 @@ export function projectProfileToActionResult(profile, baseAr = {}, targets = nul
     timedStrikes: (profile.appliedEffects ?? []).find((e) => e?.type === "timed_strikes") ?? null,
     // No-Check effect-damage forecast (Rahu's Eclipse) — the skill card's Result section.
     effectDamagePreview: profile.effectDamage ?? null,
+    cardDamagePreview: profile.cardDamagePreview ?? null,
   };
 }
 
