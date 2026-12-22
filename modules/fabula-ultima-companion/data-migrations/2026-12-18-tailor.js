@@ -108,7 +108,7 @@ export const SPEC = {
   "Dance of the Marionette": {
     animSolo: { family: "tlr", move: "tl_marionette", turn: "none" },
     props: { on_activate_effect_ref: "dm_go", cost: "2–6 IP", skill_target: "Self",
-      implementation_note: "Automated: Skills → Dance of the Marionette → how many IP (2–6). Your Marionette joins at the end of the round (one at a time; a new one replaces the old). Level half yours (min 10), all d8, HP 8 × IP + your level. It is destroyed if you fall. Its look and name: summon bindings (Party Menu), like a Numen." },
+      implementation_note: "Automated: Skills → Dance of the Marionette → how many IP (2–6). Your Marionette joins at the end of the round (one at a time; a new one replaces the old). Level half yours (min 10), all d8, HP 8 × IP + your level. It acts by itself (AI, a basic Attack) at the end of your turn. It is destroyed if you fall. Its look and name: summon bindings (Party Menu), like a Numen." },
     reactions: [{ reaction_effect_ref: "dm_ko", reaction_trigger: "creature_knocked_out", reaction_passive_mode: "force", reaction_source: "self" }],
     effects: [
       { effect_label: "dm_go", effect_kind: "chain", chain_steps: "dm_ip, dm_old, dm_sum, dm_pay, dm_anim, dm_vuln" },
@@ -118,7 +118,7 @@ export const SPEC = {
         prompt_label: "Inventory Points for your Marionette" },
       { effect_label: "dm_old", effect_kind: "destroy_summon", target_ref: "own_summon_tokens_marionette", suppress_defeat: true },
       { effect_label: "dm_sum", effect_kind: "summon", summon_actor: `Actor.${ID.marionette}`, summon_kind: "marionette", summon_max: "1", summon_count: "1",
-        summon_at: "formation", summon_act_this_round: "false",
+        summon_at: "formation", summon_act_this_round: "false", summon_turns_per_round: "0",
         summon_overrides: JSON.stringify({ level: "max(10, floor(CHAR_LEVEL / 2))", max_hp: "8 * VAR_TL_MAR + CHAR_LEVEL", current_hp: "8 * VAR_TL_MAR + CHAR_LEVEL" }) },
       { effect_label: "dm_pay", effect_kind: "consume_resource", consume_resource: "ip", consume_amount: "VAR_TL_MAR", target_ref: "self" },
       { effect_label: "dm_ko", effect_kind: "destroy_summon", target_ref: "own_summon_tokens_marionette", suppress_defeat: true },

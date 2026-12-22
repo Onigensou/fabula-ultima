@@ -1318,6 +1318,10 @@
     {
       "key": "2026-12-22-tailor-model-pc",
       "path": "data-migrations/2026-12-22-tailor-model-pc.js"
+    },
+    {
+      "key": "2026-12-22-tailor-marionette-ai",
+      "path": "data-migrations/2026-12-22-tailor-marionette-ai.js"
     }
   ]
 }
