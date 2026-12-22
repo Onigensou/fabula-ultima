@@ -213,7 +213,7 @@ function obCore(c, O, G, b, q, i, al, d) { const r = G.br * d * (OB.clook === 1 
   glow(c, q.x, q.y, r * 3, MK_CORE, .3 * al); mkBead(c, q.x, q.y, r, MK_CORE, al); glow(c, q.x, q.y, r * .45, MK_WHITE, .8 * al); }
 function obDraw(c, O, front) {
   const G = obGeo(O), kf = Math.min(1, (O.dt || 16) / 170), VA = O.vis;
-  if (front) O.beads.forEach((b) => { if (!b.fly) b.ang = obEaseAng(b.ang, b.to, kf); });
+  if (front) O.beads.forEach((b) => { if (!b.fly && !b.burn) b.ang = obEaseAng(b.ang, b.to, kf); });
   if (VA <= 0.001) return;
   // Crystal Clear: a soft blue halo on the floor and a brighter orbit line (behind half on the ground layer)
   if (O.crystal > 0) { const al = O.crystal * VA;
@@ -225,7 +225,7 @@ function obDraw(c, O, front) {
   if (O.pair && front) { const u = (O.t - O.pair.t0) / O.pair.ms; if (u >= 1) O.pair = null; else { const [b1, b2] = O.pair.b, p1 = obPosAt(O, G, b1.ang, O.beads.indexOf(b1)), p2 = obPosAt(O, G, b2.ang, O.beads.indexOf(b2)), al = Math.sin(u * Math.PI) * VA;
     c.strokeStyle = `rgba(${MK_WHITE},${.8 * al})`; c.lineWidth = 2.2 * O.a.s; c.beginPath(); c.moveTo(p1.x, p1.y); c.quadraticCurveTo((p1.x + p2.x) / 2, Math.min(p1.y, p2.y) - 26 * O.a.s, p2.x, p2.y); c.stroke();
     c.strokeStyle = `rgba(${MK_RES},${.5 * al})`; c.lineWidth = 6 * O.a.s; c.stroke(); } }
-  O.beads.forEach((b, i) => { if (b.fly) return; const q = obPosAt(O, G, b.ang, i); if ((q.z >= 0) !== front) return;
+  O.beads.forEach((b, i) => { if (b.fly) return; if (b.burn) { if ((b.burn.q.z >= 0) === front) obBurnDraw(c, O, G, b, VA); return; } const q = obPosAt(O, G, b.ang, i); if ((q.z >= 0) !== front) return;
     const d = .72 + .28 * (q.z + 1) / 2, age = O.t - b.born, pop = age < 340 ? Math.max(.01, EASE.outBack(age / 340)) : 1, fl = b.flare && O.t < b.flare ? 1 + .6 * (b.flare - O.t) / 400 : 1;
     const al = (b.al ?? 1) * (.62 + .38 * (q.z + 1) / 2) * VA;
     if (b.k === "r") obResolve(c, O, G, b, q, i, al * fl, d * pop); else obCore(c, O, G, b, q, i, al * fl, d * pop);
@@ -257,6 +257,38 @@ async function obRelease(O, n, to, { stagger = 90, ms = OB.fly, burst = true, ki
     if (burst) { shards("hit", dst, b.k === "r" ? MK_RES : MK_CORE, nP(6), .3, O.K); sfx("Saint3", .12); } })());
   await wait(60); for (const b of order) { const i = O.beads.indexOf(b); if (i >= 0) O.beads.splice(i, 1); } obLayout(O);
   await Promise.all(flights); }
+// Beads released (user 12-22): no flight, the skill's own animation carries the hit. The picked beads shimmer once, stop
+// where they are, then burn to embers and fade. BURN = { shimmer, hold, burn } ms.
+const BURN = { shimmer: 320, hold: 160, burn: 560 }, MK_EMBER = "255,150,70";
+function obBurnDraw(c, O, G, b, VA) {
+  const B = b.burn, t = O.t - B.t0, q = B.q, d = .72 + .28 * (q.z + 1) / 2, rgb = b.k === "r" ? MK_RES : MK_CORE;
+  const r0 = G.br * (b.k === "r" ? 1.22 : 1) * d, dep = (.62 + .38 * (q.z + 1) / 2) * VA;
+  if (t < BURN.shimmer) {   // one shimmer: a bright swell and a white glint across the bead
+    const u = t / BURN.shimmer, sw = Math.sin(u * Math.PI);
+    mkBead(c, q.x, q.y, r0 * (1 + .22 * sw), rgb, dep); glow(c, q.x, q.y, r0 * (2.2 + 1.6 * sw), MK_WHITE, .45 * sw * dep);
+    glow(c, q.x + (u - .5) * r0 * 1.4, q.y - r0 * .3, r0 * .5, MK_WHITE, .9 * sw * dep); return;
+  }
+  if (t < BURN.shimmer + BURN.hold) { mkBead(c, q.x, q.y, r0, rgb, dep); return; }   // stopped in place
+  const v = Math.min(1, (t - BURN.shimmer - BURN.hold) / BURN.burn);
+  if (!B.lit) { B.lit = true; burnEmbers(q, rgb, O.K, r0); }
+  // the bead takes the ember colour, shrinks and fades
+  const mix = (a, bb) => a.split(",").map((x, i) => Math.round(Number(x) + (Number(bb.split(",")[i]) - Number(x)) * Math.min(1, v * 1.6))).join(",");
+  const al = (1 - EASE.in(v)) * dep;
+  mkBead(c, q.x, q.y, r0 * (1 - .55 * v), mix(rgb, MK_EMBER), al); glow(c, q.x, q.y, r0 * 2.4, MK_EMBER, .35 * al);
+}
+function burnEmbers(q, rgb, K, r0) { const n = nP(7);
+  for (let i = 0; i < n; i++) addP("hit", { x: q.x + rnd(-r0, r0) * .6, y: q.y + rnd(-r0, r0) * .4, vx: rnd(-.03, .03) * K, vy: -rnd(.04, .11) * K, drag: .99, life: rnd(500, 900), s: rnd(1.6, 3.2) * K,
+    draw: (c, p, t) => glow(c, p.x, p.y, p.s * (1 - t * .5), t < .35 ? rgb : MK_EMBER, .85 * (1 - t)) }); }
+async function obBurn(O, n, { kinds = null, stagger = 70 } = {}) { const G = obGeo(O);
+  const order = kinds ? [...O.beads.filter((b) => b.k === "c").slice(0, kinds.c), ...O.beads.filter((b) => b.k === "r").slice(0, kinds.r)].slice(0, n)
+    : [...O.beads.filter((b) => b.k === "c"), ...O.beads.filter((b) => b.k === "r")].slice(0, n);
+  if (!order.length) return;
+  order.forEach((b, j) => { const i = O.beads.indexOf(b); b.burn = { q: obPosAt(O, G, b.ang, i < 0 ? 0 : i), t0: O.t + j * stagger }; });
+  sfx("Saint3", .2);
+  await wait(BURN.shimmer + BURN.hold + (order.length - 1) * stagger); sfx("Fire1", .16);
+  await wait(BURN.burn + 40);
+  for (const b of order) { const i = O.beads.indexOf(b); if (i >= 0) O.beads.splice(i, 1); } obLayout(O);
+}
 async function obEnd(O, ms = OB.endMs) { mlog("end"); O.beads.forEach((b) => { b.al0 = b.al ?? 1; }); const c0 = O.crystal;
   await tween(ms, EASE.sine, (u) => { O.beads.forEach((b) => { b.al = b.al0 * (1 - u); }); O.crystal = Math.max(0, c0 * (1 - u)); }); O.dead = true; }
 
@@ -296,8 +328,9 @@ async function playDiff(O, prev, next, actor) {
     const a = O.a, self = (j) => ({ x: OX(a) + Math.cos(j * 2.1) * wid(a) * .6, y: OY(a) - hgt(a) * (.3 + .15 * (j % 3)) });
     const to = (j) => (why !== "fortress" && dests.length ? dests[j % dests.length] : self(j));
     if (O.crystal > 0 && !fullRes(next)) tween(OB.endMs, EASE.sine, (u) => { O.crystal = Math.max(0, 1 - u); });
-    mlog("release", { n: nOut, why, to: dests.length });
-    await obRelease(O, nOut, to, { ms: OB.fly, kinds: { c: coreDrop, r: resDrop } });
+    mlog("release", { n: nOut, why, to: dests.length, burn: true });
+    void to;   // the old flight to the targets (obRelease) doubled the skill's own bead animation (user 12-22)
+    await obBurn(O, nOut, { kinds: { c: coreDrop, r: resDrop } });
   }
   // beads came: Resolve pops in (Up3), a new pair links, a full Resolve string lights up
   const addR = Math.max(0, next.resolve - prev.resolve), addC = Math.max(0, next.core - prev.core);

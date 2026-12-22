@@ -290,7 +290,7 @@ async function mount({ spec = {}, externalCancel = null, mirror = false, watch =
     }
     const dmgAll = mode === "shot" ? T.reduce((a, t, i) => a + (H.tmode[i] !== "mp" ? (alloc[i] || 0) * per : 0), 0) : 0;
     const kinds = kindsNow(), pc = H.picks.filter((p) => kinds[p.i] === "c").length, pr = n - pc;
-    const tag = T.length > 1 ? (i) => { const p = H.picks.find((x) => x.i === i); return p ? String.fromCharCode(65 + p.t) : ""; } : null;
+    const tag = null;   // no letter badges on picked beads (user 12-22): the summary rows say how many beads each target gets
     const str = stringHTML({ core: core(), res: res(), lim: lim(), ...LAC.spend.string, picks: H.picks.map((p) => p.i), tag, anim: H.anim, click: !ro() });
     const btns = H.watch ? `<span class="mkp-watch">${esc(H.name)} is choosing beads…</span>`
       : `<span class="mkp-btns"><button type="button" class="mkp-btn" data-mkz="${mode === "fortress" ? "skip" : "cancel"}">${sk[2]}</button><button type="button" class="mkp-btn go" data-mkz="go"${n && !over ? "" : " disabled"}>Release ${n} · <b class="k-mp">${cost} MP</b></button></span>`;
