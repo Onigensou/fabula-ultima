@@ -9036,6 +9036,10 @@ export async function postActionCard({ director, kind, payload }) {
           // backward-compat with Protect's single-target.
           pickedSubjectActorUuid: p.pickedSubjectActorUuid ?? null,
           pickedSubjectActorUuids: Array.isArray(p.pickedSubjectActorUuids) ? [...p.pickedSubjectActorUuids] : null,
+          // The DESTINATION pick too (redirect_target destination_ref: Torment /
+          // Condemn "choose another ally"): without it the CONFIRM re-run asked
+          // the same question a second time and the second answer won.
+          pickedDestActorUuid: p.pickedDestActorUuid ?? null,
           // Menu picks the player made at Apply-click (previewReactionMenu).
           // Round-tripped so firePreAcceptedCandidate replays them at RESOLVE
           // (ctx.menuPicks) instead of re-prompting. Same role as
