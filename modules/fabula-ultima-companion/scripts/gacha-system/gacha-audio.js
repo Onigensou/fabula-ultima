@@ -92,7 +92,7 @@ function fadeTheme(to, ms) {
 function startTheme() {
   themeWanted = true;
   try {
-    if (!theme) { theme = new Audio(BGM_SRC); theme.loop = true; theme.volume = 0; theme.preload = "auto"; }
+    if (!theme) { theme = new Audio(globalThis.FU?.GameProfile?.asset?.("gachaBgm", BGM_SRC) ?? BGM_SRC); theme.loop = true; theme.volume = 0; theme.preload = "auto"; }
     if (theme.paused) { theme.currentTime = 0; theme.play().catch((e) => warn("theme play blocked", e?.message)); }
     fadeTheme(musicVolume(), 900);
   } catch (e) { warn("theme", e); }

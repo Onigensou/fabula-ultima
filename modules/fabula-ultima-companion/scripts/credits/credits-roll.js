@@ -93,7 +93,7 @@
   // ── Data ──────────────────────────────────────────────────────────────────
   let dataPromise = null;
   function loadData() {
-    dataPromise ??= fetch(DATA_URL, { cache: "no-cache" }).then((r) => {
+    dataPromise ??= fetch(globalThis.FU?.GameProfile?.asset?.("creditsData", DATA_URL) ?? DATA_URL, { cache: "no-cache" }).then((r) => {
       if (!r.ok) throw new Error(`credits data ${r.status}`);
       return r.json();
     }).catch((e) => { dataPromise = null; throw e; });

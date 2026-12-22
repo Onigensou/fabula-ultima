@@ -22,6 +22,9 @@
  *         { "key": "2026-06-05-sharpshooter-hawkeye-author",
  *           "path": "...",
  *           "idempotent": true }   // re-runs on source change (see TIERS)
+ *         { "key": "...", "path": "...",
+ *           "campaign": "dragonslayer" }  // only in worlds of that game profile
+ *                                         // (scripts/game-profile); untagged = every world
  *     ] }
  *
  *   modules/fabula-ultima-companion/data-migrations/<key>.js
@@ -163,6 +166,10 @@ Hooks.once("ready", async () => {
   const plan = [];
   for (const entry of entries) {
     if (!entry?.key) continue;
+    // Campaign gate (game profiles, 2026-12-23): an entry tagged "campaign" runs only in a
+    // world of that game; untagged entries are engine-wide and run everywhere, as before.
+    // Not recorded when skipped, so it runs if the world ever becomes that game.
+    if (entry.campaign && entry.campaign !== (globalThis.FU?.GameProfile?.id?.() ?? "dragonslayer")) continue;
     const idempotent = entry.idempotent === true;
     if (!idempotent) {
       if (!ledger.has(entry.key)) plan.push({ entry, idempotent: false, hash: null, reason: "new" });

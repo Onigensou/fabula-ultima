@@ -1,0 +1,50 @@
+/* Game-profile theme tokens (scripts/game-profile/game-profile.js).
+ *
+ * RULE: every block here is scoped to body[data-fu-game="<profile>"]. The
+ * default profile (The Legend of Dragonslayer) never sets that attribute, so
+ * nothing in this file applies to it — its look stays exactly as authored.
+ *
+ * How a surface becomes themeable without touching Dragonslayer: replace a
+ * literal with var(--fu-token, <the old literal>). With no token defined
+ * (Dragonslayer) the fallback IS the old literal, so the computed style is
+ * identical.
+ *
+ * Token names (shared by all profiles):
+ *   --fu-panel-bg      menu / dialogue panel background
+ *   --fu-panel-edge    frames, borders
+ *   --fu-ink           body text on panels
+ *   --fu-ink-strong    names, headings
+ *   --fu-accent        selection, highlights
+ *   --fu-action        important / confirm actions
+ *   --fu-explore       exploration accents
+ *   --fu-mist          fog, secondary UI
+ *   --fu-night         night backdrops
+ *   --fu-danger        cult, finale, damage emphasis
+ */
+
+/* Mystery of Mistilteinn — autumn storybook + gothic investigator's journal
+   (binder design/ART_DIRECTION.md, approved by Oni 2026-12-23). */
+body[data-fu-game="mistilteinn"] {
+  --fu-parchment: #F1E4C8;
+  --fu-walnut: #422C29;
+  --fu-autumn-gold: #D6A650;
+  --fu-wine-red: #853E49;
+  --fu-forest-green: #405C46;
+  --fu-mist-blue: #A7BFC3;
+  --fu-midnight: #20293D;
+  --fu-ritual-crimson: #A32640;
+
+  --fu-panel-bg: var(--fu-parchment);
+  --fu-panel-edge: var(--fu-walnut);
+  --fu-ink: #4a3a2e;
+  --fu-ink-strong: var(--fu-walnut);
+  --fu-accent: var(--fu-autumn-gold);
+  --fu-action: var(--fu-wine-red);
+  --fu-explore: var(--fu-forest-green);
+  --fu-mist: var(--fu-mist-blue);
+  --fu-night: var(--fu-midnight);
+  --fu-danger: var(--fu-ritual-crimson);
+
+  /* Existing global text token (styles/game-font.css): warmer walnut ink. */
+  --oni-text-ink: #4a3a2e;
+}

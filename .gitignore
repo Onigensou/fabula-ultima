@@ -85,6 +85,10 @@
 !/tools/skill-regression/**
 !/tools/cutscene-port/
 !/tools/cutscene-port/**
+# campaign-fork builds a new campaign's world from a copy of another (reviewed
+# keep/remove list, dangling-reference report). Shared engine tooling; its out/ is local.
+!/tools/campaign-fork/
+!/tools/campaign-fork/**
 # forge-mirror: the sync tool is shared; the mirror itself (/forge-mirror/, ~1.2 GB of
 # Forge files plus manifest/config) is per machine and stays ignored by the /* rule above.
 !/tools/forge-mirror/

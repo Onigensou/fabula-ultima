@@ -17,6 +17,7 @@
   "scripts": [
     "scripts/_console-tap.js",
     "scripts/console-boot.js",
+    "scripts/game-profile/game-profile.js",
     "scripts/_module-boot.js",
     "scripts/perf/pixi-stable-shader-names.js",
     "scripts/perf/client-setting-memo.js",
@@ -684,7 +685,8 @@
     "styles/style.css",
     "styles/shop-content-links.css",
     "styles/linked-text.css",
-    "styles/game-font.css"
+    "styles/game-font.css",
+    "styles/theme-tokens.css"
   ],
   "packs": [],
   "manifest": "https://raw.githubusercontent.com/Onigensou/FabulaUltimaCompanion/refs/heads/main/module.json",

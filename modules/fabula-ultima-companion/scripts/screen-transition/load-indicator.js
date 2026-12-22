@@ -68,6 +68,9 @@
 
   const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
   const LOGO  = FORGE + "Campaign/The%20Legend%20of%20Dragonslayer/Image/UI/DRG_LoadingLogo.webp";
+  // Game profile (scripts/game-profile): the default profile keeps LOGO and the old alt text.
+  const logoSrc = () => globalThis.FU?.GameProfile?.asset?.("loadingLogo", LOGO) ?? LOGO;
+  const logoAlt = () => globalThis.FU?.GameProfile?.get?.()?.name ?? "The Legend of Dragonslayer";
   // The loading mascots, picked at random per load (Momonga is the one on the Loading Screen scene).
   // No bestiary gate: a mascot is not a spoiler. flip = the sprite faces left; mirror it.
   const MASCOTS = [
@@ -327,7 +330,7 @@
       <div class="fu-nl-calm" hidden>Still loading — no need to refresh.</div>
       <div class="fu-nl-row">
         <button type="button" class="fu-nl-mascot"><span class="fu-nl-fx"></span><img alt="" draggable="false"></button>
-        <img class="fu-nl-logo" alt="The Legend of Dragonslayer" draggable="false" src="${LOGO}">
+        <img class="fu-nl-logo" alt="${logoAlt()}" draggable="false" src="${logoSrc()}">
       </div>
       <div class="fu-nl-status">
         <span><span class="fu-nl-label"></span><span class="fu-nl-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span>
@@ -558,7 +561,7 @@ ${R} .fu-nl-shroom-poke{animation:fuNlShroomPoke .7s steps(3) 1}
       });
     } catch (err) { console.warn(TAG, "setting registration failed", err); }
     // load the art now, so neither world entry nor a slow map waits on it
-    for (const src of [LOGO, ...MASCOTS.map(m => m.src)]) {
+    for (const src of [logoSrc(), ...MASCOTS.map(m => m.src)]) {
       const img = new Image();
       img.decoding = "async";
       img.src = src;
