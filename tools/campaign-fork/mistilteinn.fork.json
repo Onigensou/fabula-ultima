@@ -1,9 +1,9 @@
 {
- "_comment": "Mystery of Mistilteinn fork of the Dragonslayer world. Generated 2026-12-23 from a read-only classification; REVIEW items are KEPT pending Oni (Gate 1). Ids, not names, so renames cannot widen it.",
+ "_comment": "Mystery of Mistilteinn fork of the Dragonslayer world. Generated 2026-12-23 from a read-only classification; Gate 1 reviewed by Oni 2026-12-23 (3 flips applied). Ids, not names, so renames cannot widen it.",
  "sourceWorld": "fabula-ultima-2",
  "targetWorld": "mystery-of-mistilteinn",
  "targetTitle": "Mystery of Mistilteinn",
- "targetDescription": "Mystery of Mistilteinn: a five-session Fabula Ultima mystery in the autumn town of St. Mistilteinn. Forked from The Legend of Dragonslayer world 2026-12-23 (tools/campaign-fork).",
+ "targetDescription": "<p><strong>Autumn in St. Mistilteinn.</strong> A quiet river town beneath three ancient trees crowned with mistletoe. Lately the fog rolls in a little thicker every night, and the town has started keeping secrets.</p><p>A Fabula Ultima mystery: explore freely, talk to anyone, and follow the clues at your own pace.</p>",
  "activeScene": "Dragonslayer Title",
  "drop": [
   "messages",
@@ -174,7 +174,9 @@
     "QiBWDonGEx8xRyXv": "Founding Festival stall (story event shop)",
     "2Tf75KJiBUQwWGiL": "Founding Festival stall (story event shop)",
     "U99sliIh6ALGOW9l": "Founding Festival stall (story event shop)",
-    "0Ttg3RYQZUySixH1": "Zenit Crisis Party: second campaign party (save slot 2), not referenced by Current Game"
+    "0Ttg3RYQZUySixH1": "Zenit Crisis Party: second campaign party (save slot 2), not referenced by Current Game",
+    "pEIMfwzQHUAGnGWz": "Oni G1: Dragonslayer conflict object",
+    "soULFRagmeNT0001": "Oni G1: Dragonslayer conflict object"
    }
   },
   "items": {
@@ -461,5 +463,16 @@
   "resetPrefixes": [
    "fabula-ultima-companion.camp"
   ]
- }
+ },
+ "postFork": {
+  "_comment": "Run post-fork-reset.js once in the new world (GM, game open). Oni G1: EXFURSION Party is NOT wanted in Mistilteinn; it is copied only so the reset can clone its structure into a fresh placeholder party, then deleted.",
+  "newName": "Mistilteinn Party (placeholder)",
+  "gameName": "Mystery of Mistilteinn",
+  "members": [
+   "QJQHCcYMElhzGqGn"
+  ],
+  "partyId": "t6E3CQ0pGxwLgXrn",
+  "currentGameId": "DMpK5Bi119jIrCFZ"
+ },
+ "background": "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/Mystery%20of%20Mistilteinn/Art/login-background.jpg"
 }
