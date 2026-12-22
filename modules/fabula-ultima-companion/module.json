@@ -478,6 +478,7 @@
     "scripts/save-system/save-ui.js",
     "scripts/save-system/save-bootstrap.js",
     "scripts/title-screen/title-constants.js",
+    "scripts/title-screen/title-stage.js",
     "scripts/title-screen/title-splash.js",
     "scripts/title-screen/title-socket.js",
     "scripts/title-screen/title-load-ui.js",

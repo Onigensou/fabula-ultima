@@ -328,6 +328,9 @@
     }
 
     onLoading(_payload) {
+      // The table agreed and the load is starting: a game profile's title stage
+      // zooms into town and fades to white (title-stage.js). No-op without one.
+      TS.Stage?.enter?.();
       if (!this._waitEl) return;
       const inner = this._waitEl.querySelector(".ts-wait-inner");
       if (!inner) return;
@@ -366,6 +369,7 @@
     // failed load carries `error` — say which, rather than telling the table
     // they disagreed when the save actually failed to apply.
     onConflict({ error } = {}) {
+      TS.Stage?.cancelEnter?.();   // a failed load backs the title stage out of the zoom
       sfx("fail");
       cancelAnimationFrame(this._progressRaf);
       this._progress  = 0;

@@ -129,7 +129,9 @@
 
       this._el = document.createElement("div");
       this._el.id = "ts-overlay";
-      document.body.appendChild(this._el);
+      // A game profile's title stage (title-stage.js) hosts the menu inside its
+      // 16:9 layer; with no stage (Dragonslayer) it goes on the body as before.
+      (TS.Stage?.uiHost?.() || document.body).appendChild(this._el);
       document.addEventListener("keydown", this._keyFn, { capture: true });
 
       this._render();
@@ -161,6 +163,7 @@
         ? this._htmlMenu()
         : this._htmlPressAny();
       this._bind();
+      TS.Stage?.onScreen?.(this._screen);   // no-op without a title stage
     }
 
     _htmlPressAny() {

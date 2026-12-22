@@ -27,17 +27,23 @@
   // actually connected. No-op on every client except the primary GM.
   Hooks.on("userConnected", () => TS.Socket.refreshRoster());
 
+  // TS.Stage (title-stage.js) is a game profile's animated title layer. It is
+  // opened before the menu so the menu can mount inside it. Without a stage
+  // (Dragonslayer) every TS.Stage call is a no-op.
   Hooks.on("canvasReady", () => {
     if (_isTitleScene(canvas?.scene)) {
+      TS.Stage?.open?.();
       TS.UI.open();
     } else {
       TS.UI.close();
+      TS.Stage?.leave?.();
       if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
     }
   });
 
   Hooks.on("canvasTearDown", () => {
     TS.UI.close();
+    TS.Stage?.leave?.();
     if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
     TS.Socket.resetVotes();
   });
@@ -45,9 +51,11 @@
   Hooks.on("updateScene", (scene) => {
     if (!canvas?.scene || scene.id !== canvas.scene.id) return;
     if (_isTitleScene(scene)) {
+      TS.Stage?.open?.();
       TS.UI.open();
     } else {
       TS.UI.close();
+      TS.Stage?.leave?.();
       if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
     }
   });
