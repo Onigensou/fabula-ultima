@@ -13,6 +13,7 @@
 import { log, warn } from "./logger.js";
 import { playUiHoverSfx } from "./director-ui-sfx.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { seatAutoPick, userById } from "./sim/seat-autopilot.js";
 import { plateDrawerHost, readActorHp } from "./director-player-hud.js";
 import { mountDockedTargets, scrollPlateCard, keysBlockedFor, htmlToCardText } from "./drawer-views.js";
 import { healHurtsChip, speciesKnown } from "./heal-warning.js";
@@ -407,12 +408,15 @@ export function requestTargeting({ director, eligible, mode = "exact", count = 1
   // leaked flag cannot silently turn a real player's target pick into an
   // auto-pick. Every SimMode-only call below is guarded on SimMode.active so the
   // headless path never touches sim state.
-  if (SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true) {
+  // Seat autopilot: a pick for a SEATED acting character answers itself — but
+  // never one routed to a logged-in player (`remote`), which is theirs.
+  const seatAuto = !SimMode.active && !(remote && remote.targetUserId && userById(remote.targetUserId)?.active) && seatAutoPick();
+  if (SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true || seatAuto) {
     // A brain-supplied hint answers the picks that carry a real decision — above
     // all WHICH ally Blanche is stepping in front of. Only meaningful for a
     // single-target pick; random and locked sets are not choices.
     if (mode !== "random" && !lockSelection && count === 1) {
-      const hint = SimMode.active ? SimMode.takePickHint() : null;
+      const hint = (SimMode.active || seatAuto) ? SimMode.takePickHint() : null;
       const want = hint?.tokenUuid ?? null;
       const match = want ? eligible.find((e) => e.tokenUuid === want) : null;
       if (match) {

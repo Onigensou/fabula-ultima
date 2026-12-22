@@ -56,6 +56,12 @@ function ownerUserIdOf(actor) {
 async function promptHolder({ actor, buff, body, useLabel, repeats = false }) {
   if (_decider) return await _decider({ actor, buff, body });
   if (await noOneToAsk()) return NOT_NOW;
+  // A SEATED character (battle-director/sim/seat-autopilot.js) keeps its camp buff,
+  // the same answer a sim gives: nobody is at the keyboard to judge the moment.
+  try {
+    const seats = await import("../battle-director/sim/seat-autopilot.js");
+    if (seats.decidesFor(actor)) { console.log(TAG, `[SEAT] ${actor.name}: keeps ${buff.ae.name} (not now)`); return NOT_NOW; }
+  } catch { /* no seat layer: ask as usual */ }
   const director = activeDirector();
   const name = buff.ae.name;
   const options = [

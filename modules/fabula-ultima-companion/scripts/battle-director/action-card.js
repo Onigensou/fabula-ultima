@@ -56,6 +56,7 @@ import { decideReactions, bestElementForCard } from "./sim/reaction-brain.js";
 import { decideMonsterReactions } from "./monster-reaction-autopilot.js";
 import { isAutopilotEnabled } from "./enemy-autopilot.js";
 import { simInvoke } from "./sim/invoke-brain.js";
+import { anySeated, decidesFor as seatDecidesFor, withSeatContext } from "./sim/seat-autopilot.js";
 import { hotUrl } from "./hot-reload.js";
 import { readConfirmLock, setInvokeApplying, INVOKE_LOCK_LABEL } from "./invoke/invoke-confirm-lock.js";
 import { isMassiveJoinRowKey } from "./massive-keyword.js";
@@ -12194,16 +12195,94 @@ export async function postActionCard({ director, kind, payload }) {
         try { finish("confirm"); }
         catch (e) { warn("[SIM] auto-confirm threw — card may hang", e); }
       })();
-    } else if (isAutopilotEnabled()) {
-      // Live play: a monster's own ask-mode reactions (the Iron Colossus's Protect)
-      // are answered by its AI, through the same path a GM click takes. Everything
-      // else on the card stays with the table. See monster-reaction-autopilot.js.
-      (async () => {
+    } else {
+      // Live play, two independent automations — both go through the same
+      // recordPillDecision path a click takes.
+      const monsterPass = isAutopilotEnabled() ? (async () => {
+        // A monster's own ask-mode reactions (the Iron Colossus's Protect) are
+        // answered by its AI. See monster-reaction-autopilot.js.
         try {
           const decisions = decideMonsterReactions({ cardReactions, ar: cardAr, director, decided: new Set(reactionDecisionMap.keys()) });
           for (const d of decisions) await recordPillDecision(d.rowKey, d.carrierUuid, d.decision);
         } catch (e) { warn("monster-reaction-autopilot threw — the GM decides this card's monster reactions", e); }
-      })();
+      })() : Promise.resolve();
+
+      // Seat autopilot (sim/seat-autopilot.js): SEATED characters' pills are the
+      // reaction brain's call, on ANY card; when the ACTING creature is seated the
+      // card also takes the invoke brain and confirms itself — but only once every
+      // pill that belongs to someone else (an unseated player's Protect) has been
+      // answered by that someone, so an auto-confirm never snapshots a human's pill
+      // as "skip". A GM click still confirms at any time.
+      if (anySeated()) {
+        (async () => {
+          try { await monsterPass; } catch {}
+          const reactorOf = (p) => p?.reactorActorUuid ?? cardAr?.attackerActorRef ?? cardAr?.attacker?.actorUuid ?? null;
+          const actingActor = director.dCombat?.combatants
+            ?.find((c) => c.tokenUuid === cardAr?.attacker?.tokenUuid)?.actorDoc
+            ?? (cardAr?.attackerActorRef ? await fromUuid(cardAr.attackerActorRef).catch(() => null) : null);
+          const actingSeated = seatDecidesFor(actingActor);
+
+          if (actingSeated) {
+            try {
+              const invoked = await simInvoke({ director, ar: await arForInvoke(), root, invokeState, attackerActor: actingActor });
+              if (invoked) { cardAr = invokeState.lastAr ?? cardAr; await afterInvokeCommitted(); }
+            } catch (e) { warn("[SEAT] invoke brain threw — carrying on", e); }
+          }
+
+          // Decide every undecided pill of a SEATED reactor — the ones on the card
+          // at spawn AND the ones injected later (a cascade, a newly targeted
+          // ally's Stubborn Scion): those arrive after the first pass.
+          const asked = new Set();
+          const decideSeatedPills = async () => {
+            if (!anySeated()) return;
+            try {
+              if (actingSeated) SimMode.setElementFallback(bestElementForCard(cardAr, director));
+              for (let pass = 0; pass < 4; pass++) {
+                const decidedNow = new Set([...reactionDecisionMap.keys(), ...asked]);
+                const mine = cardReactions.filter((p) => seatDecidesFor(reactorOf(p)) && !decidedNow.has(`${p.rowKey}:${p.carrierUuid}`));
+                if (!mine.length) break;
+                const decisions = decideReactions({ cardReactions: mine, ar: cardAr, director, decided: decidedNow });
+                if (!decisions.length) break;
+                for (const d of decisions) {
+                  asked.add(`${d.rowKey}:${d.carrierUuid}`);
+                  if (d.hint) SimMode.setPickHint(d.hint);
+                  const pill = mine.find((p) => String(p.rowKey) === String(d.rowKey) && p.carrierUuid === d.carrierUuid);
+                  log(`[SEAT] card pill ${d.rowKey} (${pill?.reactorActorName ?? "?"} · ${pill?.carrierName ?? "?"}) → ${d.decision}`);
+                  // As THAT character: a picker its Apply opens (Torment's ally
+                  // redirect, Protect's target) auto-picks for the seat, even on a
+                  // card some other creature is acting on.
+                  await withSeatContext(reactorOf(pill), () => recordPillDecision(d.rowKey, d.carrierUuid, d.decision));
+                }
+              }
+            } catch (e) {
+              warn("[SEAT] reaction brain threw — leaving the seated pills to the GM", e);
+            } finally {
+              if (actingSeated) SimMode.setElementFallback(null);
+            }
+          };
+          await decideSeatedPills();
+
+          // Wait while the card is open: answer seated pills that turn up late,
+          // and (acting seated) wait for everyone else's open pills — no timeout,
+          // a human's choice is theirs to take; the GM can confirm by hand.
+          const openOthers = () => cardReactions.some((p) => p?.available !== false
+            && !reactionDecisionMap.has(`${p.rowKey}:${p.carrierUuid}`)
+            && !seatDecidesFor(reactorOf(p)));
+          let warned = false;
+          while (root?.isConnected && anySeated()) {
+            await decideSeatedPills();
+            if (actingSeated && !openOthers()) break;
+            if (actingSeated && !warned) { log("[SEAT] seated card waits for another player's reaction pill"); warned = true; }
+            await new Promise((r) => setTimeout(r, 400));
+          }
+          if (!actingSeated || !root?.isConnected || !anySeated()) return;
+          await new Promise((r) => setTimeout(r, 1200));
+          if (!root?.isConnected) return;
+          await decideSeatedPills();
+          try { log("[SEAT] seated card confirms itself"); finish("confirm"); }
+          catch (e) { warn("[SEAT] auto-confirm threw — confirm by hand", e); }
+        })();
+      }
     }
   });
 }

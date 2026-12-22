@@ -30,6 +30,7 @@
 import { log, warn } from "./logger.js";
 import { watchGone, trackWait } from "./player-presence.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { standaloneChoice as seatStandaloneChoice, decidesFor as seatDecidesFor, withSeatContext } from "./sim/seat-autopilot.js";
 import { Journal } from "./sim/sim-journal.js";
 import { INTENTS } from "./intents.js";
 import { readEnemyInitScore } from "./director-initiative.js";
@@ -472,6 +473,10 @@ export async function dispatchReactionMenu({
   // so existing harness scenarios (acceptPassives: true / per-skill map)
   // keep working when dispatched through this unified menu path.
   function harnessChoiceFor(c) {
+    // A SEATED reactor (sim/seat-autopilot.js) answers like the sim's harness
+    // flag would — take, unless its seat policy says pass — without the menu.
+    const seatChoice = seatStandaloneChoice(reactor, c);
+    if (seatChoice !== null) return seatChoice;
     const ov = globalThis.__FU_HARNESS_ACCEPT_PASSIVES__;
     if (ov === undefined || ov === null) return null;
     if (typeof ov === "boolean") return ov;
@@ -642,7 +647,7 @@ export async function dispatchReactionMenu({
   // copy, so an away player cannot stall the fire.
   const autoOwnerUid = resolveReactorOwnerUserId(reactor);
   const autoRemotePrompt = (director?.intentChannel && autoOwnerUid && autoOwnerUid !== game.user?.id
-      && !game.users?.get(autoOwnerUid)?.isGM && !SimMode.active)
+      && !game.users?.get(autoOwnerUid)?.isGM && !SimMode.active && !seatDecidesFor(reactor))
     ? { channel: director.intentChannel, targetUserId: autoOwnerUid, combatId: director.combatId ?? null }
     : null;
   for (const c of (phase === "ask" ? harnessInAskPass : autoFire)) {
@@ -657,9 +662,11 @@ export async function dispatchReactionMenu({
       // not length: an out-of-conflict chain that resolved zero targets returns
       // ok:false, and counting it as applied turns a silent no-op into a
       // confident false claim that the effect landed.
-      const chainResult = await firePreAcceptedCandidate({
+      // withSeatContext: a menu this chain opens on the GM's screen belongs to the
+      // reactor, so a SEATED reactor's answers itself (no-op for anyone else).
+      const chainResult = await withSeatContext(reactor, () => firePreAcceptedCandidate({
         director, casterActor: reactor, candidate: c, payload, remotePrompt: autoRemotePrompt,
-      });
+      }));
       const chainOk = chainResult?.ok !== false;
       fired.push(Object.assign({}, c, { chainOk, chainReason: chainResult?.reason ?? null }));
       log(`reaction[${trigger}]: auto-fired "${c.carrierName}" for ${reactor.name}` +

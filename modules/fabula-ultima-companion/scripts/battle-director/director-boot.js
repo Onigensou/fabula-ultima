@@ -137,6 +137,7 @@ import { run as simRun, abort as simAbort, testSkill as simTestSkill } from "./s
 import { SimMode } from "./sim/sim-mode.js";
 import { Journal as SimJournal } from "./sim/sim-journal.js";
 import { attach as simAttach, detach as simDetach } from "./sim/sim-attach.js";
+import { seat as seatSeat, unseat as seatUnseat, listSeats } from "./sim/seat-autopilot.js";
 import { initSimPanel } from "./sim/sim-panel.js";
 import { registerBuiltinReactor, clearBuiltinReactors } from "./instance-settle.js";
 import { crisisReactor } from "./crisis-reactor.js";
@@ -148,6 +149,7 @@ import { initDevToolsMenu, registerDevTool } from "./dev-tools-menu.js";
 import { registerAutopilotSetting, registerAutopilotDevTool } from "./enemy-autopilot.js";
 import { tryRegisterTwoWeaponDamageSetting } from "./two-weapon-damage-setting.js";
 import { tryRegisterPlaytestProbeSetting, installPlaytestProbe } from "./playtest-probe.js";
+import { installPendingChoices } from "./pending-choices.js";
 import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "./summon-autopilot.js";
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
@@ -1273,6 +1275,9 @@ Hooks.once("ready", () => {
   // Playtest probe: inert until a test or the dev setting arms it. See playtest-probe.js.
   try { installPlaytestProbe({ getActiveDirector }); }
   catch (e) { warn("installPlaytestProbe threw", e); }
+  // Pending choices: api.test.pending() / answer() — inert until called. See pending-choices.js.
+  try { installPendingChoices(); }
+  catch (e) { warn("installPendingChoices threw", e); }
 
   // Grappled rule #2: ending a Guard-cover when its guarder becomes Grappled.
   // Session-global, idempotent — install once here (path-independent of
@@ -1369,7 +1374,12 @@ Hooks.once("ready", () => {
   // is the general form. See sim/scripted-action.js + sim/sim-run.js.
   // `attach` / `detach`: a WATCHED run — the sim's decisions on a real battle that
   // plays every show (sim/sim-attach.js). Call attach() on the host GM's page.
-  exp.sim = { run: simRun, testSkill: simTestSkill, abort: simAbort, attach: simAttach, detach: simDetach, mode: SimMode, journal: () => SimJournal.entries() };
+  // `seat` / `unseat` / `seats`: the sim's decisions for CHOSEN characters only, in
+  // real play (sim/seat-autopilot.js) — e.g. seat(["Zarg", "Keren"]) so their
+  // prompts stop parking a playtest on the GM desk. attach({ only: [...] }) is the
+  // same thing.
+  exp.sim = { run: simRun, testSkill: simTestSkill, abort: simAbort, attach: simAttach, detach: simDetach, mode: SimMode, journal: () => SimJournal.entries(),
+    seat: seatSeat, unseat: seatUnseat, seats: listSeats };
   exp.battleDirector = {
     start,
     stop,

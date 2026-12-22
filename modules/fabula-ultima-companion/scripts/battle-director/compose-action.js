@@ -35,6 +35,7 @@
 import { bearsSymbol, inBattle } from "./symbols.js";
 import { log, warn } from "./logger.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { decidesFor as seatDecidesFor } from "./sim/seat-autopilot.js";
 import { INTENTS } from "./intents.js";
 import { TurnUI } from "./turn-ui.js";
 import { holdPlateDrawer, notePlateAnswered } from "./director-player-hud.js";
@@ -165,6 +166,14 @@ async function composeActionChain({
     log(`[SIM] composeAction reached for ${snap.name} — no legal pre-composed action, declining rather than prompting`);
     SimMode.note("compose", `${snap.name}: nothing legal to declare — declining (no menu)`);
     return { cancelled: true, reason: "sim: declined" };
+  }
+  // A SEATED character (sim/seat-autopilot.js) the same way, for a FREE ACTION
+  // only: the brain found nothing legal to spend it on (Quick-change's
+  // Equipment-only action), so it is declined instead of parking on a menu
+  // nobody will click. A normal turn the brain declined still opens the menu.
+  if (seatDecidesFor(snap) && freeActions.get?.(snap?.actorId ?? null)?.enabledLabels?.length) {
+    log(`[SEAT] composeAction reached for ${snap.name}'s free action — nothing legal to spend it on, declining`);
+    return { cancelled: true, reason: "seat: declined" };
   }
 
   if (!cancelSentinel) {

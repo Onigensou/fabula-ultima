@@ -253,12 +253,22 @@ export async function remotePick({
   const stopAwayWatch = watchGone(targetUserId, () => noteGmWaiting(targetUserId, waitLabelOf(kind, spec) ?? "a choice"));
   const stopWait = trackWait({ userId: targetUserId, label: waitLabelOf(kind, spec) ?? "a choice", actions: [{ id: "act", label: "Answer for them", kind: "unlock" }] });
 
+  // Seat autopilot: while a LOGGED-IN player's pick races here, the GM's copy is
+  // theirs — no seat may auto-answer it (seat-autopilot.js, seatAutoPick).
+  const _users = game.users;
+  const _tu = !targetUserId || !_users ? null
+    : typeof _users.get === "function" ? _users.get(targetUserId) : Array.from(_users).find((u) => u?.id === targetUserId);
+  const humanRace = !!(_tu?.active && !_tu?.isGM);
+  if (humanRace) { try { (await import("./sim/seat-autopilot.js")).humanPickOpened(); } catch {} }
+  const seatMod = humanRace ? await import("./sim/seat-autopilot.js").catch(() => null) : null;
+
   return await new Promise((resolveRace) => {
     let settled = false;
     // byGm: the GM's own copy answered (the player's plate then says so).
     const finish = (value, byGm = false) => {
       if (settled) return;
       settled = true;
+      if (humanRace) { try { seatMod?.humanPickClosed?.(); } catch {} }
       stopAwayWatch();
       stopWait();
       // Tear down whichever side didn't win: stop awaiting the player, close the

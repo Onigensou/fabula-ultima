@@ -80,6 +80,7 @@
 import { log, warn } from "./logger.js";
 import { playUiHoverSfx } from "./director-ui-sfx.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { seatAutoPick } from "./sim/seat-autopilot.js";
 import { plateDrawerHost } from "./director-player-hud.js";
 import { pickDocked } from "./drawer-views.js";
 
@@ -563,7 +564,11 @@ export async function pickFromList({
   // restored ONLY by installHeadlessGates() in _test-harness-director.js, so live
   // play never reaches this. The guard in that file now also clears a STALE flag,
   // so a leaked one cannot silently turn real player prompts into auto-picks.
-  if (SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true) {
+  // Seat autopilot: a GM-local picker opening while a SEATED character acts is
+  // that character's menu (sim/seat-autopilot.js — seatAutoPick). Same answer the
+  // sim gives, hints included (the brains leave them whether or not a sim runs).
+  const seatAuto = !SimMode.active && seatAutoPick();
+  if (SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true || seatAuto) {
     const rows = groups.flatMap((g) => (Array.isArray(g?.items) ? g.items : []));
     const enabled = rows.filter((r) => !r?.disabled);
 
@@ -573,9 +578,9 @@ export async function pickFromList({
     // No explicit hint, but this LOOKS like an element menu? Use the card's
     // best-element fallback rather than blindly taking option one — picking the
     // element the target absorbs is worse than not augmenting at all.
-    let hint = SimMode.active ? SimMode.takePickHint() : null;
+    let hint = (SimMode.active || seatAuto) ? SimMode.takePickHint() : null;
     if (!hint) {
-      const fallback = SimMode.active ? SimMode.elementFallback?.() : null;
+      const fallback = (SimMode.active || seatAuto) ? SimMode.elementFallback?.() : null;
       const looksElemental = fallback && enabled.some((r) =>
         new RegExp(`\\b${fallback}\\b`, "i").test(String(r?.primary ?? "").replace(/<[^>]*>/g, ""))
       );

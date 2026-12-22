@@ -30,6 +30,7 @@ import { log, warn } from "./logger.js";
 import { resolvePreviewSources } from "./preview-fallback.js";
 import { registerDevTool } from "./dev-tools-menu.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { decidesFor as seatDecidesFor } from "./sim/seat-autopilot.js";
 import { decidePlayerAction } from "./sim/player-brain.js";
 import { freeActions } from "./free-actions.js";
 import { castOf } from "./cast-x.js";
@@ -516,16 +517,37 @@ export function isAiControlledTurn(director) {
 export function isAiControlledDeclarer(director, snap, grant = undefined) {
   try {
     if (SimMode.active) return true;
-    const g = grant === undefined ? (snap?.actorId ? freeActions.get(snap.actorId) : null) : grant;
-    if (g && snap) {
-      const list = director?.dCombat?.combatants ?? [];
-      const own = (snap.tokenUuid && list.find?.((c) => c.tokenDoc?.uuid && c.tokenDoc.uuid === snap.tokenUuid))
-        ?? (snap.tokenId && list.find?.((c) => c.tokenId && c.tokenId === snap.tokenId))
-        ?? (snap.actorUuid && list.find?.((c) => c.actorDoc?.uuid && c.actorDoc.uuid === snap.actorUuid))
-        ?? null;
-      if (own) return isAiControlledCombatant(own);
-    }
+    const own = declarerCombatant(director, snap, grant);
+    if (own) return isAiControlledCombatant(own);
     return isAiControlledTurn(director);
+  } catch { return false; }
+}
+
+// The combatant a free-action grant belongs to (matched token uuid → token id →
+// actor uuid), or null when no grant is live for `snap` / nothing matches.
+function declarerCombatant(director, snap, grant = undefined) {
+  const g = grant === undefined ? (snap?.actorId ? freeActions.get(snap.actorId) : null) : grant;
+  if (!g || !snap) return null;
+  const list = director?.dCombat?.combatants ?? [];
+  return (snap.tokenUuid && list.find?.((c) => c.tokenDoc?.uuid && c.tokenDoc.uuid === snap.tokenUuid))
+    ?? (snap.tokenId && list.find?.((c) => c.tokenId && c.tokenId === snap.tokenId))
+    ?? (snap.actorUuid && list.find?.((c) => c.actorDoc?.uuid && c.actorDoc.uuid === snap.actorUuid))
+    ?? null;
+}
+
+// Is the creature declaring right now SEATED (sim/seat-autopilot.js — the sim's
+// decisions for chosen characters in real play)? Same "who declares" answer as
+// isAiControlledDeclarer: the grant owner on a free action, else the current
+// combatant. Independent of the enemy-autopilot toggle: a seat is its own switch.
+export function isSeatedDeclarer(director, snap, grant = undefined) {
+  try {
+    if (SimMode.active) return false;
+    const own = declarerCombatant(director, snap, grant);
+    if (own) return seatDecidesFor(own);
+    if (snap && seatDecidesFor(snap)) return true;
+    const dc = director?.dCombat;
+    const cur = dc?.combatants?.find?.((c) => c.id === dc.currentCombatantId) ?? null;
+    return seatDecidesFor(cur);
   } catch { return false; }
 }
 
@@ -559,6 +581,28 @@ export async function autopilotPickCombatant(director, eligible) {
 // actionable. Real play is untouched: outside a sim this still returns null and
 // the GM gets the Octopath menu exactly as before.
 export async function autopilotDecideAction(director, snap) {
+  // A SEATED party member (seat-autopilot) is decided exactly like the sim decides
+  // a party member: free-action grant → grant-aware fallback, otherwise the player
+  // brain. Only the scripted skill-under-test directive stays sim-only.
+  const seated = !SimMode.active && isSeatedDeclarer(director, snap);
+  if (seated) {
+    try {
+      const grant = freeActions.get?.(snap?.actorId) ?? null;
+      if (grant?.enabledLabels?.length) {
+        let actor = null;
+        try { actor = await fromUuid(snap?.actorUuid); } catch {}
+        if (actor && hasAuthoredPattern(actor)) {
+          const bundle = await decideFreeActionBundle(director, snap, grant);
+          if (bundle) return bundle;
+        }
+        return await simFallbackBundle(director, snap);
+      }
+    } catch (e) { warn("autopilotDecideAction: seat free-action check threw", e); }
+    const patterned = await decideViaActionReader(director, snap);
+    if (patterned) return patterned;
+    return await simFallbackBundle(director, snap);
+  }
+
   // A live free-action grant (Shadow Strike / Shadowbringers free Attack, Barrage,
   // Dance…) carries an allow-list of what it may be spent on. ActionReader is
   // grant-BLIND: for a PATTERNED NPC (a boss) it would ignore the grant and re-pick a

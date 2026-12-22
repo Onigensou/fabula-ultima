@@ -19,6 +19,7 @@ import { isCriticalHit, buildSkillResolver, evaluateFormula } from "./skill-form
 import { attrDieSize, readPropNum, resolveAttackerWeapon } from "./snapshot.js";
 import { log, warn } from "./logger.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { decidesFor as seatDecidesFor, seatAutoPick } from "./sim/seat-autopilot.js";
 
 // Pure derivation: given the two die faces (+ the roller's props + bonus), decide
 // the outcome. The single source of truth for crit / fumble. Sync — no rolling.
@@ -84,7 +85,10 @@ export async function rollCheck({ actor, A1, A2, checkBonus = 0, dice = null, al
 
 // Headless = nobody can answer a picker: a sim, or a harness run (which sets
 // __FU_HARNESS_HEADLESS__). Both take the auto path.
-const _noHumanToPick = () => SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true;
+// A SEATED character's check (sim/seat-autopilot.js) has nobody either: its own
+// actor, or — with no actor at hand — a seated creature's action in progress.
+const _noHumanToPick = (actor = null) => SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true
+  || (actor ? seatDecidesFor(actor) : seatAutoPick());
 
 // Does a check_die_swap config apply to THIS action? Blank condition = always.
 // Resolved with the config's OWN item as the skill, so `SL` is that skill's level.
@@ -155,7 +159,7 @@ async function resolveWeaponPairSwap({ actor, A1, A2, director = null, actionPay
   const baseEv = (attrDieSize(actor, A1u) + 1) / 2 + (attrDieSize(actor, A2u) + 1) / 2;
   const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
   const askMode = options.some((o) => o.mode === "ask");
-  if (askMode && director && !_noHumanToPick()) {
+  if (askMode && director && !_noHumanToPick(actor)) {
     const listArgs = {
       title: [...new Set(options.map((o) => o.label))].join(" · ") || "Weapon Check",
       subtitle: "Roll this check with a weapon's Accuracy formula?",
@@ -256,7 +260,7 @@ async function resolveCheckDieSwap({ actor, A1, A2, director = null, actionPaylo
   // __FU_HARNESS_HEADLESS__ (installHeadlessGates), and an unanswered picker
   // parks COMPUTE before its `finally`, leaving the harness patches installed
   // on the page. Same fall-through. Measured 2026-11-01: Keren / Soul Steal hung.
-  const noHuman = SimMode.active || globalThis.__FU_HARNESS_HEADLESS__ === true;
+  const noHuman = _noHumanToPick(actor);
   if (askMode && director && !noHuman) {
     const label = [...new Set(configs.map((c) => c.label).filter(Boolean))].join(" · ") || "Die swap";
     // BOTH dice are shown, each with ALL its swap options (up OR down) + the change

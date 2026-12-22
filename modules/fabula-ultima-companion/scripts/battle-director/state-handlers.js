@@ -148,7 +148,8 @@ async function getSkillEffectsExtras() {
 import { getRuntimeSkillView, getRuntimeActionView } from "./skill-recipes.js";
 import { computeActionProfile, projectProfileToActionResult, resolveChosenChainRows, actionKeywordsForActionResult, makeStudiedGate } from "./action-profile.js";
 import { classifyActionIntent, resolveActionTags, INVENTORY_ACTION_TAG } from "./skill-intent.js";
-import { isAutopilotEnabled, isAiControlledDeclarer, isAiControlledCombatant, autopilotPickCombatant, autopilotDecideAction } from "./enemy-autopilot.js";
+import { isAutopilotEnabled, isAiControlledDeclarer, isAiControlledCombatant, isSeatedDeclarer, autopilotPickCombatant, autopilotDecideAction } from "./enemy-autopilot.js";
+import { anySeated, decidesFor as seatDecidesFor, noteDeclarer as seatNoteDeclarer } from "./sim/seat-autopilot.js";
 import { isSummonAutopilotEnabled, isAutomatedSummon, isAutomatedSummonTurn, summonVetoMs, isGuestActor } from "./summon-autopilot.js";
 import { isBattlefieldObject, isFieldObject } from "./battlefield-object.js";
 import { countsForSideWipe } from "./battle-end/outcome-inference.js";
@@ -3056,9 +3057,13 @@ const TurnStart = {
         // The Numen's base actor (Crysta) is owned by the summoner's player, so
         // `isAiControlledCombatant` is FALSE for it — gating summons behind that
         // would exclude exactly the creatures this feature exists for.
-        if (isAutopilotEnabled() || isSummonAutopilotEnabled()) {
+        // A SEATED party member (sim/seat-autopilot.js) counts as drivable too, so a
+        // pool of nothing but seated characters picks itself; one human left in the
+        // pool keeps the manual picker, exactly as for summons.
+        if (isAutopilotEnabled() || isSummonAutopilotEnabled() || anySeated()) {
           const autoDrivable = (c) => (isAutopilotEnabled() && isAiControlledCombatant(c))
-            || isAutomatedSummon(c);   // party-side summons only — see summon-autopilot
+            || isAutomatedSummon(c)    // party-side summons only — see summon-autopilot
+            || seatDecidesFor(c);
           const aiPool = eligible.filter(autoDrivable);
           const wholeSideAi = aiPool.length > 0 && aiPool.length === eligible.length;
           if (wholeSideAi) {
@@ -3696,6 +3701,9 @@ const Declare = {
     // still flows through TARGET → COMPUTE → RESOLVE, so targeting + Confirm
     // happen by role (GM picks/auto, owner gets the picker). Compose-style free
     // actions (action_ref = a type) carry no preset and fall through to compose.
+    // Seat autopilot: remember WHO is declaring, so a menu that opens mid-action on
+    // the GM's screen knows whether it belongs to a seated character (actingNow).
+    seatNoteDeclarer(snap);
     const presetGrant = freeActions.get(snap.actorId);
     // A preset that already bounced (no_eligible) in THIS free-action frame is not re-staged:
     // forfeit the free action (TIMEOUT -> FREE_ACTION_WINDOW pops the frame). Belt and braces
@@ -3746,7 +3754,8 @@ const Declare = {
     // gate applies: a free action is declared by the REACTOR on someone else's
     // turn, so asking "is the current combatant a summon?" would answer for the
     // wrong creature and hand a PLAYER's free action to the AI.
-    if ((isAutopilotEnabled() && isAiControlledDeclarer(director, snap)) || isAutomatedSummonTurn(director, snap)) {
+    if ((isAutopilotEnabled() && isAiControlledDeclarer(director, snap)) || isAutomatedSummonTurn(director, snap)
+        || isSeatedDeclarer(director, snap)) {
       try {
         const autoBundle = await autopilotDecideAction(director, snap);
         if (!stillInEntry(director, STATES.DECLARE, declareEpoch)) {
@@ -8164,6 +8173,7 @@ const Confirm = {
           // SimMode (action-card.js:9950). Replacing the card with a picker would
           // bypass that and hang the run on a prompt nobody clicks.
           SimMode.active ? "a sim run owns the confirm"
+          : seatDecidesFor(attackerActor) ? "a seated character's card confirms itself"
           : autoConfirm ? "a summon auto-confirm is armed"
           : cardReactions.length ? `${cardReactions.length} reaction(s) are live`
           // A roll means an accuracy/damage preview AND the Fabula-Point invoke

@@ -60,6 +60,13 @@ let _att = null;   // { stopHook, startHook, armTimer, reason }
  */
 export async function attach(overrides = {}, { armTimeoutMs = ARM_TIMEOUT_MS } = {}) {
   if (!game.user?.isGM) { warn("[SIM] attach: GM only"); return null; }
+  // attach({ only: ["Zarg", "Keren"] }) — the sim decides for THOSE characters
+  // only and everything else stays real play: that is the seat autopilot
+  // (seat-autopilot.js), not a sim run. `force` seats a logged-in player's PC.
+  if (overrides && typeof overrides === "object" && overrides.only != null) {
+    const { seat } = await import("./seat-autopilot.js");
+    return await seat(overrides.only, { force: overrides.force === true, armTimeoutMs });
+  }
   if (SimMode.active || _att) { warn("[SIM] attach: a sim is already active — detach() first"); return null; }
   const api = bd();
   const running = !!api?.isRunning?.();
@@ -102,7 +109,14 @@ export async function attach(overrides = {}, { armTimeoutMs = ARM_TIMEOUT_MS } =
 /** End the watched sim (idempotent). Ends sim mode FIRST, then writes the journal. */
 export async function detach(reason = "manual") {
   const att = _att;
-  if (!att) return null;   // never ends a sim it did not start (a sim-run balance run)
+  if (!att) {
+    // No watched sim — clear any seats instead, so detach() always means "stop".
+    try {
+      const S = await import("./seat-autopilot.js");
+      if (S.anySeated()) { S.unseat(null, reason); return { reason, seats: "cleared" }; }
+    } catch {}
+    return null;
+  }   // never ends a sim it did not start (a sim-run balance run)
   _att = null;
   try { Hooks.off("fu-director-stopped", att.stopHook); } catch {}
   if (att.startHook != null) { try { Hooks.off("fu-director-started", att.startHook); } catch {} }

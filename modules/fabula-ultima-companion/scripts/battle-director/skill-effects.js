@@ -51,6 +51,7 @@ import { appendBattleLog, buildDamageRow } from "./director-battle-log.js";
 import { isAutoFireReactionMode } from "./reaction-modes.js";
 import { getIntentChannel } from "./intent-channel.js";
 import { SimMode } from "./sim/sim-mode.js";
+import { decidesFor as seatDecidesFor, seatOf, seatAutoPick, userById } from "./sim/seat-autopilot.js";
 // Refusal notices for locked free-action grants: silent only when nobody is at the table (sim / harness / no DOM).
 // NOT noHumanToAsk(): reaction chains run isPassive:true, which would silence every reaction-fired refusal in play.
 function refusalUnattended() {
@@ -310,6 +311,9 @@ export function noHumanToAsk(ctx) {
   return !!(ctx?.isPassive
     || SimMode.active
     || globalThis.__FU_HARNESS_HEADLESS__ === true
+    // A SEATED character's chain (sim/seat-autopilot.js) has nobody at the
+    // keyboard either — unless the prompt is routed to a logged-in player.
+    || (seatAutoPick() && !(ctx?.remotePrompt?.targetUserId && userById(ctx.remotePrompt.targetUserId)?.active))
     || typeof Dialog === "undefined"
     || typeof document === "undefined");
 }
@@ -557,6 +561,12 @@ export async function resolveDamageReactions({ target, curHp, rawDamage, sourceA
         try {
           if (_damageReactionAskDecider) {
             accept = !!(await _damageReactionAskDecider({ target, ae, row: tRow, effectRow: effRow, damage: dmg, curHp }));
+          } else if (seatDecidesFor(target)) {
+            // A SEATED defender (sim/seat-autopilot.js) answers the way the sim's
+            // decider does: take it (the engine already narrowed the ask to the
+            // hits where it matters), unless the seat says reactions: "skip".
+            accept = seatOf(target)?.reactions !== "skip";
+            log(`[SEAT] ${target.name}: ${accept ? "takes" : "declines"} "${ae.name}" against ${dmg} damage`);
           } else {
             accept = await promptDefenderOptIn({ target, ae, damage: dmg });
           }
