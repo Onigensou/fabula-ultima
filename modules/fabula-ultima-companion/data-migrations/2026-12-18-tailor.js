@@ -51,7 +51,7 @@ function upsertRows(item, field, keyField, rows, upd) {
 const P = (s) => `<p>${s}</p>`;
 const B = (s) => `<strong>${s}</strong>`;
 export const TEXT = {
-  "Taking Measurement": P(`As an ${B("【🥋 Equipment】")} action, spend 20 Mind Points to choose an ally as your ${B("Model")}. Outside of conflicts this takes no action. Your ${B("Model")} stays until you choose another, they leave the party, or you rest.`)
+  "Taking Measurement": P(`As an ${B("【🥋 Equipment】")} action, spend 20 Mind Points to choose another Player Character as your ${B("Model")}. Outside of conflicts this takes no action. Your ${B("Model")} stays until you choose another, they leave the party, or you rest.`)
     + P(`The last enemy that dealt damage to you or your ${B("Model")} is ${B("Measured")}. You and your ${B("Model")} deal ${B("【SL + your Bond strength toward your Model】")} extra damage to it with Attacks and Spells.`)
     + P(`${B("Skill Enhancement")} Lv. 20 ― +2 extra damage · Lv. 30 ― +3 · Lv. 40 ― +4 · Lv. 50 ― +5.`),
   "Looking Fabulous!": P(`Each item you have equipped gives ${B("Style")} by its rarity: Uncommon 1, Rare 2, Legendary 3. You and your ${B("Model")} gain +1 for every 3 ${B("Style")} (at most ${B("【SL】")}) on ${B("【❗ Objective】")} actions and Opposed Checks related to your demeanor, appearance, or equipment.`),
@@ -69,7 +69,7 @@ export const SPEC = {
   "Taking Measurement": {
     animSolo: { family: "tlr", move: "tl_measure", turn: "tl_measure" },
     props: { on_activate_effect_ref: "tm_go", skill_target: "One Ally", cost: "20 MP",
-      implementation_note: "Automated: Skills → Taking Measurement → pick an ally (your action this turn, 20 MP). Outside battle: Party Menu → Class → Tailor → Model (free, 20 MP). The ally gets the Model status, you get the Tailor status. The last enemy that damages either of you becomes Measured; your and your Model's Attacks and Spells deal it the extra damage (shown on the Measured status). The link ends when you pick another Model or rest." },
+      implementation_note: "Automated: Skills → Taking Measurement → pick another Player Character, not a summon, companion or guest (your action this turn, 20 MP). Outside battle: Party Menu → Class → Tailor → Model (free, 20 MP). The ally gets the Model status, you get the Tailor status. The last enemy that damages either of you becomes Measured; your and your Model's Attacks and Spells deal it the extra damage (shown on the Measured status). The link ends when you pick another Model or rest." },
     effects: [{ effect_label: "tm_go", effect_kind: "tailor_model", target_ref: "action_targets" }],
   },
   "Shared Attribution": {

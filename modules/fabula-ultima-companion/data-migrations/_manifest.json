@@ -1314,6 +1314,10 @@
     {
       "key": "2026-12-21-see-you-later-cost",
       "path": "data-migrations/2026-12-21-see-you-later-cost.js"
+    },
+    {
+      "key": "2026-12-22-tailor-model-pc",
+      "path": "data-migrations/2026-12-22-tailor-model-pc.js"
     }
   ]
 }

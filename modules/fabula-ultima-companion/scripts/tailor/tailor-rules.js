@@ -36,6 +36,17 @@ export function slOf(actor, name) {
   return it ? Math.max(1, Math.trunc(skillLevelOf(actor, it, { blankAs: 1 })) || 1) : 0;
 }
 export const isTailor = (a) => slOf(a, SKILLS.measure) > 0;
+/** Can this actor be a Model? House rule 2026-12-22 (user): Player Characters only, never a summon, companion,
+ *  guest, Marionette or object. Same markers as the BD's IS_PLAYER_CHARACTER (the skill's target_eligibility). */
+export function isModelPick(a) {
+  if (!a || a.type !== "character") return false;
+  const sp = a.system?.props ?? {};
+  if (String(sp.npc_rank ?? "").trim() || String(sp.species ?? "").trim()) return false;
+  const f = a.flags?.[MOD] ?? {}, tf = a.token?.flags?.[MOD] ?? {};
+  if (f.bdGuest || f.bdObject || f.conflictObject || f.isPersistentSummon || f.tailorMarionette) return false;
+  if (tf.isSummon || tf.isPhantasm || tf.summonedBy || sp.isSummon === true || sp.isSummon === "true") return false;
+  return true;
+}
 
 const sync = (uuid) => { if (!uuid) return null; try { return globalThis.fromUuidSync?.(uuid) ?? null; } catch { return null; } };
 const effects = (a) => a?.effects?.contents ?? (Array.isArray(a?.effects) ? a.effects : []);

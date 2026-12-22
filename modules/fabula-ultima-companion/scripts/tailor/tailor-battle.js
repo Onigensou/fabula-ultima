@@ -115,6 +115,7 @@ export async function clearModel(tailor) {
 /** Make `model` the Tailor's Model. Another Tailor's link on the same ally stays (each Tailor has one Model). */
 export async function setModel(tailor, model) {
   if (!tailor || !model || tailor.uuid === model.uuid) return { ok: false, reason: "bad-pick" };
+  if (!R.isModelPick(model)) { console.warn(TAG, `${model.name} can't be a Model (Player Characters only)`); return { ok: false, reason: "not-pc" }; }
   const old = R.modelOf(tailor);
   if (old?.uuid === model.uuid) return { ok: true, same: true };
   await clearModel(tailor);

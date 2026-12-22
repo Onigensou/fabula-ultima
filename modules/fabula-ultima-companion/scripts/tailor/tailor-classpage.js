@@ -211,7 +211,7 @@ function sewRight(api, D) {
 let LAST = null;   // { api, D } of the latest render: tooltips and drags read it
 async function load(api) {
   const P = api.pv, t = api.actor;
-  try { const r = await getPartyRoster(); P.party = (r.active ?? []).filter((a) => a?.type === "character").map((a) => a.id); }
+  try { const r = await getPartyRoster(); P.party = (r.active ?? []).filter((a) => R.isModelPick(a)).map((a) => a.id); }
   catch (e) { console.warn(TAG, "roster", e); P.party = []; }
   const bag = [];
   for (const it of t.items?.contents ?? []) {
