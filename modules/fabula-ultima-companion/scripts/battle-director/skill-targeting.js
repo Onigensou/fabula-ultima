@@ -1074,8 +1074,11 @@ function collectOwnPersistentSummonTokens(ctx, kind = null) {
     if (!t?.actor) continue;
     const f = t.flags?.[NS] ?? {};
     if (String(f.summonedBy ?? "") !== meUuid) continue;
-    if (!f.cloneActorUuid) continue;
     const k = String(f.persistentSummonKind ?? "").toLowerCase();
+    // A NAMED kind also matches a live one-conflict summon stamped with exactly that kind (no clone): the
+    // Tailor's Marionette (dm_old "a new one replaces the old", dm_ko "falls apart when you fall"). Without this
+    // the ref found nothing, summon_max 1 then refused the new spawn and the cast did nothing (2026-12-22).
+    if (!f.cloneActorUuid && !(want && k === want)) continue;
     if (want && k && k !== want) continue;
     out.push(t);
   }
