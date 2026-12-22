@@ -23,6 +23,7 @@
 // its first interaction. This matches the round banner's behavior.
 
 import { log, warn } from "./logger.js";
+import { createBurstGuard } from "./sfx-burst-guard.js";
 
 const MODULE_ID = "fabula-ultima-companion";
 const ACTION_SFX = "FU_DIRECTOR_SFX_PLAY";
@@ -31,6 +32,14 @@ const ACTION_SIDEBAR_COLLAPSE = "FU_DIRECTOR_SIDEBAR_COLLAPSE";
 let _socket = null;
 
 const _audio = { ctx: null, buffers: new Map(), pending: new Map() };
+
+// Refocus burst cap (sfx-burst-guard.js): for 1 s after a hidden window is shown again, at most 2 cues start in
+// any 50 ms. Work that waited on a frame while hidden resumes all at once, and its sounds would stack into one
+// loud hit. The per-run rule in pseudo-animation/run-staleness.js drops most of those; this catches the rest.
+const _burst = createBurstGuard();
+try {
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") _burst.onShown(); });
+} catch { /* non-browser (tests) */ }
 
 function ctx() {
   if (!_audio.ctx) {
@@ -116,6 +125,7 @@ export function playSfx(url, vol = 0.6, opts = {}) {
         try { o.onSkip?.(lateMs); } catch { /* caller hook */ }
         return;
       }
+      if (!_burst.allow()) { handle.stopped = true; return; }
       const src = c.createBufferSource();
       handle.src = src;
       const gain = c.createGain();

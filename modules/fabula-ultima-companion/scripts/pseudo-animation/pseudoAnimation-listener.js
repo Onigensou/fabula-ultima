@@ -17,17 +17,51 @@ import { buildOni } from "../anim-studio/oni-helpers.js";
 import { frameMeter } from "../action-animation/animation-stage.js";
 import { sweepAllowed, scopedPixi, sweepWhenUnused } from "./texture-sweep.js";
 import { isMoveScriptId, beginMoveRun } from "./move-run-tracker.js";
+import { createRunStaleness } from "./run-staleness.js";
 
 // A pseudo script runs on EVERY client, so a Sequencer call inside it must play
 // only here. Sequencer's default is to also push to every other client, which
 // (everyone running the same script) stacked one copy per connected client on
 // every screen: N impact videos decoding at once, N hit sounds at N x volume.
 // Scripts see this as their `Sequence`; play() is forced local.
-function LocalSequence(...args) {
-  const seq = new globalThis.Sequence(...args);
-  const play = seq.play;
-  seq.play = function (opts = {}) { return play.call(this, { ...opts, local: true, remote: false }); };
-  return seq;
+// With `isStale` (run-staleness.js), every `.sound()` section gets a playIf that skips it once the window was
+// hidden mid-run: Sequencer checks playIf when the section starts, so a Sequence played from a branch that sat
+// parked while hidden plays its visuals but not its stale sound.
+function makeLocalSequence(isStale = null) {
+  return function LocalSequence(...args) {
+    const seq = new globalThis.Sequence(...args);
+    const play = seq.play;
+    seq.play = function (opts = {}) { return play.call(this, { ...opts, local: true, remote: false }); };
+    if (typeof isStale === "function" && typeof seq.sound === "function") {
+      const sound = seq.sound;
+      seq.sound = function (...a) {
+        const section = sound.apply(this, a);
+        try { section?.playIf?.(() => !isStale()); } catch { /* not a Sequencer section */ }
+        return section;
+      };
+    }
+    return seq;
+  };
+}
+
+// The AudioHelper a pseudo script gets as `FAudioHelper`: the real one, except that a one-shot play() in a stale
+// run is skipped. Returns a silent stand-in, since scripts may await play() and call stop()/fade() on the result.
+// Looping sounds are left alone (a script that starts a loop also stops it).
+function staleAwareAudio(audio, isStale) {
+  if (!audio || typeof isStale !== "function") return audio;
+  const silent = { playing: false, volume: 0, stop() {}, fade() { return Promise.resolve(); }, addEventListener() {}, removeEventListener() {} };
+  return new Proxy(audio, {
+    get(target, key) {
+      if (key === "play") {
+        return (data, ...rest) => {
+          if (!data?.loop && isStale()) return Promise.resolve(silent);
+          return target.play(data, ...rest);
+        };
+      }
+      const v = Reflect.get(target, key);
+      return typeof v === "function" ? v.bind(target) : v;
+    },
+  });
 }
 
 (() => {
@@ -96,19 +130,23 @@ if (!fn) {
   globalThis.__ONI_PSEUDO_FN_CACHE__.set(cacheKey, fn);
 }
 
-const audio = foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
+// Hidden mid-run for long enough = the rest of this run's sounds are stale (run-staleness.js). Fed to oni.sfx,
+// to the script's FAudioHelper and to its Sequence's sound sections.
+const staleness = createRunStaleness();
+const isStale = staleness.isStale;
+const audio = staleAwareAudio(foundry?.audio?.AudioHelper ?? globalThis.AudioHelper, isStale);
 
 // Build the per-run `oni` helper (snapshots the current stage; binds this
 // run's caster/targets). Guarded so a helper-build failure can never break a
 // legacy script that doesn't use it.
 let oni = null;
 try {
-  oni = buildOni(ctx, { canvas, PIXI, FAudioHelper: audio, loadTexture, fromUuid, wait, foundry });
+  oni = buildOni(ctx, { canvas, PIXI, FAudioHelper: audio, loadTexture, fromUuid, wait, foundry, isStale });
 } catch (e) {
   warn("buildOni failed (continuing without helpers):", e);
 }
 
-const Seq = typeof globalThis.Sequence === "function" ? LocalSequence : undefined;
+const Seq = typeof globalThis.Sequence === "function" ? makeLocalSequence(isStale) : undefined;
 const meter = frameMeter(`pseudo:${ctx?.msg?.scriptId ?? "?"}`);
 // Textures the script makes from its own canvases / videos are freed once nothing shows them
 // (texture-sweep.js: they used to stay in PIXI's cache for the session, one set per cast).
@@ -119,6 +157,7 @@ try {
   return await fn(ctx, canvas, pixi, audio, loadTexture, fromUuid, wait, foundry, oni, Seq);
 } finally {
   try { oni?.dispose?.(); } catch (e) { warn("oni.dispose threw", e); }
+  staleness.dispose();
   meter.stop();
   if (made.size) sweepWhenUnused(made, { root: () => canvas?.app?.stage }).catch((e) => warn("texture sweep threw", e));
 }

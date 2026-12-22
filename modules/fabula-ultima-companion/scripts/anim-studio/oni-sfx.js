@@ -14,8 +14,19 @@
 // currentTime 0. A volume set BEFORE the buffer has started is applied at start by playSfx's own gain only if
 // the caller passed it in `volume`; later sets act on the live gain. delay > 0 still returns null.
 
-export function createOniSfx({ sfxUrl, playSfx, disposers, AudioCtor = globalThis.Audio, webAudio, timers = {}, warn = console.warn } = {}) {
+//
+// STALE RUN RULE: `isStale()` (pseudo-animation/run-staleness.js) turns true once the window has been hidden long
+// enough during this run. From then on a cue is skipped when it falls due (a delayed one too): it would only add
+// to the burst that plays when the window comes back. One console.warn per run.
+export function createOniSfx({ sfxUrl, playSfx, disposers, AudioCtor = globalThis.Audio, webAudio, timers = {}, warn = console.warn, isStale = null } = {}) {
   const setT = timers.setTimeout ?? globalThis.setTimeout, clearT = timers.clearTimeout ?? globalThis.clearTimeout;
+  let staleWarned = false;
+  const staleNow = (url) => {
+    let s = false;
+    try { s = typeof isStale === "function" && !!isStale(); } catch { s = false; }
+    if (s && !staleWarned) { staleWarned = true; warn("[oni] sfx skipped: window was hidden during this animation", url); }
+    return s;
+  };
   const hasWebAudio = () => (webAudio != null ? !!webAudio : !!(globalThis.AudioContext || globalThis.webkitAudioContext)) && typeof playSfx === "function";
 
   function makeHandle(h, getVol) {
@@ -30,6 +41,8 @@ export function createOniSfx({ sfxUrl, playSfx, disposers, AudioCtor = globalThi
   }
 
   function playOne(url, { volume, rate, fadeAfter, fadeMs, offset }) {
+    // A silent handle, not null: callers read/write `.volume` and call `.pause()` on what they get back.
+    if (staleNow(url)) return makeHandle({ stop() {}, gain: null }, () => 0);
     const vol = Math.max(0, Math.min(1, volume));
     if (hasWebAudio()) {
       try {

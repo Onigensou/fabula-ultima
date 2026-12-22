@@ -9,7 +9,7 @@ function rig(over = {}) {
     sfxUrl: (n) => (n === "missing" ? null : "/s/" + n + ".wav"), playSfx, disposers,
     webAudio: over.webAudio ?? true, AudioCtor: over.AudioCtor,
     timers: { setTimeout: (f, ms) => { timers.push({ f, ms, on: true }); return timers.length - 1; }, clearTimeout: (i) => { if (timers[i]) timers[i].on = false; } },
-    warn: (...a) => warns.push(a),
+    warn: (...a) => warns.push(a), isStale: over.isStale,
   });
   return { sfx, calls, warns, disposers, timers };
 }
@@ -77,4 +77,23 @@ test("playSfx throwing falls back; onError warns; missing name warns", () => {
   const r2 = rig(); r2.sfx("a"); r2.calls[0].opts.onError({ name: "EncodingError" });
   assert.equal(r2.warns[0][2], "EncodingError");
   assert.equal(r2.sfx("missing"), null); assert.match(r2.warns.at(-1)[0], /not found/);
+});
+
+test("stale run: cue skipped with one warn and a silent handle; delayed cue checked when it falls due", () => {
+  let stale = false;
+  const { sfx, calls, warns, timers } = rig({ isStale: () => stale });
+  sfx("a"); assert.equal(calls.length, 1);
+  sfx("b", { delay: 300 });
+  stale = true;
+  const h = sfx("c");
+  assert.equal(calls.length, 1);
+  h.volume = 0.5; h.pause(); assert.equal(h.volume, 0.5);
+  timers[0].f();
+  assert.equal(calls.length, 1);
+  assert.equal(warns.length, 1); assert.match(warns[0][0], /hidden/);
+});
+
+test("no isStale given: behaves as before", () => {
+  const { sfx, calls } = rig();
+  sfx("a"); sfx("b"); assert.equal(calls.length, 2);
 });

@@ -371,7 +371,8 @@ export function buildOni(ctx, env) {
   // under a 0.9 s charge you would hear its fade-in and nothing else). Setting
   // currentTime before the media loads is the spec'd "default playback start
   // position", so no metadata wait is needed.
-  const sfx = createOniSfx({ sfxUrl, playSfx, disposers: _disposers });
+  // env.isStale (pseudo listener, run-staleness.js): drop this run's cues once the window was hidden mid-run.
+  const sfx = createOniSfx({ sfxUrl, playSfx, disposers: _disposers, isStale: env?.isStale ?? null });
 
   // ── Damage gate ───────────────────────────────────────────────────────────
 
