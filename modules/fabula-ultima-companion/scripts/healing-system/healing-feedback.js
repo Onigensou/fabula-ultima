@@ -92,9 +92,28 @@ function sizeContainer(el) {
   el.style.width = `${Math.round(width)}px`;
 }
 
+// The spot is shared with the other party banners (FU.AnnounceLane): a card
+// goes up only while this banner holds the lane, handed back when it leaves.
+let _lease = null;
+let _leasing = false;
+let _leave = null;
+
+function releaseLane() {
+  const l = _lease;
+  _lease = null;
+  l?.release();
+}
+
 function showNext() {
-  if (!_queue.length) { _showing = false; return; }
+  if (!_queue.length) { _showing = false; releaseLane(); return; }
   _showing = true;
+  if (!_lease) {
+    if (_leasing) return;
+    _leasing = true;
+    globalThis.FU.AnnounceLane.acquire("healing", _queue[0]._at, { onRevoke: () => { _lease = null; _leave?.(); } })
+      .then((l) => { _lease = l; _leasing = false; showNext(); });
+    return;
+  }
   const data = _queue.shift();
 
   injectStyles();
@@ -107,11 +126,19 @@ function showNext() {
   playSpawnSfx();
 
   requestAnimationFrame(() => card.classList.add("in"));
-  setTimeout(() => {
+  // The lane cuts the linger short while other banners' cards are waiting.
+  let gone = false;
+  const leave = () => {
+    if (gone) return;
+    gone = true;
+    _leave = null;
+    _lease?.cancel();
     card.classList.remove("in");
     card.classList.add("out");
-    setTimeout(() => { card.remove(); showNext(); }, ANIM_MS);
-  }, LINGER_MS + ANIM_MS);
+    setTimeout(() => { card.remove(); releaseLane(); showNext(); }, ANIM_MS);
+  };
+  _leave = leave;
+  _lease.linger(LINGER_MS + ANIM_MS, leave);
 }
 
 export const HealingFeedback = {
@@ -120,7 +147,7 @@ export const HealingFeedback = {
   enqueue(payload) {
     const lines = Array.isArray(payload?.lines) ? payload.lines : [];
     for (const line of lines) {
-      _queue.push({ casterName: payload.casterName ?? "Someone", ...line });
+      _queue.push({ casterName: payload.casterName ?? "Someone", ...line, _at: Date.now() });
     }
     if (lines.length && !_showing) showNext();
   },

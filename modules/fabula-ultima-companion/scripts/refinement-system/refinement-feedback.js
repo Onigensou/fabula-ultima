@@ -143,9 +143,28 @@
     el.style.width = `${Math.round(width)}px`;
   }
 
+  // The spot is shared with the other party banners (FU.AnnounceLane): a card
+  // goes up only while this banner holds the lane, handed back when it leaves.
+  let _lease = null;
+  let _leasing = false;
+  let _leave = null;   // the card on screen's exit (for a revoked lease)
+
+  function releaseLane() {
+    const l = _lease;
+    _lease = null;
+    l?.release();
+  }
+
   function showNext() {
-    if (!_queue.length) { _showing = false; return; }
+    if (!_queue.length) { _showing = false; releaseLane(); return; }
     _showing = true;
+    if (!_lease) {
+      if (_leasing) return;
+      _leasing = true;
+      globalThis.FU.AnnounceLane.acquire("refinement", _queue[0]._at, { onRevoke: () => { _lease = null; _leave?.(); } })
+        .then((l) => { _lease = l; _leasing = false; showNext(); });
+      return;
+    }
     const data = _queue.shift();
 
     injectStyles();
@@ -161,14 +180,20 @@
     requestAnimationFrame(() => card.classList.add("in"));
     // Linger, then leave — unless the pointer is on the card: hovering holds it
     // so there's time to click the item name.
-    let timer = null;
+    // The lane cuts the linger short while other banners' cards are waiting.
+    let gone = false;
     const leave = () => {
+      if (gone) return;
+      gone = true;
+      _leave = null;
+      _lease?.cancel();
       card.classList.remove("in");
       card.classList.add("out");
-      setTimeout(() => { card.remove(); showNext(); }, ANIM_MS);
+      setTimeout(() => { card.remove(); releaseLane(); showNext(); }, ANIM_MS);
     };
-    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(leave, ms); };
-    card.addEventListener("mouseenter", () => clearTimeout(timer));
+    _leave = leave;
+    const arm = (ms) => { if (!gone) _lease?.linger(ms, leave); };
+    card.addEventListener("mouseenter", () => _lease?.cancel());
     card.addEventListener("mouseleave", () => arm(LINGER_MS));
     arm(LINGER_MS + ANIM_MS);
   }
@@ -177,7 +202,7 @@
     // payload: { playerName, outcome:"success"|"break"|"fail", oldName, newName, itemType? }
     enqueue(payload) {
       if (!payload || typeof payload !== "object") return;
-      _queue.push({ ...payload });
+      _queue.push({ ...payload, _at: Date.now() });
       if (!_showing) showNext();
     },
 

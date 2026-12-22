@@ -111,23 +111,41 @@ function sprinkle(card) {
 }
 
 // ── Queue ────────────────────────────────────────────────────────────────────
+// The spot is shared with the other party banners (FU.AnnounceLane): a card
+// goes up only while this banner holds the lane, handed back when it leaves.
 const _queue = [];
 let _current = null;
+let _lease = null;
+let _leasing = false;
 
 function enqueue(p) {
-  _queue.push(p);
+  _queue.push({ p, at: Date.now() });
   if (!_current) showNext();
 }
 
+function releaseLane() {
+  const l = _lease;
+  _lease = null;
+  l?.release();
+}
+
 function showNext() {
-  const p = _queue.shift();
-  if (!p) { _current = null; return; }
+  if (_current) return;
+  if (!_queue.length) { releaseLane(); return; }
+  if (!_lease) {
+    if (_leasing) return;
+    _leasing = true;
+    globalThis.FU.AnnounceLane.acquire("crafting", _queue[0].at, { onRevoke: () => { _lease = null; dismiss(); } })
+      .then((l) => { _lease = l; _leasing = false; showNext(); });
+    return;
+  }
+  const { p } = _queue.shift();
   const card = document.createElement("div");
   card.className = "oni-cfb-card";
   card.innerHTML = cardHtml(p);
   ensureContainer().appendChild(card);
   _current = { card, timer: null, held: false };
-  card.addEventListener("mouseenter", () => { if (_current?.card === card) { _current.held = true; clearTimeout(_current.timer); } });
+  card.addEventListener("mouseenter", () => { if (_current?.card === card) { _current.held = true; clearTimeout(_current.timer); _lease?.cancel(); } });
   card.addEventListener("mouseleave", () => { if (_current?.card === card) { _current.held = false; linger(); } });
   requestAnimationFrame(() => card.classList.add("in"));
   sprinkle(card);
@@ -138,7 +156,9 @@ function showNext() {
 function linger() {
   if (!_current || _current.held) return;
   clearTimeout(_current.timer);
-  _current.timer = setTimeout(dismiss, LINGER_MS);
+  // The lane cuts this short while other banners' cards are waiting.
+  if (_lease) _lease.linger(LINGER_MS, dismiss);
+  else _current.timer = setTimeout(dismiss, LINGER_MS);
 }
 
 function dismiss() {
@@ -146,9 +166,10 @@ function dismiss() {
   if (!cur || cur.dying) return;
   cur.dying = true;
   clearTimeout(cur.timer);
+  _lease?.cancel();
   cur.card.classList.remove("in");
   cur.card.classList.add("out");
-  setTimeout(() => { cur.card.remove(); _current = null; showNext(); }, ANIM_MS);
+  setTimeout(() => { cur.card.remove(); _current = null; releaseLane(); showNext(); }, ANIM_MS);
 }
 
 // ── Send / receive ───────────────────────────────────────────────────────────
