@@ -57,10 +57,12 @@ ${P} .mkp-sub { padding-top: 0; color: var(--mut); font-size: 13.5px; }
 ${P} .mkp-ask { display: flex; gap: 10px; align-items: center; margin: 0 18px 4px; padding: 7px 10px; border: 1px solid #c8402c99; background: linear-gradient(90deg, #5a0f0a99, #0000); font-size: 14px; }
 ${P} .mkp-ask img { width: 24px; height: 24px; }
 ${P} .mkp-sum { margin: 2px 18px 0; border: 1px solid color-mix(in srgb, var(--rim) 55%, transparent); background: #0006; }
-${P} .mkp-sline { display: grid; grid-template-columns: 30px 1fr auto auto; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #ffffff12; font-size: 14.5px; }
+${P} .mkp-sline { display: grid; grid-template-columns: 30px minmax(0, 1fr) 150px auto; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #ffffff12; font-size: 14.5px; min-height: 52px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+/* static while beads are picked (user 12-22): fixed result column, two-line height, numbers in tabular figures */
+${P} .mkp-sline .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${P} .mkp-sline img.f { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: 50% 18%; border: 1.5px solid var(--rim2); background: #222; }
 ${P} .mkp-sline .who b { font-weight: 600; } ${P} .mkp-sline .who small { color: var(--mut); margin-left: 6px; }
-${P} .mkp-sline .res { font-weight: 700; text-align: right; } ${P} .mkp-sline .res small { display: block; font-weight: 600; color: var(--mut); font-size: 12px; }
+${P} .mkp-sline .res { font-weight: 700; text-align: right; min-height: 38px; display: flex; flex-direction: column; justify-content: center; white-space: nowrap; } ${P} .mkp-sline .res small { display: block; font-weight: 600; color: var(--mut); font-size: 12px; }
 ${P} .mkp-sline.zero { opacity: .55; }
 ${P} .k-dmg { color: ${S.dmg}; } ${P} .k-hp { color: ${S.hp}; } ${P} .k-mp { color: ${S.mp}; } ${P} .k-shield { color: ${S.shield}; }
 ${P} .mkp-ctl { display: inline-flex; gap: 4px; align-items: center; }
@@ -71,7 +73,7 @@ ${P} .mkp-ctl .tog button { border: 0; border-radius: 0; min-width: 34px; }
 ${P} .mkp-ctl .tog button[aria-pressed="true"].hp { background: #2f6a2a; color: #fff; box-shadow: inset 0 0 8px #8fe08a88; }
 ${P} .mkp-ctl .tog button[aria-pressed="true"].mp { background: #24509e; color: #fff; box-shadow: inset 0 0 8px #8fc6ff88; }
 ${P} .mkp-ctl .n { min-width: 18px; text-align: center; font-weight: 700; color: var(--gold); }
-${P} .mkp-stot { display: flex; justify-content: space-between; padding: 7px 10px; font: 600 14px var(--ui); background: linear-gradient(90deg, color-mix(in srgb, var(--selbg) 35%, transparent), transparent); }
+${P} .mkp-stot { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; padding: 7px 10px; font: 600 14px var(--ui); background: linear-gradient(90deg, color-mix(in srgb, var(--selbg) 35%, transparent), transparent); }
 ${P} .mkp-stot b { color: var(--gold); }
 ${P} .mkp-string { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 12px 14px 10px; border: 1px solid color-mix(in srgb, var(--rim) 45%, transparent); border-radius: 2px; background: radial-gradient(ellipse at 50% 60%, #ffcf7a10, #0006 70%); min-height: ${S.stringMinH}px; box-sizing: border-box; }
 ${P} .mkp-string .fu-mkb { margin: 0; transform: translateY(${S.drop}px); }
@@ -94,12 +96,12 @@ ${B}.r.fall:not(.picked) { animation: fuMkpFall ${S.fallMs}ms cubic-bezier(.4,0,
 ${B}:not(.e):not(.lifted):not(.picked):not(.fall):hover { transform: translateY(-3px) scale(1.06); }
 ${B}:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { ${B}.rise, ${B}.fall { animation: none; } }
-${P} .mkp-note { align-self: center; margin-left: 8px; font-size: 12.5px; color: var(--mut); } ${P} .mkp-note b { color: ${S.note}; }
+${P} .mkp-note { align-self: center; margin-left: 8px; font-size: 12.5px; color: var(--mut); width: 120px; flex: none; line-height: 1.3; } ${P} .mkp-note b { color: ${S.note}; }
 ${P} .mkp-foot { display: flex; align-items: center; gap: 10px; padding: 8px 18px 14px; }
 ${P} .mkp-after { color: var(--mut); font-size: 13.5px; } ${P} .mkp-after b { color: var(--txt); } ${P} .mkp-after b.cr { color: #f6d88e; } ${P} .mkp-after b.rs { color: #9fd2ff; }
 ${P} .mkp-btns { margin-left: auto; display: flex; gap: 8px; }
-${P} .mkp-btn { min-height: 40px; padding: 0 18px; border: 1px solid var(--rim); background: linear-gradient(180deg, #ffffff10, #0000 40%, #0005); color: var(--txt); font: 600 15px var(--ui); cursor: pointer; border-radius: 2px; box-shadow: none; }
-${P} .mkp-btn.go { border-color: var(--sel); background: linear-gradient(90deg, color-mix(in srgb, var(--selbg) 70%, transparent), color-mix(in srgb, var(--selbg) 25%, transparent)); box-shadow: 0 0 14px color-mix(in srgb, var(--sel) 45%, transparent); color: #fff; }
+${P} .mkp-btn { min-height: 40px; padding: 0 18px; font-variant-numeric: tabular-nums; border: 1px solid var(--rim); background: linear-gradient(180deg, #ffffff10, #0000 40%, #0005); color: var(--txt); font: 600 15px var(--ui); cursor: pointer; border-radius: 2px; box-shadow: none; }
+${P} .mkp-btn.go { min-width: 168px; border-color: var(--sel); background: linear-gradient(90deg, color-mix(in srgb, var(--selbg) 70%, transparent), color-mix(in srgb, var(--selbg) 25%, transparent)); box-shadow: 0 0 14px color-mix(in srgb, var(--sel) 45%, transparent); color: #fff; }
 ${P} .mkp-btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
 ${P} .mkp-watch { margin-left: auto; color: var(--mut); font-size: 13px; }
 `;
