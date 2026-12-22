@@ -413,12 +413,36 @@ export function sumCostParts(override, sinceIndex = 0) {
   return out;
 }
 
+// The resource ledger for costs. debitCost / settleCostDelta stamp the amount
+// actually spent on the update's options (COST_SPEND_OPTION); the host GM's
+// updateActor hook (director-boot installCostSpendLedger) turns it into a
+// creature_lose_resource {cause:"cost"} event. Through the update rather than a
+// direct call because a cost can be paid on a player's client, where there is
+// no running director, and the hook sees every client's write (the same route
+// as the Fabula Point spend ledger). Before 2026-12-21 no cost was ledgered:
+// Fafnir's Storm Gathering ("when I lose MP" at < 100 MP) never latched.
+// MP / IP only. FP has its own spend hook. HP stays off on purpose: a ledgered
+// HP loss reaches the settle's Crisis / Defeat reactors, and an ordinary cost
+// must not be able to defeat its payer (consume_resource's consume_can_defeat
+// is the opt-in for that). The effect-chain cost route (consume_resource) uses
+// the same stamp through skill-effects writeResourceDelta.
+export const COST_SPEND_OPTION = "fuCostSpend";
+const LEDGERED_COST = new Set(["mp", "ip"]);
+function costSpendOptions(spent, label) {
+  const out = {};
+  for (const [res, amt] of Object.entries(spent ?? {})) {
+    if (LEDGERED_COST.has(res) && Number(amt) > 0) out[res] = Number(amt);
+  }
+  if (!Object.keys(out).length) return {};
+  return { [COST_SPEND_OPTION]: { spent: out, label: label ?? null } };
+}
+
 // Settle a cost difference against an actor — debit when positive, REFUND when
 // negative (a discount that arrived after the debit). Mirrors debitCost's single
 // atomic update. Refunds are clamped to the resource max so a waive can't push a
 // pool above its ceiling (a Soul Fragment already above Max keeps it; see
 // mayExceedMax). Returns `{ ok, settled: { res: signedAmount } }`.
-export async function settleCostDelta(actor, deltaMap) {
+export async function settleCostDelta(actor, deltaMap, { label = null } = {}) {
   if (!actor || !deltaMap) return { ok: true, settled: {} };
   const update = {};
   const settled = {};
@@ -437,7 +461,9 @@ export async function settleCostDelta(actor, deltaMap) {
   }
   if (!Object.keys(update).length) return { ok: true, settled: {} };
   try {
-    await actor.update(update);
+    // Only an extra spend is a resource loss; a refund (negative) gives back
+    // part of a cost and is not ledgered as a gain.
+    await actor.update(update, costSpendOptions(settled, label));
     return { ok: true, settled };
   } catch (e) {
     warn("skill-cost.settleCostDelta: actor.update threw", e);
@@ -451,10 +477,11 @@ export async function settleCostDelta(actor, deltaMap) {
 //
 // Single actor.update call so all resource writes commit atomically
 // (and produce one undo step, one hook fire, etc.).
-export async function debitCost(actor, costMap) {
+export async function debitCost(actor, costMap, { label = null } = {}) {
   if (!actor || !costMap || costMap.size === 0) return { ok: true, debited: {} };
   const update = {};
   const debited = {};
+  const spent = {};
   for (const [resource, amount] of costMap) {
     const def = RESOURCES[resource];
     if (!def) continue;
@@ -462,9 +489,10 @@ export async function debitCost(actor, costMap) {
     const next = Math.max(0, cur - amount);
     update[`system.props.${def.prop}`] = next;
     debited[resource] = amount;
+    spent[resource] = cur - next;
   }
   try {
-    if (Object.keys(update).length) await actor.update(update);
+    if (Object.keys(update).length) await actor.update(update, costSpendOptions(spent, label));
     return { ok: true, debited };
   } catch (e) {
     warn("skill-cost.debitCost: actor.update threw", e);

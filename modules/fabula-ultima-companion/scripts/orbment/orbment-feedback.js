@@ -189,8 +189,13 @@ function sprinkle(card, jackpot) {
 // ── Queue ────────────────────────────────────────────────────────────────────
 // Entries: { opId, stage: "attuning" | "result", payload }. The card on screen
 // is `_current` ({ entry, card, timer, held }).
+// The spot is shared with the other party banners (FU.AnnounceLane): a card
+// goes up only while this banner holds the lane, and the lane is handed back
+// when the card leaves. The "attuning…" card keeps it until its result lands.
 const _queue = [];
 let _current = null;
+let _lease = null;
+let _leasing = false;
 
 function enqueue(entry) {
   // A result for the card already on screen → morph it in place.
@@ -198,10 +203,10 @@ function enqueue(entry) {
     morphCurrent(entry);
     return;
   }
-  // A result for a still-queued "attuning" card → it replaces that card.
+  // A result for a still-queued "attuning" card → it replaces that card (keeps its place).
   const i = _queue.findIndex((q) => q.opId && q.opId === entry.opId);
-  if (i >= 0 && entry.stage === "result") { _queue[i] = entry; return; }
-  _queue.push(entry);
+  if (i >= 0 && entry.stage === "result") { _queue[i] = { ...entry, at: _queue[i].at }; return; }
+  _queue.push({ ...entry, at: Date.now() });
   if (!_current) showNext();
 }
 
@@ -211,16 +216,30 @@ function cancel(opId) {
   if (_current?.entry.opId === opId) dismissCurrent();
 }
 
+function releaseLane() {
+  const l = _lease;
+  _lease = null;
+  l?.release();
+}
+
 function showNext() {
+  if (_current) return;
+  if (!_queue.length) { releaseLane(); return; }
+  if (!_lease) {
+    if (_leasing) return;
+    _leasing = true;
+    globalThis.FU.AnnounceLane.acquire("orbment", _queue[0].at, { onRevoke: () => { _lease = null; dismissCurrent(); } })
+      .then((l) => { _lease = l; _leasing = false; showNext(); });
+    return;
+  }
   const entry = _queue.shift();
-  if (!entry) { _current = null; return; }
   const container = ensureContainer();
   const card = document.createElement("div");
   card.className = "oni-ofb-card";
   card.innerHTML = entry.stage === "attuning" ? attuningHtml(entry.payload) : resultHtml(entry.payload);
   container.appendChild(card);
   _current = { entry, card, timer: null, held: false };
-  card.addEventListener("mouseenter", () => { if (_current?.card === card) { _current.held = true; clearTimeout(_current.timer); } });
+  card.addEventListener("mouseenter", () => { if (_current?.card === card) { _current.held = true; clearTimeout(_current.timer); _lease?.cancel(); } });
   card.addEventListener("mouseleave", () => {
     if (_current?.card !== card) return;
     _current.held = false;
@@ -259,17 +278,20 @@ function landResult(card, p) {
 function armLinger() {
   if (!_current || _current.held || _current.entry.stage !== "result") return;
   clearTimeout(_current.timer);
-  _current.timer = setTimeout(() => dismissCurrent(), LINGER_MS);
+  // The lane cuts this short while other banners' cards are waiting.
+  if (_lease) _lease.linger(LINGER_MS, () => dismissCurrent());
+  else _current.timer = setTimeout(() => dismissCurrent(), LINGER_MS);
 }
 
 function dismissCurrent() {
   const cur = _current;
-  if (!cur) return;
+  if (!cur || cur.dying) return;
   clearTimeout(cur.timer);
+  _lease?.cancel();
   cur.card.classList.remove("in");
   cur.card.classList.add("out");
   _current = { ...cur, dying: true };
-  setTimeout(() => { cur.card.remove(); _current = null; showNext(); }, ANIM_MS);
+  setTimeout(() => { cur.card.remove(); _current = null; releaseLane(); showNext(); }, ANIM_MS);
 }
 
 // ── Receive ──────────────────────────────────────────────────────────────────

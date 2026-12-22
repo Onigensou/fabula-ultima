@@ -1310,6 +1310,10 @@
     {
       "key": "2026-12-21-mutant-biophagy-on",
       "path": "data-migrations/2026-12-21-mutant-biophagy-on.js"
+    },
+    {
+      "key": "2026-12-21-see-you-later-cost",
+      "path": "data-migrations/2026-12-21-see-you-later-cost.js"
     }
   ]
 }

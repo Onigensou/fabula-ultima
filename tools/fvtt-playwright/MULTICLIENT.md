@@ -177,3 +177,24 @@ battles" from "this box is running three Chromiums and an Electron host".
 `sim.run` produces a 0–1 round "inconclusive" battle and almost no card traffic.
 Restore with `tools/test-bridge-client/_restore-training-roster.js` before a run,
 and re-empty after.
+
+## Surface census + wrong-client check (2026-12-21)
+
+`scripts/multiclient-check.mjs` (Staging only) connects the GM plus real player clients, runs a scenario
+on the GM page and records, on EVERY client, each surface that opens or closes after install: windows,
+dialogs, overlays, menus and notifications. What is already on screen at install is the baseline.
+
+Analysis is pure and unit-tested: `lib/surface-census.js`, `lib/surface-census.test.mjs`.
+- **who-saw-what matrix:** one row per surface, one column per client.
+- **`gm-only-decision`:** a decision surface (it has buttons) that names a PC whose owner is connected
+  opened on the GM, but no decision opened on the owner's client within 4 s.
+- **`silent-wait`:** the GM held a decision for 3 s or more, and no player client showed anything.
+
+`--self-test` runs a control scenario and must report exactly those two warnings plus the player prompt
+on the player's client:
+- one correct RemoteChoice prompt to a player;
+- one GM-only dialog naming that player's PC;
+- one 4 s GM-only wait.
+
+This rig ACTS (the scenario runs on the GM), so it refuses any base URL but the Staging World's
+:30001 unless you pass `--allow-non-staging`.
