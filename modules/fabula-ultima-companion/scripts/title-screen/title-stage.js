@@ -166,9 +166,6 @@
     .tsx-shot{position:absolute;inset:0}
     .tsx-shot>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
     .tsx-shot>img.tsx-night{opacity:0}
-    .tsx-fog{position:absolute;background-repeat:repeat-x;pointer-events:none;
-      -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 42%,#000 68%,transparent 100%),linear-gradient(to right,transparent 0,#000 16%,#000 84%,transparent 100%);-webkit-mask-composite:source-in;
-      mask-image:linear-gradient(to bottom,transparent 0,#000 42%,#000 68%,transparent 100%),linear-gradient(to right,transparent 0,#000 16%,#000 84%,transparent 100%);mask-composite:intersect}
     #tsx-tint{position:absolute;inset:0;pointer-events:none;opacity:0}
     #tsx-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(32,41,61,0) 30%,rgba(60,78,96,.55) 100%);mix-blend-mode:multiply;opacity:0}
     .tsx-win{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle,#fff4cf 0,#ffc56b 22%,rgba(255,170,70,.35) 45%,rgba(255,150,60,0) 70%);mix-blend-mode:screen;opacity:0;pointer-events:none}
@@ -215,7 +212,7 @@
       for (const dx of [-w, 0, w]) { const gr = g.createRadialGradient(x + dx, y, 0, x + dx, y, rad);
         gr.addColorStop(0, `rgba(${R},${G},${B},${a})`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
     }
-    return c.toDataURL();
+    return c;
   }
 
   // ── logo SVG (mockup buildLogo / fitWord, ids prefixed tsx-) ────────────────
@@ -287,7 +284,7 @@
           <div id="tsx-cam">
             <div class="tsx-shot"><img class="tsx-day" alt=""><img class="tsx-night" alt=""><div class="tsx-wins"></div></div>
             <canvas id="tsx-smoke" width="${W}" height="${H}"></canvas>
-            <div class="tsx-fog"></div><div class="tsx-fog"></div><div class="tsx-fog"></div>
+            <canvas id="tsx-fogc" width="${W}" height="${H}"></canvas>
             <div id="tsx-tint"></div>
             <div id="tsx-scrim"></div>
           </div>
@@ -308,7 +305,7 @@
       const q = (s) => root.querySelector(s) ?? top.querySelector(s);
       this.el = {
         art: q("#tsx-art"), ui: q("#tsx-ui"), cam: q("#tsx-cam"), day: q("img.tsx-day"), night: q("img.tsx-night"), wins: q(".tsx-wins"),
-        fogs: [...root.querySelectorAll(".tsx-fog")], tint: q("#tsx-tint"), scrim: q("#tsx-scrim"),
+        fogc: q("#tsx-fogc"), tint: q("#tsx-tint"), scrim: q("#tsx-scrim"),
         smoke: q("#tsx-smoke"), fx: q("#tsx-fx"), foliage: q("#tsx-foliage"),
         logo: q("#tsx-logo"), any: q("#tsx-any"), host: q("#tsx-host"), white: q("#tsx-white"),
       };
@@ -320,7 +317,18 @@
         + hub.red.map(([x, y]) => `<div class="tsx-win red" style="left:${x}px;top:${y}px"></div>`).join("");
       this.winEls = [...e.wins.querySelectorAll(".tsx-win")];
       this.fogSizes = [[1400, 420], [2000, 520], [1100, 360]];
-      e.fogs.forEach((el, i) => { el.style.backgroundImage = `url(${fogTex(P, 7 + i * 131, this.fogSizes[i][0], this.fogSizes[i][1], 90, [0.09, 0.14])})`; el.style.backgroundSize = `${this.fogSizes[i][0]}px ${this.fogSizes[i][1]}px`; });
+      // perf: fog is drawn on a canvas (like smoke/leaves). Sliding the fog as page elements
+      // (background-position or transform) repainted the whole stage every frame: 20 fps.
+      { const F = hub.fog, bw = F.x1 - F.x0, bh = F.height;
+        this.fogTiles = this.fogSizes.map(([w, h], i) => fogTex(P, 7 + i * 131, w, h, 90, [0.09, 0.14]));
+        const band = this.fogBand = document.createElement("canvas"); band.width = bw; band.height = bh; this.fogBandG = band.getContext("2d");
+        // the old CSS mask: vertical fade (0, 42%-68%, 100%) intersected with horizontal fade (0, 16%-84%, 100%)
+        const m = this.fogMask = document.createElement("canvas"); m.width = bw; m.height = bh; const mg = m.getContext("2d");
+        const lin = (x0, y0, x1, y1, a, b) => { const gr = mg.createLinearGradient(x0, y0, x1, y1);
+          gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(a, "#000"); gr.addColorStop(b, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)"); return gr; };
+        mg.fillStyle = lin(0, 0, 0, bh, 0.42, 0.68); mg.fillRect(0, 0, bw, bh);
+        mg.globalCompositeOperation = "destination-in"; mg.fillStyle = lin(0, 0, bw, 0, 0.16, 0.84); mg.fillRect(0, 0, bw, bh);
+        this.gx = e.fogc.getContext("2d"); }
       this.sx = e.smoke.getContext("2d"); this.fx = e.fx.getContext("2d");
       this.puff = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
         const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(236,230,220,.9)"); gr.addColorStop(1, "rgba(236,230,220,0)");
@@ -460,6 +468,18 @@
         b: Array.from({ length: B.count }, (_, i) => ({ dx: -i * rnd(22, 34), dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * rnd(10, 16), ph: rnd(0, 6.28), s: rnd(0.8, 1.2) })) }; }
       if (this.flock) { this.flock.x += P.birds.speed * dt; this.flock.y += Math.sin(t * 0.5) * 4 * dt; if (this.flock.x > W + 400) { this.flock = null; this.nextBird = t + P.birds.every * rnd(0.8, 1.2); } }
     }
+    drawFog(d, t) {
+      const gx = this.gx, P = this.P, F = this.hub.fog; gx.clearRect(0, 0, W, H); if (!this.on.fog || d <= 0.001) return;
+      const bw = this.fogBand.width, bh = this.fogBand.height, bg = this.fogBandG;
+      this.fogTiles.forEach((tile, i) => {
+        const a = d * P.fog.weights[i]; if (a <= 0.002) return;
+        bg.globalCompositeOperation = "source-over"; bg.clearRect(0, 0, bw, bh);
+        for (let x = -((t * P.fog.speeds[i]) % tile.width); x < bw; x += tile.width) bg.drawImage(tile, x, 0);
+        bg.globalCompositeOperation = "destination-in"; bg.drawImage(this.fogMask, 0, 0);
+        gx.globalAlpha = Math.min(1, a); gx.drawImage(this.fogBand, F.x0, F.top - d * F.rise - i * 30);
+      });
+      gx.globalAlpha = 1;
+    }
     drawSmoke() {
       const sx = this.sx, P = this.P; sx.clearRect(0, 0, W, H); if (!this.on.smoke) return;
       for (const p of this.smoke) { const k = p.age / p.life, a = P.smoke.alpha * Math.min(1, k * 5) * (1 - k), r = p.s * (1 + k * P.smoke.grow);
@@ -506,9 +526,7 @@
       e.cam.style.transformOrigin = `${this.cam.ox * 100}% ${this.cam.oy * 100}%`;
       e.cam.style.transform = `scale(${this.cam.s})`;
       const F = sh.fog;
-      e.fogs.forEach((el, i) => {
-        el.style.top = (F.top - d * F.rise - i * 30) + "px"; el.style.height = F.height + "px"; el.style.left = F.x0 + "px"; el.style.width = (F.x1 - F.x0) + "px";
-        el.style.opacity = (d * P.fog.weights[i]).toFixed(3); el.style.backgroundPositionX = (-(t * P.fog.speeds[i]) % this.fogSizes[i][0]) + "px"; });
+      this.drawFog(d, t);
       e.scrim.style.opacity = (on.fog ? ss(0.2, 0.95, d) * P.scrim.max : 0).toFixed(3);
       e.tint.style.opacity = C.tintA;
       const nightA = this.nightA = this.nightAmt();
