@@ -86,6 +86,21 @@ export const CARDS = Object.freeze({
 });
 const tutId = (key) => `cs001-battle-${key}`;
 
+// ── The board (mockup renderBattle, r9 framing) ─────────────────────────────
+// The mockup draws the map into BT_CAM (the game's 1920x1080 battle camera: scene 2560x1270 at
+// zoom 1.1415) and stands the two appendages with their feet at these screen points, both
+// mirrored: A at the back {430, 430}, B in front {300, 705}. prepareLayout puts them there.
+export const BOARD = Object.freeze({
+  cam: { x: -501.12, y: -184.85, w: 2922.24 }, sceneW: 2560,
+  foes: [{ x: 430, y: 430 }, { x: 300, y: 705 }],
+});
+
+/** A foot point on the mockup screen -> scene coordinates. */
+export function footToScene({ x, y }) {
+  const k = BOARD.cam.w / BOARD.sceneW;
+  return { x: (x - BOARD.cam.x) / k, y: (y - BOARD.cam.y) / k };
+}
+
 // ── Pure rules (exported for the bare-Node harness) ─────────────────────────
 
 /** Help sections already gained in `round`, read from the clock's history. */
@@ -210,6 +225,21 @@ function register() {
         { text: CARDS.help[1][0] + " " + CARDS.help[1][1] },
         { text: CARDS.tick[1][0] },
       ],
+    },
+
+    // Behind the curtain: the appendages stand where the mockup put them (a token's foot = its box's bottom edge).
+    async prepareLayout(ctx) {
+      const grid = ctx.scene?.grid?.size ?? 100;
+      const foes = (await ctx.combatants()).filter((e) => e.actor?.flags?.[M]?.cs001Battle === "actor")
+        .sort((a, b) => String(a.token?.name ?? "").localeCompare(String(b.token?.name ?? "")));
+      for (const [i, e] of foes.entries()) {
+        const spot = BOARD.foes[i];
+        const doc = e.token?.document ?? e.token;
+        if (!spot || !doc?.update) continue;
+        const f = footToScene(spot);
+        const x = Math.round(f.x - (Number(doc.width) || 1) * grid / 2), y = Math.round(f.y - (Number(doc.height) || 1) * grid);
+        await doc.update({ x, y }, { oniBypassGate: true, animate: false, animation: { duration: 0 } });
+      }
     },
 
     async onConflictStart(ctx) {

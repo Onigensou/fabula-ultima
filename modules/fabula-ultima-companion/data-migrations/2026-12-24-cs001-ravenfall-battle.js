@@ -213,21 +213,36 @@ function buildActor(folderId) {
     img: BATTLER_ART, sprite_standard: BATTLER_ART, sprite_battle: BATTLER_ART,
     // D20: no portrait anywhere. Cut-ins stay empty.
     cut_in_critical: "", cut_in_fumble: "", cut_in_zero_power: "",
-    battle_facing_direction: "right", default_facing_direction: "right",
+    // The art faces right; the mockup draws both appendages mirrored (renderBattle flip: true).
+    battle_facing_direction: "left", default_facing_direction: "right",
     override_all_damage_type: "None", override_attack_damage_type: "None", override_damage_type: "None", override_spell_damage_type: "None",
     critical_damage_multiplier: 1, minimum_critical_dice: 6, enmity: 100, shield_type: "PHYSICAL", shield_value: "0",
   });
   d.img = BATTLER_ART;
   const tok = d.prototypeToken;
-  tok.name = FOE_NAME; tok.width = 1; tok.height = 2; tok.actorLink = false; tok.disposition = -1;
-  tok.texture = { ...(tok.texture ?? {}), src: BATTLER_ART, tint: TINT, scaleX: 1, scaleY: 1, fit: "contain" };
-  return { data: d, keepId };
+  tok.name = FOE_NAME; tok.actorLink = false; tok.disposition = -1;
+  return { data: foundry.utils.mergeObject(d, foundry.utils.expandObject(lookUpdate()), { inplace: false }), keepId };
+}
+
+// [TUNE] Size on the board: the mockup draws the appendages 400 / 470 px tall at 1920x1080
+// (back / front slot). The token stays 1x2 so the formation keeps the two enemy slots the
+// mockup was framed on (a bigger token moves them); the art is scaled up from its foot.
+// anchorY 0.75 puts the art's foot on the token box's bottom edge (the texture anchor sits at the box centre).
+export const TOKEN = Object.freeze({ w: 1, h: 2, scale: 2.4, anchorX: 0.5, anchorY: 0.75 });
+function lookUpdate() {
+  return {
+    "prototypeToken.width": TOKEN.w, "prototypeToken.height": TOKEN.h,
+    "prototypeToken.texture.src": BATTLER_ART, "prototypeToken.texture.tint": TINT,
+    "prototypeToken.texture.scaleX": TOKEN.scale, "prototypeToken.texture.scaleY": TOKEN.scale, "prototypeToken.texture.fit": "contain",
+    "prototypeToken.texture.anchorX": TOKEN.anchorX, "prototypeToken.texture.anchorY": TOKEN.anchorY,
+    "system.props.battle_facing_direction": "left", "system.props.default_facing_direction": "right",
+  };
 }
 
 async function authorFoe(out) {
   const existing = byFlag(game.actors, "actor");
   if (existing) {
-    await existing.update(statUpdate());
+    await existing.update({ ...statUpdate(), ...lookUpdate() });
     // Moves: re-stamp the authored props on the owned items (a [TUNE] edit reaches the world).
     for (const spec of skillSpecs()) {
       const it = existing.items.find((i) => i.name === spec.props.name);

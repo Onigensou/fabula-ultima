@@ -9,7 +9,7 @@
 
 // The event file pulls in the tutorial + sim modules, which hook Foundry on load: stub just enough.
 globalThis.Hooks ??= { once() {}, on() {}, off() {}, callAll() {} };
-const { helpGainedInRound, clockIsFull, cardForTurn, CARDS, HELP_DL, HELP_CAP_PER_ROUND, CLOCK_SECTIONS } = await import("./free-the-carriage.js");
+const { helpGainedInRound, clockIsFull, cardForTurn, CARDS, HELP_DL, HELP_CAP_PER_ROUND, CLOCK_SECTIONS, footToScene, BOARD } = await import("./free-the-carriage.js");
 const { HELP_DRIVER, HELP_DL: ITEM_DL } = await import("../../../data-migrations/2026-12-24-cs001-ravenfall-battle.js");
 
 let pass = 0, fail = 0;
@@ -72,6 +72,12 @@ eq("item rolls the DL it states", HELP_DRIVER.props.check_difficulty_level, Stri
 eq("success row is gated on the DL", HELP_DRIVER.props.effect_table["0"].condition_formula, `TOTAL >= ${HELP_DL}`);
 eq("success row calls help_driver", HELP_DRIVER.props.effect_table["0"].conflict_action, "help_driver");
 eq("grant-only objective", HELP_DRIVER.flags.objectiveScope, "none");
+
+// Board: the mockup camera maps onto the scene as it should
+const r1 = (o) => ({ x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 });
+eq("camera origin -> scene 0,0", r1(footToScene({ x: BOARD.cam.x, y: BOARD.cam.y })), { x: 0, y: 0 });
+eq("foe A foot in scene", r1(footToScene(BOARD.foes[0])), { x: 815.7, y: 538.6 });
+eq("foe B foot in scene", r1(footToScene(BOARD.foes[1])), { x: 701.8, y: 779.5 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
