@@ -49,7 +49,7 @@ const CSS = `
 #${ID} .ft-watch{all:unset;display:none;place-items:center;width:42px;cursor:pointer;font-size:22px;border-left:1px solid rgba(122,90,50,.35);color:#6b4a1f}
 #${ID}.can-watch .ft-watch{display:grid}
 #${ID} .ft-watch:hover{background:rgba(255,240,200,.6)}
-#${ID} .ft-pop{position:absolute;right:0;top:calc(100% + 8px);min-width:260px;background:#f6ead0;border:1.5px solid #7a5a32;border-radius:10px;box-shadow:0 8px 24px rgba(20,12,4,.5);padding:10px;display:none}
+#${ID} .ft-pop{position:absolute;left:0;top:calc(100% + 8px);min-width:260px;background:#f6ead0;border:1.5px solid #7a5a32;border-radius:10px;box-shadow:0 8px 24px rgba(20,12,4,.5);padding:10px;display:none}
 #${ID} .ft-pop.on{display:block}
 #${ID} .ft-pop h4{margin:0 0 6px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#6b4a1f;border:0}
 #${ID} .ft-opt{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:7px;cursor:pointer;font-size:15px}
@@ -113,11 +113,25 @@ function ensure() {
   return el;
 }
 
+// Top-left corner (Oni 2026-12-23). Steps right of the scene controls and below the scene
+// navigation when those are showing (GM), so nothing overlaps.
+function visibleRect(id) {
+  const n = document.getElementById(id);
+  if (!n) return null;
+  const r = n.getBoundingClientRect();
+  const cs = getComputedStyle(n);
+  if (!r.width || !r.height || cs.visibility === "hidden" || cs.display === "none") return null;
+  return r;
+}
 function place() {
   if (!el) return;
-  const sb = document.getElementById("sidebar");
-  const w = sb && !sb.classList.contains("collapsed") ? sb.getBoundingClientRect().width : (sb ? 48 : 0);
-  el.style.right = `${Math.round(w + 14)}px`;
+  const ctl = visibleRect("controls");
+  const nav = visibleRect("navigation");
+  const left = ctl && ctl.top < 120 ? ctl.right + 10 : 14;
+  const top = nav && nav.left < left + 420 ? nav.bottom + 8 : 10;
+  el.style.right = "";
+  el.style.left = `${Math.round(left)}px`;
+  el.style.top = `${Math.round(top)}px`;
 }
 
 function render() {
@@ -262,4 +276,6 @@ Hooks.on("updateActor", () => { if (T()?.enabled && el) render(); });
 Hooks.on("updateUser", () => { if (T()?.enabled && el) render(); });
 Hooks.on("fuTimeControllerChanged", () => { if (T()?.enabled && el) render(); });
 Hooks.on("collapseSidebar", () => setTimeout(place, 60));
+Hooks.on("renderSceneNavigation", () => setTimeout(place, 60));
+Hooks.on("renderSceneControls", () => setTimeout(place, 60));
 window.addEventListener("resize", () => place());
