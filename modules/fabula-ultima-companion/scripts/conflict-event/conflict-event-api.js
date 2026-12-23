@@ -46,6 +46,7 @@ import "./events/dragons-gate.js";
 import "./events/dragons-gate-view.js";   // every client: the one-side view
 import "./events/draconic-presence.js";
 import "./events/draconic-presence-view.js";   // every client: the benediction layer
+import "./events/free-the-carriage.js";   // Mistilteinn CS001 tutorial battle (registers on init, Mistilteinn profile only)
 
 const TAG = "[FU][ConflictEvent]";
 

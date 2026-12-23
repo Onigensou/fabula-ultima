@@ -209,6 +209,19 @@ export const PRESETS = Object.freeze({
       {k:"haze",n:8,area:[0,300,2560,200],color:"#9682c8",alpha:0.12},
       {k:"flash",n:1,every:6.5},
     ] } },
+  // Mystery of Mistilteinn, CS001 tutorial battle: Ravenfall Bridge in the storm (bridge map A, 2026-12-23).
+  // Horizon + strength from the depth model's floor fit (Map Generation Experiment 21, depth/bridge_A_v2:
+  // horizonStageRow -160.1, strength for a 0.72 back row 0.707). Storm: rain, lightning, low cloud in the gorge,
+  // and a fog bank drawn OVER the enemy half of the battle line so the appendages stay shapes in the mist
+  // (CS001 r1 note: "a monster in the fog"). Only this Mistilteinn backdrop uses it.
+  "bg_ravenfall-bridge-battle_storm_01": { horizon: -160.1, strength: 0.707, stage3d: { relief: true, backRow: 222, frontRow: 547 },
+    ambient: { fx: [
+      {k:"haze",n:10,area:[0,330,2560,220],color:"#56607a",alpha:0.14,rise:-2},
+      {k:"rain",n:1,drops:170},
+      {k:"splash",n:1,count:10,area:[300,520,1960,620]},
+      {k:"haze",n:12,area:[300,380,900,520],color:"#2c3346",alpha:0.22,low:true},
+      {k:"flash",n:1,every:6},
+    ] } },
   // Sealed Cavern (Valley_Map010, the Nox Legion dungeon): poison cavern. Before this it reused the Underground art
   // (Valley_Battlemap002.webp); a save slot that restores that URL just gets the Underground look back.
   // 2026-11-20 rev 2 (user): slime drips removed; churning noxious gas = the altar/castle cloud sea in green,

@@ -12,6 +12,7 @@
 //     pages    [{ image, text }]   text: plain, **bold** = highlighted words
 //     aspect   CSS aspect-ratio of the screenshot box (default "16 / 9")
 //     closeKeys extra key codes that close it (Conflict Event uses KeyI)
+//     textOnly  true = no screenshot box at all (Mistilteinn's battle tutorial cards)
 //     onClose(reason)   "done" (Next on the last page) | "closed" (X, Esc,
 //                        a click on the dim, right-click) | "replaced" | "forced"
 //   closeTutorialPanel({ silent, reason })   isTutorialPanelOpen()
@@ -50,7 +51,7 @@ export function preloadTutorialImages(pages) {
 }
 
 /** Open the card. Returns false if there is nothing to show. */
-export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#b3261e", pages = [], aspect = "16 / 9", closeKeys = [], onClose = null } = {}) {
+export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#b3261e", pages = [], aspect = "16 / 9", closeKeys = [], onClose = null, textOnly = false } = {}) {
   pages = (pages ?? []).filter((p) => p && (p.text || p.image));
   if (!pages.length) return false;
   if (S.open) closeTutorialPanel({ silent: true, reason: "replaced" });
@@ -66,7 +67,7 @@ export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#
   veil.style.setProperty("--shot-aspect", aspect);
   veil.innerHTML = `<div class="tut" role="dialog" aria-label="${esc(title)}" style="transform:scale(${hudScale().toFixed(3)})">
     <div class="t-head"><span class="t-sigil">${TUTORIAL_SIGIL}</span><div><small>${esc(kicker)}</small><b>${esc(title)}</b></div></div>
-    <div class="t-shot">${pages[0].image ? `<img src="${esc(pages[0].image)}" alt="">` : ""}</div>
+    ${textOnly ? "" : `<div class="t-shot">${pages[0].image ? `<img src="${esc(pages[0].image)}" alt="">` : ""}</div>`}
     <p class="t-text">${tutorialMarkup(pages[0].text)}</p>
     <div class="t-foot">
       <button type="button" data-prev disabled><kbd>◀</kbd>Back</button>
@@ -113,18 +114,19 @@ async function flip(d) {
   const veil = document.getElementById(VEIL_ID);
   const box = veil?.querySelector(".t-shot");
   const text = veil?.querySelector(".t-text");
-  if (!box || !text) return;
+  if (!text) return;
   const p = pages[next];
   if (p.image) await S.decoded.get(p.image);
   if (S.page !== next || !S.open) return;   // turned again while this one decoded
-  box.style.setProperty("--dx", `${d * 36}px`);
-  box.querySelectorAll("img").forEach((old) => {
+  // A text-only card (textOnly: true) has no picture box at all.
+  box?.style.setProperty("--dx", `${d * 36}px`);
+  box?.querySelectorAll("img").forEach((old) => {
     old.classList.remove("in");
     old.classList.add("out");
     old.addEventListener("animationend", () => old.remove(), { once: true });
     setTimeout(() => old.remove(), 600);
   });
-  if (p.image) {
+  if (box && p.image) {
     const img = document.createElement("img");
     img.alt = "";
     img.src = p.image;
