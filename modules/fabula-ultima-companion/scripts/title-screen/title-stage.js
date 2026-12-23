@@ -156,7 +156,10 @@
 
   // ── stylesheet (only injected in a world with a stage) ──────────────────────
   const CSS = `
+    /* Two layers: the art below Foundry's panels (z 50); logo, menu and white fade above
+       them (z 60, like the engine's own #ts-overlay) so the GM can still click both. */
     #tsx-root{position:fixed;inset:0;z-index:50;overflow:hidden;background:#1a1512;pointer-events:none;user-select:none}
+    #tsx-top{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;user-select:none}
     #tsx-art,#tsx-ui{position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
     #tsx-art{overflow:hidden}
     #tsx-cam{position:absolute;inset:0}
@@ -185,6 +188,8 @@
     /* The engine's title menu (title-ui.js), restyled to the mockup's menu. */
     #tsx-host #ts-overlay{display:block;font-family:Cinzel,serif}
     #tsx-host .ts-pressany{position:absolute;inset:0;margin:0;opacity:0;animation:none;cursor:pointer}
+    /* the GM's panels stay usable: the GM's click target is only the "Press Any Key" band */
+    body.tsx-gm #tsx-host .ts-pressany{inset:auto;left:560px;width:800px;top:${MISTILTEINN.P.ui.anyY - 50}px;height:100px}
     #tsx-host .ts-menu{position:absolute;left:${MISTILTEINN.P.ui.menuX}px;top:${MISTILTEINN.P.ui.menuY}px;transform:translateX(-50%);display:grid;gap:0;justify-items:center;animation:none;opacity:0}
     #tsx-host .ts-menu::before{content:"";position:absolute;inset:-26px -150px;z-index:-1;background:radial-gradient(ellipse at center,rgba(40,26,16,.5) 0,rgba(40,26,16,.28) 45%,rgba(40,26,16,0) 72%)}
     #tsx-host .ts-menu-btn{all:unset;box-sizing:border-box;display:block;position:relative;font:500 27px/1.2 Cinzel,serif;letter-spacing:4px;color:#e8d6ae;padding:5px 46px;text-shadow:0 2px 4px rgba(0,0,0,.9);pointer-events:auto;cursor:pointer;transition:color .12s,transform .15s;text-transform:none;white-space:nowrap}
@@ -193,8 +198,10 @@
     #tsx-host .ts-menu-btn.is-stub{opacity:.38;cursor:default;pointer-events:none}
     @media(prefers-reduced-motion:reduce){#tsx-host .ts-menu-btn{transition:none}}
 
-    /* Foundry's own panels: hidden for players on this title; the GM keeps them above the stage. */
-    body.tsx-on:not(.tsx-gm) #interface{visibility:hidden}
+    /* Foundry's own panels: hidden for players on this title; the GM keeps them between the art and the menu. */
+    body.tsx-on:not(.tsx-gm) #interface,
+    body.tsx-on:not(.tsx-gm) #oni-cr-button-root,
+    body.tsx-on:not(.tsx-gm) #oni-movement-control-badge-root{visibility:hidden}
     body.tsx-on.tsx-gm #interface{position:relative;z-index:51}
   `;
 
@@ -287,7 +294,10 @@
           <canvas id="tsx-fx" width="${W}" height="${H}"></canvas>
           <div id="tsx-vig"></div>
           <div id="tsx-foliage"></div>
-        </div>
+        </div>`;
+      const top = this.top = document.createElement("div");
+      top.id = "tsx-top";
+      top.innerHTML = `
         <div id="tsx-ui">
           <div id="tsx-logo">${logoSvg(S.logo)}</div>
           <div id="tsx-any">${S.pressAny}</div>
@@ -295,7 +305,7 @@
           <div id="tsx-host"></div>
         </div>
         <div id="tsx-white"></div>`;
-      const q = (s) => root.querySelector(s);
+      const q = (s) => root.querySelector(s) ?? top.querySelector(s);
       this.el = {
         art: q("#tsx-art"), ui: q("#tsx-ui"), cam: q("#tsx-cam"), day: q("img.tsx-day"), night: q("img.tsx-night"), wins: q(".tsx-wins"),
         fogs: [...root.querySelectorAll(".tsx-fog")], tint: q("#tsx-tint"), scrim: q("#tsx-scrim"),
@@ -319,6 +329,7 @@
       e.logo.style.left = W / 2 + "px"; e.logo.style.top = P.logo.y + "px";
       e.any.style.top = P.ui.anyY + "px";
       document.body.appendChild(root);
+      document.body.appendChild(top);
       document.body.classList.add("tsx-on");
       document.body.classList.toggle("tsx-gm", !!game.user?.isGM);
       this.setChapter(this.chap + 1);
@@ -390,13 +401,16 @@
         await (game.audio?.unlock ?? game.audio?.awaitFirstGesture?.());
         if (this.dead) return;
         const Sound = foundry.audio.Sound;
-        for (const k of ["day", "night"]) {
+        // The theme for the player's current time first, so it can start playing
+        // while the other one is still loading.
+        const order = this.nightAmt() >= this.P.bgmSwitchAt ? ["night", "day"] : ["day", "night"];
+        for (const k of order) {
           const s = new Sound(this.S.themes[k].src, { context: game.audio.music });
           await s.load();
           if (this.dead) { try { s.stop(); } catch {} return; }
           this.bgm[k] = s;
+          this.bgm.ready = true;
         }
-        this.bgm.ready = true;
       } catch (err) { console.warn(TAG, "Title music unavailable:", err); }
     }
     bgmTick(dt) {
@@ -546,6 +560,7 @@
       document.fonts?.removeEventListener?.("loadingdone", this.refit);
       for (const k of ["day", "night"]) { try { this.bgm[k]?.stop(); } catch {} }
       this.root?.remove();
+      this.top?.remove();
       document.body.classList.remove("tsx-on", "tsx-gm");
     }
   }
@@ -562,7 +577,12 @@
     },
     uiHost: () => (stage && !stage.dead ? stage.el.host : null),
     onScreen: (s) => stage?.onScreen(s),
-    enter: () => stage?.enter(),
+    // true when a stage took the load over (the caller then skips its loading bar)
+    enter: () => { if (!stage || stage.dead) return false; stage.enter(); return true; },
+    // How long the GM holds the actual load so every client's zoom reaches full
+    // white first. From the profile's spec, so it holds even if the GM's own
+    // client is not showing the stage. 0 without a stage (Dragonslayer).
+    holdMs: () => { const S = spec(); if (!S) return 0; const E = S.P.enter; return Math.round((E.whiteAt + E.whiteLen) * 1000) + 200; },
     cancelEnter: () => stage?.cancelEnter(),
     leave() { if (!stage) return; stage.destroy(); stage = null; },
     get current() { return stage; },

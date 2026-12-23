@@ -328,9 +328,11 @@
     }
 
     onLoading(_payload) {
-      // The table agreed and the load is starting: a game profile's title stage
-      // zooms into town and fades to white (title-stage.js). No-op without one.
-      TS.Stage?.enter?.();
+      // The table agreed and the load is starting. With a game profile's title
+      // stage (title-stage.js) the Memory Card steps aside and the stage zooms
+      // into town and fades to white instead of the loading bar. Without one
+      // (Dragonslayer) the loading bar runs as before.
+      if (TS.Stage?.enter?.()) { this.close(); return; }
       if (!this._waitEl) return;
       const inner = this._waitEl.querySelector(".ts-wait-inner");
       if (!inner) return;

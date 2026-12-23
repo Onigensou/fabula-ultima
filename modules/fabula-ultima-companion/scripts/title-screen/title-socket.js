@@ -204,6 +204,10 @@
       // Tell everyone (and our own UI) to show the loading bar
       _broadcast(TS.MSG.LOAD_LOADING, { slotId });
       TS.LoadUI?.onLoading?.({ slotId });
+      // A game profile's title stage zooms into town first; hold the load until
+      // every client has reached full white. 0 (no wait) without a stage.
+      const hold = TS.Stage?.holdMs?.() ?? 0;
+      if (hold > 0) await new Promise((r) => setTimeout(r, hold));
 
       const result = await (globalThis.SaveSystem?.Core?.load?.(slotId)
         ?? Promise.resolve({ ok: false, error: "SaveSystem unavailable" }));
