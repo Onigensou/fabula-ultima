@@ -46,8 +46,11 @@ const cut = lib.build(P, lines);
 
 // ───────── the game's registered row types (from the row files themselves)
 const known = new Set();
-for (const f of readdirSync(EVENT_DIR).filter((f) => /^event-(rows-.*|showText-execute|eventRegistry)\.js$/.test(f))) {
-  const src = readFileSync(resolve(EVENT_DIR, f), "utf8");
+// rows registered outside the event-system folder (Pass Time / Set Weather / evidence rows: time-system)
+const EXTRA_ROW_FILES = [resolve(EVENT_DIR, "../time-system/time-event-rows.js")];
+const rowFiles = [...readdirSync(EVENT_DIR).filter((f) => /^event-(rows-.*|showText-execute|eventRegistry)\.js$/.test(f)).map((f) => resolve(EVENT_DIR, f)), ...EXTRA_ROW_FILES];
+for (const file of rowFiles) {
+  let src = ""; try { src = readFileSync(file, "utf8"); } catch { continue; }
   for (const m of src.matchAll(/register\(\{\s*type:\s*"([A-Za-z]+)"/g)) known.add(m[1]);
   for (const m of src.matchAll(/\btype:\s*"([A-Za-z]+)",\s*\n\s*label:/g)) known.add(m[1]);
   // register({ type: TYPE, … }) with const TYPE = "floatingText"
