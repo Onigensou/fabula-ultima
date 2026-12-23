@@ -271,6 +271,15 @@
         await markRest("rest:shopRoster");
       }
 
+      // Time system (Mistilteinn only; a no-op where the profile has no clock):
+      // a camp rest moves the calendar to the next morning. AWAITED so the save
+      // right after holds the new day.
+      if (!restDone("rest:time")) {
+        try { await globalThis.FU?.Time?.onRest?.(); }
+        catch (e) { console.warn(TAG, "time advance on rest failed:", e); }
+        await markRest("rest:time");
+      }
+
       // Spell Mimic: each Chimerist rolls once for every spell on their Seen
       // list (chimerist/mimic-rest.js). AWAITED for the same reason as the
       // restock: the save right after must hold what was learned.

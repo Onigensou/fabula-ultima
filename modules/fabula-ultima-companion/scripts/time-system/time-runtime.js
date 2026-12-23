@@ -217,6 +217,11 @@ const API = {
   controllerId: () => S.controllerId,
   request: (op, args = {}) => netRequest(REQ, { op, ...args }),
   reloadContent: loadContent,
+  /** Camp rest (rest-api.js awaits this): next morning. Acting GM only; skipped where the clock is off. */
+  onRest: async () => {
+    if (!S.enabled || !isActingGM()) return { ok: false, reason: "off" };
+    return handle({ op: "sleep", requesterUserId: game.user.id });
+  },
 };
 
 Hooks.once("init", () => {

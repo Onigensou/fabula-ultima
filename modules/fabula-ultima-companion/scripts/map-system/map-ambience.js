@@ -57,6 +57,8 @@
  *                                                    drops falling from these ceiling points,
  *                                                    landing min..max px lower in a dust puff
  *                                                    (Cave Dwelling) or rings
+ *       steam:  [[x, y]]                             soft steam puffs rising from cups, kettles, pots
+ *                                                    (Sleeping Sheep Inn mockup r2), over the tokens
  *       clips:  [{ base, x, y, w, alpha }]           looping pixelfx decor clips (fireflies…):
  *                                                    <base>_back.webm behind tokens,
  *                                                    <base>_front.webm over them,
@@ -157,7 +159,7 @@ void main() {
   const state = { cfg: null, root: null, glowLayer: null, frontLayer: null, wisp: null, glows: [], motes: [], tick: null, t0: performance.now(), last: performance.now(),
     cand: null, spores: [], puffs: [], drips: [], dripGfx: null, puffT: 0, dripT: 0, buildId: 0,
     clipVideos: [], clipTextures: [], shafts: [], mistCand: null, clouds: null, flash: 0,
-    candles: [], candleNow: { level: 1, violet: 0 }, candleTween: null, under: [], mist: null, glints: null, boxMotes: null };
+    candles: [], candleNow: { level: 1, violet: 0 }, candleTween: null, under: [], mist: null, glints: null, boxMotes: null, steam: null };
   let dotTex = null, glowTex = null, sporeTex = null, puffTex = null, whiteGlowTex = null, shaftTex = null, linShaftTex = null, candleTex = null, softTex = null;
   let cloudCanvas = null;   // the noise the cloud sheets tile; the mist puffs are cut from it
   const SORT_UNDER_TILES = -1e9;   // map-storm.js UNDER_TILES: clouds here, mist puffs +1, the abyss storm +2
@@ -481,7 +483,7 @@ void main() {
     try { state.clouds?.maskTex?.destroy(true); } catch (_) {}
     for (const sh of state.clouds?.sheets ?? []) { try { sh.maskTex?.destroy(true); } catch (_) {} }
     state.candleTween?.done?.();
-    state.under = []; state.candles = []; state.candleTween = null; state.mist = null; state.glints = null; state.boxMotes = null;
+    state.under = []; state.candles = []; state.candleTween = null; state.mist = null; state.glints = null; state.boxMotes = null; state.steam = null;
     state.clouds = null; state.flash = 0; state.held = null;
     state.glowLayer = state.frontLayer = state.wisp = null;
     for (const v of state.clipVideos) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_) {} }
@@ -747,6 +749,31 @@ void main() {
     }
   }
 
+  // Steam (inn mockup r2): a puff every 0.5-1 s per source, rising 16 px/s and swaying 4 px,
+  // growing 4 -> 16 px, alpha 0.2 x sin(pi u) over a 1.8-2.6 s life.
+  function buildSteam(points) {
+    const pts = points.filter((p) => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1])).map((p) => [+p[0], +p[1]]);
+    state.steam = { pts, timers: pts.map(() => Math.random() * 1.2), list: [] };
+  }
+  function stepSteam(dt) {
+    const S = state.steam; if (!S || !state.frontLayer || state.frontLayer.destroyed) return;
+    S.pts.forEach((p, i) => {
+      S.timers[i] -= dt; if (S.timers[i] > 0) return;
+      S.timers[i] = 0.5 + Math.random() * 0.5;
+      const sp = new PIXI.Sprite(whiteGlowTex); sp.anchor.set(0.5); sp.tint = 0xfffaf0;
+      state.frontLayer.addChild(sp);
+      S.list.push({ sp, x: p[0] + (Math.random() * 6 - 3), y: p[1], t: 0, life: 1.8 + Math.random() * 0.8, ph: Math.random() * 6.3 });
+    });
+    S.list = S.list.filter((q) => {
+      q.t += dt;
+      if (q.t >= q.life || q.sp.destroyed) { if (!q.sp.destroyed) q.sp.destroy(); return false; }
+      q.y -= 16 * dt;
+      const u = q.t / q.life, r = 4 + 12 * u, [x, y] = P(q.x + Math.sin(q.t * 2 + q.ph) * 4, q.y);
+      q.sp.position.set(x, y); q.sp.width = q.sp.height = r * 2; q.sp.alpha = 0.2 * Math.sin(Math.PI * u);
+      return true;
+    });
+  }
+
   function build() {
     teardown();
     const scene = canvas?.scene;
@@ -805,6 +832,7 @@ void main() {
 
     // motes and sparks
     state.frontLayer = layer(SORT_FRONT);
+    if (!still && Array.isArray(cfg.steam) && cfg.steam.length) buildSteam(cfg.steam);
     if (!still && cfg.motes && Array.isArray(cfg.motes.box) && cfg.motes.box.length === 4) buildBoxMotes(cfg.motes);
     else if (!still && cfg.motes) {
       if (cfg.motes.fromMist) loadMistCandidates(scene, state.buildId);
@@ -1021,6 +1049,7 @@ void main() {
       if (!still && state.mist) stepMist(ms);
       if (!still && state.glints) stepGlints(ms, dt);
       if (!still && state.boxMotes) stepBoxMotes(ms, dt);
+      if (!still && state.steam) stepSteam(dt);
 
       for (const s of state.shafts) {
         if (s.plane.destroyed) continue;
