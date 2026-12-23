@@ -20,15 +20,23 @@
 
   // image px → canvas px where the game wants canvas coordinates
   const XY = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/;
-  const shiftPath = (path, sep, join) => String(path || "").split(sep).map((seg) => { const s = seg.trim(), m = s.match(XY); return m ? `${Math.round(+m[1] + px)}, ${Math.round(+m[2] + py)}` : s; }).filter(Boolean).join(join);
+  // Each scene has its own padding: rows are shifted by the scene they run on, which changes at every Change
+  // Scene row (and a battle comes back to its return scene). A branch starts on the scene its menu is on.
+  const pad = { x: px, y: py };
+  const padOf = (name) => { const s = name && (game.scenes.getName(name) || game.scenes.get(name)); if (!s) { report.notes.push(`padding: no scene "${name}", kept ${pad.x},${pad.y}`); return null; } return { x: s.dimensions.sceneX, y: s.dimensions.sceneY }; };
+  const shiftPath = (path, sep, join) => String(path || "").split(sep).map((seg) => { const s = seg.trim(), m = s.match(XY); return m ? `${Math.round(+m[1] + pad.x)}, ${Math.round(+m[2] + pad.y)}` : s; }).filter(Boolean).join(join);
   const shift = (rows) => (rows || []).map((r0) => {
     const r = { ...r0 };
+    if (r.type === "changeScene") { const p = padOf(r.scene); if (p) Object.assign(pad, p); if (r.arrival === "point") { r.x = Math.round(+r.x + pad.x); r.y = Math.round(+r.y + pad.y); } }
     if (r.type === "moveToken") r.path = shiftPath(r.path, /[;\n]/, "; ");
     if (r.type === "jumpTo") r.path = shiftPath(r.path, /\n/, "\n");
-    if (r.type === "setTokenPosition" && r.mode === "point") { r.x = Math.round(+r.x + px); r.y = Math.round(+r.y + py); }
-    for (const k of ["rows", "thenRows", "elseRows", "victoryRows", "defeatRows", "successRows", "failureRows", "critRows", "fumbleRows", "yesRows", "noRows"]) if (Array.isArray(r[k])) r[k] = shift(r[k]);
-    if (Array.isArray(r.options)) r.options = r.options.map((o) => ({ ...o, rows: shift(o.rows) }));
-    if (Array.isArray(r.choices)) r.choices = r.choices.map((o) => ({ ...o, rows: shift(o.rows) }));
+    if (r.type === "setTokenPosition" && r.mode === "point") { r.x = Math.round(+r.x + pad.x); r.y = Math.round(+r.y + pad.y); }
+    const here = { ...pad };
+    for (const k of ["rows", "thenRows", "elseRows", "victoryRows", "defeatRows", "successRows", "failureRows", "critRows", "fumbleRows", "yesRows", "noRows"]) if (Array.isArray(r[k])) { Object.assign(pad, here); if (r.type === "startBattle" && r.returnScene && /^(victory|defeat)Rows$/.test(k)) { const p = padOf(r.returnScene); if (p) Object.assign(pad, p); } r[k] = shift(r[k]); }
+    if (Array.isArray(r.options)) r.options = r.options.map((o) => { Object.assign(pad, here); return { ...o, rows: shift(o.rows) }; });
+    if (Array.isArray(r.choices)) r.choices = r.choices.map((o) => { Object.assign(pad, here); return { ...o, rows: shift(o.rows) }; });
+    Object.assign(pad, here);
+    if (r.type === "startBattle" && r.returnScene) { const p = padOf(r.returnScene); if (p) Object.assign(pad, p); }
     return r;
   });
   const rows = shift(EV.flags.eventRows);
