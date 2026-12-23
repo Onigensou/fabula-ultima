@@ -24,6 +24,8 @@ export const COMMAND_DEFS = [
   { id: "class", label: "Class", hint: "Class pages: a Gourmet's Pantry, Cookbook and dishes" },
   { id: "bonds", label: "Bonds", hint: "Each character's bonds, and how the party feels about each other" },
   { id: "bestiary", label: "Bestiary", hint: "Every creature the party has met and studied" },
+  // Games with the evidence journal only (Mistilteinn); hidden everywhere else.
+  { id: "leads", label: "Leads", hint: "What people told you, and what you found", everyone: true, feature: "evidenceJournal" },
   // Config holds each user's own display options (client settings), so it is
   // open to everyone and never part of the GM's grant.
   { id: "config", label: "Config", hint: "Your own display options", everyone: true },
@@ -97,6 +99,7 @@ export function canUseCommand(id, user = game.user) {
   if (id === "close") return true;
   const def = COMMAND_DEFS.find((c) => c.id === id);
   if (!def) return false;
+  if (def.feature && !globalThis.FU?.GameProfile?.feature?.(def.feature)) return false;
   if (user?.isGM || def.everyone) return true;
   if (def.gmOnly) return false;
   return playerCommands().includes(id);

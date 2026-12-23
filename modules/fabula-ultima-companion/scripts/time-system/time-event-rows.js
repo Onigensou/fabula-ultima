@@ -79,4 +79,63 @@ function register() {
   });
 }
 
+// ── Investigation rows (evidence journal) ────────────────────────────────────
+function registerInvestigation() {
+  const R = window.oni?.EventSystem?.EventRegistry;
+  if (!R || !globalThis.FU?.GameProfile?.feature?.("evidenceJournal")) return;
+  const INV = () => globalThis.FU.Investigation;
+  const done = (r, type) => (r?.ok === false ? { ok: false, type, error: String(r.reason ?? "refused") } : { ok: true, type });
+  const pick = (kit, cls, list, cur) => `<select class="${cls}">${kit.options(list.map((x) => [x.id, `${x.id} · ${x.title}`]), cur ?? list[0]?.id ?? "")}</select>`;
+  const title = (list, id) => list.find((x) => x.id === id)?.title ?? id ?? "?";
+
+  R.register({
+    type: "invAddLead",
+    label: "Add Lead",
+    category: "Investigation",
+    defaultData: { type: "invAddLead", id: "", source: "" },
+    summary: (row) => `Lead: ${title(INV()?.content?.leads ?? [], row.id)}${row.source ? ` (from ${row.source})` : ""}`,
+    execute: async (row) => done(await INV().addLead(row.id, row.source || null), "invAddLead"),
+    buildFields: (row, kit) => kit.fields(
+      kit.field("Lead", pick(kit, "inv-id", INV()?.content?.leads ?? [], row.id)),
+      kit.field("Heard from", `<input type="text" class="inv-src" value="${kit.escapeHTML(row.source ?? "")}" placeholder="Martha" />`),
+      kit.field("Note", "<span>Shows a New lead toast, adds the lead to the Leads page and turns on the switch of the same name. If the party already met that person there and then, it is stamped Met at once.</span>")
+    ),
+    collectFields: (rowEl, kit) => ({ id: kit.own(rowEl, ".inv-id")?.value ?? "", source: kit.own(rowEl, ".inv-src")?.value ?? "" }),
+  });
+
+  R.register({
+    type: "invAddEvidence",
+    label: "Add Evidence",
+    category: "Investigation",
+    defaultData: { type: "invAddEvidence", id: "" },
+    summary: (row) => `Evidence: ${title(INV()?.content?.evidence ?? [], row.id)}`,
+    execute: async (row) => done(await INV().addEvidence(row.id, null), "invAddEvidence"),
+    buildFields: (row, kit) => kit.fields(
+      kit.field("Evidence", pick(kit, "inv-id", INV()?.content?.evidence ?? [], row.id)),
+      kit.field("Note", "<span>Shows a New evidence toast and turns on the switch of the same name.</span>")
+    ),
+    collectFields: (rowEl, kit) => ({ id: kit.own(rowEl, ".inv-id")?.value ?? "" }),
+  });
+
+  R.register({
+    type: "invMeet",
+    label: "Meet NPC",
+    category: "Investigation",
+    defaultData: { type: "invMeet", npcId: "", location: "" },
+    summary: (row) => `Met ${row.npcId || "?"}${row.location ? ` at ${row.location}` : ""}`,
+    execute: async (row, ctx) => {
+      const scene = game.scenes.get(ctx?.sceneId) ?? canvas?.scene;
+      const loc = row.location || String(scene?.flags?.["fabula-ultima-companion"]?.locationCode ?? "") || null;
+      return done(await INV().meet(row.npcId, loc), "invMeet");
+    },
+    buildFields: (row, kit) => kit.fields(
+      kit.field("NPC id", `<input type="text" class="inv-npc" value="${kit.escapeHTML(row.npcId ?? "")}" placeholder="NPC03_GOLDWYN" />`),
+      kit.field("Place code", `<input type="text" class="inv-loc" value="${kit.escapeHTML(row.location ?? "")}" placeholder="blank = this map's code" />`),
+      kit.field("Note", "<span>Only needed when the meeting is not a talk event on the NPC's own token (those count by themselves).</span>")
+    ),
+    collectFields: (rowEl, kit) => ({ npcId: kit.own(rowEl, ".inv-npc")?.value?.trim() ?? "", location: kit.own(rowEl, ".inv-loc")?.value?.trim() ?? "" }),
+  });
+}
+
 Hooks.once("fuTimeReady", register);
+Hooks.once("fuTimeReady", registerInvestigation);

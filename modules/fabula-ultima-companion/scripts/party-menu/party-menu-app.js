@@ -37,6 +37,7 @@ import { bondsView, BONDS_CSS } from "./party-menu-view-bonds.js";
 import { bestiaryView, BESTIARY_CSS, pickBestiaryEntry } from "./party-menu-view-bestiary.js";
 import { configView, CONFIG_CSS } from "./party-menu-view-config.js";
 import { classView } from "./party-menu-view-class.js";
+import { leadsView, LEADS_CSS } from "./party-menu-view-leads.js";
 import { ITEMLINK_CSS } from "./party-menu-itemlink.js";
 import { attachScrollbars } from "./party-menu-scrollbar.js";
 import { wireStatTips } from "./party-menu-stats.js";
@@ -58,6 +59,7 @@ const FOR_COMPANIONS = new Set(["ability", "status"]);
 // · hover(ctx, action, index) → bool · input?(ctx, ev).
 const VIEWS = {
   item: itemView, equip: equipView, status: statusView, bonds: bondsView, bestiary: bestiaryView, config: configView, setup: setupView, class: classView,
+  leads: leadsView,
 };
 
 /** The command column for THIS user: what Setup granted them, plus Close. */
@@ -1864,6 +1866,7 @@ body.fud-pm-open #fu-sysmsg-host { z-index: 10001; }
 ${BONDS_CSS}
 ${BESTIARY_CSS}
 ${CONFIG_CSS(ROOT_ID)}
+${LEADS_CSS(ROOT_ID)}
 ${ITEMLINK_CSS(ROOT_ID)}
 @media (max-width: 760px) {
   #${ROOT_ID} .pm-main { grid-template-columns: 1fr; height: auto; max-height: calc(100vh - 90px); }

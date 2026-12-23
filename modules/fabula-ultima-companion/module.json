@@ -684,7 +684,8 @@
     "scripts/time-system/time-runtime.js",
     "scripts/time-system/time-hud.js",
     "scripts/time-system/time-event-rows.js",
-    "scripts/time-system/time-npc-routines.js"
+    "scripts/time-system/time-npc-routines.js",
+    "scripts/time-system/investigation.js"
   ],
   "styles": [
     "styles/style.css",
