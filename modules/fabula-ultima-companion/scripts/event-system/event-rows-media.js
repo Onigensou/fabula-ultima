@@ -11,7 +11,7 @@
  *     Play BGM         a playlist track, by default only until the event ends
  *     Stop BGM         stops it with a fade; music it moved aside comes back
  *     Screen Effect    fade out / fade in / flash / shake / tint / letterbox
- *                      bars in and out / clear
+ *                      bars in and out / clear / freeze frame / unfreeze
  *     Play Animation   an image or video, fullscreen or at a point on the map,
  *                      over everything or among the tokens (event-worldFx.js);
  *                      "hold the last frame" keeps it up until Stop Animation
@@ -34,6 +34,15 @@
  * - The GM is not shown screen effects or fullscreen animations (see
  *   event-client.js); the status chip says "screen faded" instead. Sounds
  *   and animations on the map play for the GM too: they block nothing.
+ * - Freeze frame (the CS001 mockup's, r3c): on a player's screen the map stops
+ *   where it is (Foundry's frame loop is stopped, so tokens mid-walk, weather,
+ *   particles and clips on the map all hold; their videos and particle emitters
+ *   are paused too, so they run on from the same spot), greys, darkens at the
+ *   edges and marks the target token with a red ring and "!". Dialogue, panels
+ *   and other screen effects keep running. Unfreeze lets it all run on. The GM
+ *   keeps working (chip: "frozen"); a GM viewing as a player gets the look and
+ *   Foundry's animations held, but not the stopped frame loop, so the GM's own
+ *   rows can never stall on it. The event's end unfreezes.
  *
  * Requires:
  * - event-logic.js, event-eventRegistry.js, event-client.js, event-flow.js
@@ -78,6 +87,15 @@
   const BGM_END_FADE_MS = 1000;
 
   const flow = () => window.oni.EventSystem.Flow;
+  const gameState = () => window.oni.EventSystem.GameState ?? window.oni.GameState ?? null;
+
+  // {var:Name} in a token name, read on the GM when the row runs.
+  function withVariables(text) {
+    const raw = String(text ?? "");
+    const state = gameState();
+    if (!raw.includes("{") || !state?.getVariable || !Logic.substituteVars) return raw;
+    return Logic.substituteVars(raw, (name) => (state.getVariableText ?? state.getVariable)(name));
+  }
 
   function hiddenTab() {
     return globalThis.FUCompanion?.api?.vfxSuppressed?.() === true;
@@ -539,7 +557,9 @@
     ["untint", "Lift the dim / tint"],
     ["letterboxIn", "Letterbox bars in"],
     ["letterboxOut", "Letterbox bars out"],
-    ["clear", "Clear fade, dim, tint and letterbox"]
+    ["clear", "Clear fade, dim, tint and letterbox"],
+    ["freeze", "Freeze frame"],
+    ["unfreeze", "Unfreeze"]
   ];
 
   const EFFECT_DEFAULT_COLOR = { fadeOut: "#000000", flash: "#ffffff", tint: "#000000" };
@@ -554,6 +574,41 @@
   const LETTERBOX_DEFAULT_STRENGTH = 0.11;
   const LETTERBOX_MAX_STRENGTH = 0.45;
   const EFFECT_DEFAULT_SECONDS = { letterboxIn: 0.5, letterboxOut: 0.4 };
+  // Freeze frame and Unfreeze keep the mockup's own timing: the Duration field is not used.
+  const FIXED_TIME_EFFECTS = new Set(["freeze", "unfreeze"]);
+
+  // Freeze frame, from the CS001 opening mockup (r3c), numbers as there:
+  // the look fades in over 220 ms and out over 160 ms (eased in and out); the
+  // scene greys (a saturation blend in mid grey at 0.8), takes a cold cast
+  // (rgb 30,45,90 at 0.1) and a vignette (clear to 30% of the screen height,
+  // black at 0.42 by 90%). The target gets a red dashed ring at its feet
+  // (radius 0.55 of its drawn height, 0.45 as tall as wide, breathing 10 px every ~1 s, the
+  // dashes crawling 1 px per 30 ms) and a "!" over its head. Fixed screen sizes
+  // were set on a 1080 px tall screen and scale with the window's height.
+  const FREEZE = {
+    inMs: 220,
+    outMs: 160,
+    grey: 0.8,
+    cast: [30, 45, 90],
+    castAlpha: 0.1,
+    vignette: { inner: 0.3, outer: 0.9, alpha: 0.42 },
+    marker: {
+      color: "#ff4a3d",
+      lineWidth: 5,
+      dash: [16, 10],
+      dashMsPerPx: 30,
+      pulseMs: 160,
+      ring: 0.55,
+      ringPulse: 10,
+      flat: 0.45,
+      lift: 4,
+      bangFont: "900 64px Signika, sans-serif",
+      bangSize: 64,
+      bangGap: 18,
+      bangBob: 6
+    },
+    refHeight: 1080
+  };
 
   // The lasting fills on this client: { fade, tint } elements, or null.
   const fills = { fade: null, tint: null };
@@ -673,6 +728,339 @@
     sizeBar(bottom, 0, ms, () => bottom.remove());
   }
 
+  // ------------------------------------------------------------
+  // Freeze frame
+  // ------------------------------------------------------------
+  // The scene's own clock: stands still while frozen. A camera glide reads it
+  // (event-rows-camera.js), so a glide caught by a freeze runs on after it
+  // instead of jumping to its end.
+  let frozenTotalMs = 0;
+  let frozenSince = null;
+  function sceneNow() {
+    const now = performance.now();
+    return now - frozenTotalMs - (frozenSince === null ? 0 : now - frozenSince);
+  }
+
+  // Events with a Freeze frame up (and no Unfreeze yet), on every client, the GM
+  // too: a row that moves things on a timer can ask.
+  const frozenEvents = new Set();
+
+  // Sleep ms of the event's unfrozen time: the time an event spends frozen
+  // does not count (for a row that moves things on a timer, as Move Token's
+  // legs: the walk on the players' screens stood still meanwhile).
+  function sceneSleep(sourceId, ms, { stepMs = 50 } = {}) {
+    const id = String(sourceId || "");
+    let left = Math.max(0, Number(ms) || 0);
+    return new Promise((resolve) => {
+      let last = performance.now();
+      const tick = () => {
+        const now = performance.now();
+        if (!frozenEvents.has(id)) left -= now - last;
+        last = now;
+        if (left <= 0) { resolve(true); return; }
+        setTimeout(tick, Math.min(stepMs, Math.max(1, left)));
+      };
+      setTimeout(tick, Math.min(stepMs, Math.max(1, left)));
+    });
+  }
+
+  // This client's freeze: { sourceId, paused } or null. The look (grey, marker)
+  // lives on its own, as it fades out after the scene runs on.
+  let freeze = null;
+  let look = null;   // { els, from, to, startedAt, ms, tokenId, raf, done }
+
+  // Plain helpers, also for tests.
+  const easeInOutQuad = (t) => {
+    const x = Math.min(1, Math.max(0, Number(t) || 0));
+    return x < 0.5 ? 2 * x * x : 1 - (Math.pow(-2 * x + 2, 2) / 2);
+  };
+
+  // The look's strength (0-1) at now.
+  function freezeAlpha(state, now) {
+    if (!state) return 0;
+    const t = state.ms > 0 ? (now - state.startedAt) / state.ms : 1;
+    return state.from + ((state.to - state.from) * easeInOutQuad(t));
+  }
+
+  // The marker's ring and "!" on the screen. feet: { x, y } in screen px and
+  // heightPx (the token's drawn height, map px); scale: the map's zoom; s: the
+  // window's height over 1080.
+  function markerGeometry(feet, scale, now, s = 1) {
+    const M = FREEZE.marker;
+    const p = 0.5 + (0.5 * Math.sin(now / M.pulseMs));
+    const r = ((feet.heightPx * M.ring) + (M.ringPulse * p)) * scale;
+    return {
+      x: feet.x,
+      y: feet.y - (M.lift * s),
+      rx: r,
+      ry: r * M.flat,
+      bangX: feet.x,
+      bangY: feet.y - (feet.heightPx * scale) - ((M.bangGap + (M.bangBob * p)) * s),
+      dashOffset: -(now / M.dashMsPerPx) * s,
+      pulse: p
+    };
+  }
+
+  // What can be paused under a PIXI container: playing video textures, particle
+  // emitters on their own update (Foundry's and FXMaster's weather), and
+  // shader weather with a speed (Foundry's rain and fog).
+  function collectFreezable(root) {
+    const out = { videos: new Set(), emitters: [], shaders: [] };
+    const seen = new Set();
+    const stack = root ? [root] : [];
+    while (stack.length) {
+      const o = stack.pop();
+      if (!o || typeof o !== "object" || seen.has(o)) continue;
+      seen.add(o);
+      try {
+        const src = o.texture?.baseTexture?.resource?.source;
+        if (src && src.tagName === "VIDEO" && typeof src.pause === "function") out.videos.add(src);
+        if (Array.isArray(o.emitters)) for (const e of o.emitters) if (e && e.autoUpdate === true) out.emitters.push(e);
+        const sh = o.shader;
+        if (sh && typeof sh.speed === "number" && sh.speed !== 0 && sh.uniforms && "time" in sh.uniforms) out.shaders.push(sh);
+        if (Array.isArray(o.children)) for (const c of o.children) stack.push(c);
+      } catch (_) { /* a half-destroyed object: skip it */ }
+    }
+    return out;
+  }
+
+  // Holds Foundry's running animations (a token's walk, a fade): each frame
+  // takes back the time the animation is about to add. The pan of the
+  // camera is left alone (the camera has its own owner).
+  function holdAnimationsStep(animations, ms, running) {
+    let held = 0;
+    for (const key of Reflect.ownKeys(animations ?? {})) {
+      if (key === "canvas.animatePan") continue;
+      const a = animations[key];
+      if (!a || typeof a.time !== "number") continue;
+      if (running !== undefined && a.state !== running) continue;
+      a.time -= ms;
+      held += 1;
+    }
+    return held;
+  }
+
+  function holdAnimations() {
+    const CA = globalThis.CanvasAnimation;
+    const ticker = canvas?.app?.ticker;
+    if (!CA?.animations || !ticker) return null;
+    const fn = () => {
+      try { holdAnimationsStep(CA.animations, Number(ticker.elapsedMS) || 0, CA.STATES?.RUNNING); } catch (_) {}
+    };
+    // Before every animation's own frame.
+    ticker.add(fn, null, (globalThis.PIXI?.UPDATE_PRIORITY?.INTERACTION ?? 50) + 1);
+    return () => { try { ticker.remove(fn); } catch (_) {} };
+  }
+
+  function pauseMore(paused) {
+    const found = collectFreezable(canvas?.stage);
+    for (const id of [SCREEN_LAYER_ID, WORLD_LAYER_ID]) {
+      document.getElementById(id)?.querySelectorAll?.("video")?.forEach?.(v => found.videos.add(v));
+    }
+    for (const v of found.videos) {
+      if (v.paused || paused.videos.includes(v)) continue;
+      try { v.pause(); paused.videos.push(v); } catch (_) {}
+    }
+    for (const e of found.emitters) {
+      if (paused.emitters.includes(e)) continue;
+      try { e.autoUpdate = false; paused.emitters.push(e); } catch (_) {}
+    }
+    for (const sh of found.shaders) {
+      if (paused.shaders.some(x => x.shader === sh)) continue;
+      paused.shaders.push({ shader: sh, speed: sh.speed });
+      sh.speed = 0;
+    }
+  }
+
+  function pauseScene({ stopLoop }) {
+    const paused = { videos: [], emitters: [], shaders: [], release: null, loopStopped: false };
+    // A shake stops where it is (the mockup drops it).
+    try { document.getElementById("board")?.getAnimations?.().forEach(a => a.cancel()); } catch (_) {}
+    try { pauseMore(paused); } catch (e) { console.warn(INSTALL_TAG, "Freeze frame: pausing clips failed.", e); }
+    try { paused.release = holdAnimations(); } catch (_) {}
+    if (stopLoop) {
+      try {
+        if (canvas?.app?.ticker?.started) { canvas.app.ticker.stop(); paused.loopStopped = true; }
+      } catch (e) { console.warn(INSTALL_TAG, "Freeze frame: stopping the frame loop failed.", e); }
+    }
+    return paused;
+  }
+
+  function resumeScene(paused) {
+    if (!paused) return;
+    try { paused.release?.(); } catch (_) {}
+    if (paused.loopStopped) { try { canvas?.app?.ticker?.start(); } catch (_) {} }
+    for (const e of paused.emitters) { try { if (!e.destroyed) e.autoUpdate = true; } catch (_) {} }
+    for (const { shader, speed } of paused.shaders) { try { shader.speed = speed; } catch (_) {} }
+    for (const v of paused.videos) {
+      try { if (v.paused && !v.ended && (v.currentSrc || v.src)) v.play()?.catch?.(() => {}); } catch (_) {}
+    }
+  }
+
+  function findTokenId(name) {
+    const wanted = String(name ?? "").trim().toLowerCase();
+    if (!wanted || !canvas?.ready) return null;
+    const token = (canvas.tokens?.placeables ?? []).find(t =>
+      String(t.name ?? "").trim().toLowerCase() === wanted
+      || String(t.actor?.name ?? "").trim().toLowerCase() === wanted);
+    return token?.id ?? null;
+  }
+
+  // The target's feet on the screen, its drawn height and the map's zoom.
+  function markerFeet(tokenId) {
+    const token = tokenId ? canvas?.tokens?.get?.(tokenId) : null;
+    if (!token || token.destroyed) return null;
+    const feet = window.oni.EventSystem.RowsToken?.tokenFeet?.(token)
+      ?? { x: token.center.x, y: token.y + token.h, heightPx: token.h };
+    const wt = canvas.stage?.worldTransform;
+    if (!wt) return null;
+    const box = canvas.app?.view?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+    return {
+      x: (feet.x * wt.a) + wt.tx + box.left,
+      y: (feet.y * wt.d) + wt.ty + box.top,
+      heightPx: Number(feet.heightPx) || token.h,
+      scale: wt.a
+    };
+  }
+
+  function lookElements() {
+    const screen = layer(SCREEN_LAYER_ID);
+    const base = { position: "fixed", inset: "0", zIndex: "25", pointerEvents: "none" };
+    // A blend over everything drawn below it: the map, the clips on it.
+    const grey = document.createElement("div");
+    grey.className = "oni-event-freeze-grey";
+    Object.assign(grey.style, base, { background: "#808080", mixBlendMode: "saturation", opacity: "0" });
+    const paint = document.createElement("canvas");
+    paint.className = "oni-event-freeze-paint";
+    Object.assign(paint.style, base, { width: "100%", height: "100%" });
+    // Under the fades, tints and bars, as in the mockup.
+    screen.before(grey, paint);
+    return { grey, paint };
+  }
+
+  function dropLook() {
+    if (!look) return;
+    try { cancelAnimationFrame(look.raf); } catch (_) {}
+    look.els.grey.remove();
+    look.els.paint.remove();
+    look = null;
+  }
+
+  function drawLook() {
+    if (!look) return;
+    const now = performance.now();
+    const a = Math.max(0, Math.min(1, freezeAlpha(look, now)));
+    look.els.grey.style.opacity = String(FREEZE.grey * a);
+
+    const c = look.els.paint;
+    const dpr = window.devicePixelRatio || 1;
+    const W = window.innerWidth, H = window.innerHeight;
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) {
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
+    }
+    const g = c.getContext("2d");
+    if (g) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      if (a > 0) {
+        const [r, gr, b] = FREEZE.cast;
+        g.fillStyle = `rgba(${r},${gr},${b},${FREEZE.castAlpha * a})`;
+        g.fillRect(0, 0, W, H);
+        const V = FREEZE.vignette;
+        const vg = g.createRadialGradient(W / 2, H / 2, H * V.inner, W / 2, H / 2, H * V.outer);
+        vg.addColorStop(0, "rgba(0,0,0,0)");
+        vg.addColorStop(1, `rgba(0,0,0,${V.alpha * a})`);
+        g.fillStyle = vg;
+        g.fillRect(0, 0, W, H);
+
+        const feet = look.tokenId ? markerFeet(look.tokenId) : null;
+        if (feet) {
+          const s = H / FREEZE.refHeight;
+          const M = FREEZE.marker;
+          const m = markerGeometry(feet, feet.scale, now, s);
+          g.save();
+          g.globalAlpha = a;
+          g.strokeStyle = M.color;
+          g.lineWidth = M.lineWidth * s;
+          g.setLineDash(M.dash.map(d => d * s));
+          g.lineDashOffset = m.dashOffset;
+          g.beginPath();
+          g.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, Math.PI * 2);
+          g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = M.color;
+          g.font = M.bangFont.replace(`${M.bangSize}px`, `${(M.bangSize * s).toFixed(1)}px`);
+          g.textAlign = "center";
+          g.fillText("!", m.bangX, m.bangY);
+          g.restore();
+        }
+      }
+    }
+
+    if (look.to === 0 && now - look.startedAt >= look.ms) { dropLook(); return; }
+    look.raf = requestAnimationFrame(drawLook);
+  }
+
+  function fadeLook(to, ms, tokenId) {
+    const now = performance.now();
+    if (!look) {
+      if (to === 0) return;
+      look = { els: lookElements(), from: 0, to, startedAt: now, ms, tokenId, raf: 0 };
+    } else {
+      // The mockup starts a second freeze from clear again; a fade out starts where it is.
+      look.from = to === 0 ? Math.max(0, Math.min(1, freezeAlpha(look, now))) : 0;
+      look.to = to;
+      look.startedAt = now;
+      look.ms = ms;
+      look.tokenId = tokenId;
+    }
+    if (hiddenTab() || ms <= 0) {
+      // Nothing is drawn on a hidden tab: land on the end state.
+      look.from = to;
+      look.startedAt = now - Math.max(0, ms);
+      if (to === 0) { dropLook(); return; }
+    }
+    try { cancelAnimationFrame(look.raf); } catch (_) {}
+    look.raf = requestAnimationFrame(drawLook);
+    // A tab hidden midway draws no frames: the fade out still ends.
+    if (to === 0) {
+      const mine = look;
+      setTimeout(() => { if (look === mine && look.to === 0) dropLook(); }, ms + 300);
+    }
+  }
+
+  function freezeOn(sourceId, targetName, { stopLoop }) {
+    if (!canvas?.ready) return;
+    if (!freeze) {
+      freeze = { sourceId, paused: pauseScene({ stopLoop }) };
+      frozenSince = performance.now();
+    } else {
+      freeze.sourceId = sourceId;
+      try { pauseMore(freeze.paused); } catch (_) {}
+    }
+    fadeLook(1, FREEZE.inMs, findTokenId(targetName));
+  }
+
+  function freezeOff(ms = FREEZE.outMs) {
+    if (freeze) {
+      const { paused } = freeze;
+      freeze = null;
+      if (frozenSince !== null) frozenTotalMs += performance.now() - frozenSince;
+      frozenSince = null;
+      resumeScene(paused);
+    }
+    // The marker goes at once; the grey fades out.
+    if (look) look.tokenId = null;
+    fadeLook(0, ms, null);
+  }
+
+  // The scene is going away: a stopped frame loop would leave the next map undrawn.
+  Hooks.on("canvasTearDown", () => {
+    frozenEvents.clear();
+    freezeOff(0);
+  });
+
   Client.register(KIND_SCREEN, (data, info) => {
     const effect = String(data.effect || "");
     const ms = Math.max(0, Logic.toNumber(data.durationMs, 800));
@@ -686,6 +1074,19 @@
     if (effect === "fadeIn" || effect === "clear") Client.setMarker(info.sourceId, "fade", null);
     if (effect === "clear" || effect === "untint") Client.setMarker(info.sourceId, "tint", null);
     if (effect === "letterboxOut" || effect === "clear") Client.setMarker(info.sourceId, "letterbox", null);
+    if (effect === "freeze") {
+      frozenEvents.add(info.sourceId);
+      Client.setMarker(info.sourceId, "freeze", "frozen");
+      // An event that ends frozen lets the scene run on.
+      Client.addCleanup(info.sourceId, "freeze", ({ sceneGone } = {}) => {
+        frozenEvents.delete(info.sourceId);
+        if (freeze?.sourceId === info.sourceId) freezeOff(sceneGone ? 0 : FREEZE.outMs);
+      });
+    }
+    if (effect === "unfreeze") {
+      frozenEvents.delete(info.sourceId);
+      Client.setMarker(info.sourceId, "freeze", null);
+    }
 
     if (!info.presents) return;
 
@@ -723,6 +1124,14 @@
       case "shake":
         shake(clampNumber(data.strength, 1, 60, SHAKE_DEFAULT_STRENGTH), ms);
         break;
+      case "freeze":
+        // A player's frame loop stops; a GM viewing as a player only gets the
+        // animations held, so the GM's own rows never wait on a stopped loop.
+        freezeOn(info.sourceId, String(data.target || ""), { stopLoop: globalThis.game?.user?.isGM !== true });
+        break;
+      case "unfreeze":
+        freezeOff(FREEZE.outMs);
+        break;
       default:
         return;
     }
@@ -737,9 +1146,26 @@
     label: "Screen Effect",
     category: "Screen",
     defaultData: { type: "screenEffect", effect: "fadeOut", color: "#000000", strength: 0, seconds: 0.8, wait: true },
-    summary: (row) => (EFFECTS.find(([value]) => value === row?.effect)?.[1] ?? ""),
+    summary: (row) => {
+      const label = EFFECTS.find(([value]) => value === row?.effect)?.[1] ?? "";
+      const target = String(row?.target ?? "").trim();
+      return row?.effect === "freeze" && target ? `${label} · marks "${target}"` : label;
+    },
     execute: async (row, context) => {
       const effect = EFFECTS.some(([value]) => value === row?.effect) ? row.effect : "fadeOut";
+
+      if (FIXED_TIME_EFFECTS.has(effect)) {
+        const durationMs = effect === "freeze" ? FREEZE.inMs : FREEZE.outMs;
+        Client.run(context?.tileId, KIND_SCREEN, {
+          effect,
+          target: effect === "freeze" ? withVariables(row?.target).trim() : "",
+          durationMs
+        });
+        // The mockup: a freeze waits for its look to come in; an unfreeze never waits.
+        if (effect === "freeze" && row?.wait !== false) await flow()?.wait?.(context?.tileId, durationMs);
+        return { ok: true, type: "screenEffect", effect };
+      }
+
       const durationMs = clampNumber(row?.seconds, 0, 20, 0.8) * 1000;
 
       Client.run(context?.tileId, KIND_SCREEN, {
@@ -759,8 +1185,13 @@
         kit.field(
           "Effect",
           `<select class="oni-event-row-fx-effect">${kit.options(EFFECTS, effect)}</select>`,
-          `A fade, dim, tint or letterbox stays until a later row lifts it, or the event ends. The GM is not shown screen effects.`
+          `A fade, dim, tint, letterbox or freeze frame stays until a later row lifts it, or the event ends. The GM is not shown screen effects.`
         ),
+        `<div class="oni-event-row-fx-target-wrap">${kit.field(
+          "Mark token",
+          `<input type="text" class="oni-event-row-fx-target" value="${kit.escapeHTML(row.target ?? "")}" placeholder="Name of a token on this scene (optional)" />`,
+          "Optional: a red ring and \"!\" on this token while frozen. {var:Name} uses a stored name. Everything on the map stops where it is and greys until an Unfreeze row or the event ends."
+        )}</div>`,
         `<div class="oni-event-row-fx-color-wrap">${kit.field(
           "Colour",
           `<input type="color" class="oni-event-row-fx-color" value="${kit.escapeHTML(row.color || EFFECT_DEFAULT_COLOR[effect] || "#000000")}" />`
@@ -770,10 +1201,10 @@
           kit.numberInput("oni-event-row-fx-strength", Logic.toNumber(row.strength, 0) > 0 ? row.strength : "", { min: 0, step: 0.05, placeholder: "default" }),
           `Dim and Tint: how strong, 0 to 1 (default ${DIM_DEFAULT_STRENGTH} and ${TINT_DEFAULT_STRENGTH}). Shake: how far, in pixels (default ${SHAKE_DEFAULT_STRENGTH}). Letterbox: each bar's height as a share of the window (default ${LETTERBOX_DEFAULT_STRENGTH}).`
         )}</div>`,
-        kit.field(
+        `<div class="oni-event-row-fx-seconds-wrap">${kit.field(
           "Duration (s)",
           kit.numberInput("oni-event-row-fx-seconds", clampNumber(row.seconds, 0, 20, 0.8), { min: 0, max: 20, step: 0.1 })
-        ),
+        )}</div>`,
         kit.waitField(row, true)
       );
 
@@ -784,6 +1215,8 @@
         const value = effectEl.value;
         body.querySelector(".oni-event-row-fx-color-wrap").hidden = !(value in EFFECT_DEFAULT_COLOR);
         body.querySelector(".oni-event-row-fx-strength-wrap").hidden = !(value === "tint" || value === "dim" || value === "shake" || value === "letterboxIn");
+        body.querySelector(".oni-event-row-fx-target-wrap").hidden = value !== "freeze";
+        body.querySelector(".oni-event-row-fx-seconds-wrap").hidden = FIXED_TIME_EFFECTS.has(value);
       };
       effectEl.addEventListener("change", () => {
         // A flash starts white and a fade black; either can be recoloured after.
@@ -801,6 +1234,7 @@
       color: kit.readText(rowEl, ".oni-event-row-fx-color", "#000000"),
       strength: Math.max(0, kit.readNumber(rowEl, ".oni-event-row-fx-strength", 0)),
       seconds: clampNumber(kit.readNumber(rowEl, ".oni-event-row-fx-seconds", 0.8), 0, 20, 0.8),
+      target: kit.readText(rowEl, ".oni-event-row-fx-target", "").trim(),
       wait: kit.readWait(rowEl, true)
     })
   });
@@ -1258,7 +1692,20 @@
     preloadSound: (src) => { loadSound(src).catch(() => {}); },
     // Through the track's own Sound: that is what the playlist will play, and a
     // long track streams instead of decoding into memory. Fails while audio is locked.
-    preloadTrack: (name) => { Promise.resolve().then(() => findTrack(name)?.load?.()).catch(() => {}); }
+    preloadTrack: (name) => { Promise.resolve().then(() => findTrack(name)?.load?.()).catch(() => {}); },
+    // Freeze frame: is this client frozen; the scene clock (stands still while
+    // frozen); has an event a Freeze frame up (any client, the GM too).
+    isFrozen: () => !!freeze,
+    sceneNow,
+    isEventFrozen: (sourceId) => frozenEvents.has(String(sourceId || "")),
+    sceneSleep,
+    // Plain helpers, also for tests.
+    FREEZE,
+    freezeAlpha,
+    markerGeometry,
+    collectFreezable,
+    holdAnimationsStep,
+    withVariables
   };
 
   console.debug(INSTALL_TAG, "Installed.");

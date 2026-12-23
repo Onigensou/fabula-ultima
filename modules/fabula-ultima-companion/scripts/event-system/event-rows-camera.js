@@ -23,6 +23,13 @@
  *   them across, and from the higher head to the lower feet up and down.
  * - The GM's camera is not moved (see event-client.js). The GM status chip
  *   shows "camera away" instead.
+ * - "Keep following" (a named token): the camera rides with the token while it
+ *   moves, eased as the CS001 mockup (1 - e^(-6 dt) of the way each frame),
+ *   until the next Camera Pan, the event's end, or the token is gone. The row's
+ *   duration is the zoom's glide in. The walk follow stays held meanwhile.
+ * - A token name may be {var:Name} (a member stored by Pick Members).
+ * - While Screen Effect "Freeze frame" holds the scene, a glide or a follow
+ *   waits where it is and runs on after.
  *
  * Requires:
  * - event-logic.js, event-eventRegistry.js, event-client.js, event-flow.js
@@ -71,7 +78,17 @@
     ["pullBack", "Pull-back (like a camera moving back)"]
   ];
 
+  // Keep following: how fast the camera catches the token (the mockup's
+  // k = 1 - e^(-6 dt), dt in seconds and at most 0.05 a frame).
+  const FOLLOW = { rate: 6, maxDtS: 0.05 };
+
   const flow = () => window.oni.EventSystem.Flow;
+  const gameState = () => window.oni.EventSystem.GameState ?? window.oni.GameState ?? null;
+  // Screen Effect "Freeze frame" holds the scene (event-rows-media.js).
+  const frozen = () => window.oni.EventSystem.RowsMedia?.isFrozen?.() === true;
+  // The scene clock: stands still while frozen, so a glide caught by a freeze
+  // (a player's frame loop stops) runs on after it instead of jumping ahead.
+  const sceneNow = () => window.oni.EventSystem.RowsMedia?.sceneNow?.() ?? performance.now();
   const followRuntime = () => globalThis.__ONI_MOVEMENT_CONTROL_CAMERA_RUNTIME__ ?? null;
 
   // This client's camera while an event has it. One camera, so one of these.
@@ -146,6 +163,36 @@
     };
   }
 
+  // {var:Name} in a token name, read on the GM when the row runs.
+  function withVariables(text) {
+    const raw = String(text ?? "");
+    const state = gameState();
+    if (!raw.includes("{") || !state?.getVariable || !Logic.substituteVars) return raw;
+    return Logic.substituteVars(raw, (name) => (state.getVariableText ?? state.getVariable)(name));
+  }
+
+  // Plain helpers, also for tests.
+  // Where the follow aims: the token's drawn centre (its box as drawn this
+  // frame, so it moves with a walk), followDy px lower (negative = higher).
+  // box: { x, y, w, h } world px.
+  function followPoint0(box, followDy = 0) {
+    return {
+      x: Number(box.x) + (Number(box.w) / 2),
+      y: Number(box.y) + (Number(box.h) / 2) + (Number(followDy) || 0)
+    };
+  }
+
+  // One frame of the follow: the share of the way to the target this frame.
+  function followShare(dtMs) {
+    const dt = Math.min(FOLLOW.maxDtS, Math.max(0, Number(dtMs) || 0) / 1000);
+    return 1 - Math.exp(-dt * FOLLOW.rate);
+  }
+
+  function followStep(at, target, dtMs) {
+    const k = followShare(dtMs);
+    return { x: at.x + ((target.x - at.x) * k), y: at.y + ((target.y - at.y) * k) };
+  }
+
   // The party token, as Play Animation's "On the party" finds it (the token
   // the event was started for), else the one the follow camera is on.
   function partyToken(data) {
@@ -213,6 +260,7 @@
     if (view?.ticker) {
       try { canvas.app.ticker.remove(view.ticker); } catch (_) {}
       view.ticker = null;
+      view.following = false;
     }
   }
 
@@ -226,7 +274,7 @@
 
     view.target = target;
     const from = currentView();
-    const startedAt = performance.now();
+    const startedAt = sceneNow();
 
     // A hidden tab draws no frames: land on the target at once, so the camera
     // is where it should be when the player comes back.
@@ -238,7 +286,9 @@
 
     view.ticker = () => {
       if (!canvas?.ready || !view) return;
-      const at = Logic.glideAt(from, target, startedAt, durationMs, performance.now(), motion);
+      // Freeze frame: the glide waits where it is and runs on after.
+      if (frozen()) return;
+      const at = Logic.glideAt(from, target, startedAt, durationMs, sceneNow(), motion);
       applyView(at);
 
       if (at.done) {
@@ -248,6 +298,56 @@
     };
 
     canvas.app.ticker.add(view.ticker);
+  }
+
+  // Keep following a token until the next Camera Pan (any glide stops it, as
+  // does the event's end), or until the token is gone: the camera then stays
+  // where it is. The zoom glides in over durationMs, eased in and out.
+  function followToken(data, durationMs) {
+    if (!view || !canvas?.ready) return;
+    stopGlide();
+
+    const token = findTokenByName(data.name);
+    if (!token) {
+      console.warn(INSTALL_TAG, "Camera Pan: token to follow not found on this scene; the camera stays.", data);
+      return;
+    }
+    const tokenId = token.id;
+    const followDy = Logic.toNumber(data.followDy, 0);
+    const from = currentView();
+    const toScale = Logic.toNumber(data.zoom, 0) > 0 ? Logic.toNumber(data.zoom, from.scale) : from.scale;
+    const startedAt = sceneNow();
+
+    const live = () => {
+      const t = canvas.tokens?.get(tokenId);
+      return t && !t.destroyed ? t : null;
+    };
+
+    view.ticker = () => {
+      if (!canvas?.ready || !view) return;
+      const dtMs = Number(canvas.app.ticker?.deltaMS) || 0;
+      if (frozen()) return;
+
+      const t = live();
+      if (!t) { stopGlide(); return; }
+
+      const scale = durationMs > 0
+        ? Logic.glideAt({ x: 0, y: 0, scale: from.scale }, { x: 0, y: 0, scale: toScale }, startedAt, durationMs, sceneNow()).scale
+        : toScale;
+      const aim = followPoint0({ x: t.x, y: t.y, w: t.w, h: t.h }, followDy);
+      const shift = visibleShift(scale);
+      const target = { x: aim.x + shift.x, y: aim.y + shift.y };
+
+      // From where the camera really is: the map-edge clamp may have held it.
+      const cur = currentView();
+      const at = followStep({ x: cur.x, y: cur.y }, target, dtMs);
+      applyView({ x: at.x, y: at.y, scale });
+      // An offset pan after this one measures from the token's spot.
+      view.target = { x: target.x, y: target.y, scale };
+    };
+
+    canvas.app.ticker.add(view.ticker);
+    view.following = true;
   }
 
   function takeCamera(sourceId) {
@@ -300,6 +400,10 @@
     }
 
     takeCamera(info.sourceId);
+    if (data.mode === "token" && data.follow === true) {
+      followToken(data, durationMs);
+      return;
+    }
     glideTo(resolveTarget(data, info.sourceId), durationMs, null, data.motion);
   });
 
@@ -327,21 +431,28 @@
       zoom: 0,
       seconds: DEFAULT_SECONDS,
       motion: "smooth",
+      follow: false,
+      followDy: 0,
       wait: true
     },
     summary: (row) => {
       const label = TARGETS.find(([value]) => value === row?.mode)?.[1] ?? "";
+      if (row?.mode === "token" && row?.follow === true) return `Keep following "${String(row?.name ?? "").trim()}"`;
       if (row?.mode === "point") return `Map point (${Logic.toNumber(row?.x, 0)}, ${Logic.toNumber(row?.y, 0)})${Logic.toNumber(row?.zoom, 0) > 0 ? " at zoom " + row.zoom : ""}`;
       return row?.mode === "twoShot" ? (String(row?.name ?? "").trim() ? `Two-shot: the party and "${String(row.name).trim()}"` : "The party, held at this zoom") : label;
     },
     execute: async (row, context) => {
       const durationMs = seconds(row) * 1000;
 
+      const mode = TARGETS.some(([value]) => value === row?.mode) ? row.mode : "offset";
+      const follow = mode === "token" && row?.follow === true;
+
       Client.run(context?.tileId, KIND_PAN, {
-        mode: TARGETS.some(([value]) => value === row?.mode) ? row.mode : "offset",
+        mode,
         dx: Logic.toNumber(row?.dx, 0),
         dy: Logic.toNumber(row?.dy, 0),
-        name: String(row?.name ?? ""),
+        name: withVariables(row?.name),
+        ...(follow ? { follow: true, followDy: Logic.toNumber(row?.followDy, 0) } : {}),
         x: Logic.toNumber(row?.x, 0),
         y: Logic.toNumber(row?.y, 0),
         partyTokenId: context?.tokenId ?? null,
@@ -383,7 +494,18 @@
         )}</div>`,
         `<div class="oni-event-row-cam-token">${kit.field(
           "Token name",
-          `<input type="text" class="oni-event-row-cam-name" value="${kit.escapeHTML(row.name ?? "")}" placeholder="Name of a token on this scene" />`
+          `<input type="text" class="oni-event-row-cam-name" value="${kit.escapeHTML(row.name ?? "")}" placeholder="Name of a token on this scene" />`,
+          "{var:Name} uses a stored name."
+        )}</div>`,
+        `<div class="oni-event-row-cam-follow-wrap">${kit.field(
+          "Keep following",
+          `<label><input type="checkbox" class="oni-event-row-cam-follow" ${row.follow === true ? "checked" : ""} /> the camera rides with the token until the next Camera Pan</label>`,
+          "It also stops when the event ends or the token is gone. Duration is the zoom's glide in."
+        )}</div>`,
+        `<div class="oni-event-row-cam-follow-dy">${kit.field(
+          "Aim lower by (px)",
+          kit.numberInput("oni-event-row-cam-followdy", Logic.toNumber(row.followDy, 0), { step: 10 }),
+          "From the token's centre, in map pixels. Negative aims higher."
         )}</div>`,
         kit.field(
           "Zoom",
@@ -403,12 +525,16 @@
       );
 
       const modeEl = body.querySelector(".oni-event-row-cam-mode");
+      const followEl = body.querySelector(".oni-event-row-cam-follow");
       const sync = () => {
         body.querySelector(".oni-event-row-cam-offset").hidden = modeEl.value !== "offset";
         body.querySelector(".oni-event-row-cam-point").hidden = modeEl.value !== "point";
         body.querySelector(".oni-event-row-cam-token").hidden = !(modeEl.value === "token" || modeEl.value === "twoShot");
+        body.querySelector(".oni-event-row-cam-follow-wrap").hidden = modeEl.value !== "token";
+        body.querySelector(".oni-event-row-cam-follow-dy").hidden = !(modeEl.value === "token" && followEl?.checked);
       };
       modeEl.addEventListener("change", sync);
+      followEl?.addEventListener("change", sync);
       sync();
 
       return body;
@@ -423,6 +549,8 @@
       zoom: kit.readNumber(rowEl, ".oni-event-row-cam-zoom", 0),
       seconds: Math.min(MAX_SECONDS, Math.max(0, kit.readNumber(rowEl, ".oni-event-row-cam-seconds", DEFAULT_SECONDS))),
       motion: pickMotion(kit.readText(rowEl, ".oni-event-row-cam-motion", "smooth")),
+      follow: !!kit.own(rowEl, ".oni-event-row-cam-follow")?.checked,
+      followDy: kit.readNumber(rowEl, ".oni-event-row-cam-followdy", 0),
       wait: kit.readWait(rowEl, true)
     })
   });
@@ -466,7 +594,13 @@
     followPoint,
     // For checks from the console: is an event holding this client's camera?
     isHolding: () => !!view,
-    twoShotPoint
+    // Is this client's camera riding with a token (Keep following)?
+    isFollowing: () => !!view?.ticker && view.following === true,
+    twoShotPoint,
+    followPoint0,
+    followShare,
+    followStep,
+    withVariables
   };
 
   console.debug(INSTALL_TAG, "Installed.");
