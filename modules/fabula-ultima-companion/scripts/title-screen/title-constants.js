@@ -21,6 +21,9 @@
     LOAD_LOADING:      "TITLE_LOAD_LOADING",       // GM       → all    (load started, show bar)
     LOAD_PROCEED:      "TITLE_LOAD_PROCEED",       // GM       → all    (load complete)
     LOAD_CONFLICT:     "TITLE_LOAD_CONFLICT",      // GM       → all    (disagreement)
+    NEW_GAME_GO:       "TITLE_NEW_GAME_GO",        // GM       → all    (New Game: zoom, then curtain)
+    NEW_GAME_ABORT:    "TITLE_NEW_GAME_ABORT",     // GM       → all    (New Game failed: back to the menu)
+    NEW_GAME_CURTAIN_DOWN: "TITLE_NEW_GAME_CURTAIN_DOWN", // GM → all (the opening stopped: lift the curtain)
   });
 
   console.debug("[TitleScreen] Constants loaded.");

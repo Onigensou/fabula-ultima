@@ -123,6 +123,8 @@
       jitter: [[-4, 6], [5, -6], [-4, 4], [3, -8], [-6, 2], [4, -4], [-3, 6], [5, -6], [-5, 2], [4, -4], [5, 6]],
       plate: { x: 160, y: 222, w: 250, h: 56, text: "Mystery of" },
     },
+    // New Game plays this opening (title-newgame.js): the CS001 event tile the cutscene port wrote on R00
+    newGame: { scene: "R00 Ravenfall Bridge", event: "cs001-opening" },
     copy: "© 2026 ONIGASHIMA",
     pressAny: "Press Any Key",
   };
@@ -587,6 +589,7 @@
 
   TS.Stage = {
     active: () => !!spec(),
+    spec: () => spec(),
     open() {
       const S = spec(); if (!S) return false;
       if (stage && !stage.dead) return true;

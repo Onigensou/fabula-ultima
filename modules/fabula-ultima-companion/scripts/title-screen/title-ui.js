@@ -6,7 +6,8 @@
 //
 //   "pressany" → (any key / click) → "menu"
 //   "menu"     → Load Game         → TitleScreen.LoadUI.open()
-//   "menu"     → New Game / Options → placeholder stubs
+//   "menu"     → New Game          → TitleScreen.NewGame.start() (an opening cutscene; else a stub)
+//   "menu"     → Options           → placeholder stub
 //   "menu"     → Quit              → TitleScreen.QuitUI.open()
 //   "menu"     → ESC               → "pressany"
 //
@@ -98,8 +99,9 @@
 
   // ── Menu items ───────────────────────────────────────────────────────────────
   //
-  // "New Game" stays a stub — it is reserved for a separate future feature and
-  // is NOT the character creator. Character creation is its own entry.
+  // "New Game" is NOT the character creator (that is its own entry). It is live
+  // only where the title stage names an opening cutscene, and only for the
+  // primary GM (title-newgame.js); everywhere else it stays a greyed stub.
   const MENU_ITEMS = [
     { id: "new-game",         label: "New Game",         stub: true  },
     { id: "load-game",        label: "Load Game",        stub: false },
@@ -107,6 +109,7 @@
     { id: "options",          label: "Options",          stub: true  },
     { id: "quit",             label: "Quit",             stub: false },
   ];
+  const menuItems = () => MENU_ITEMS.map((m) => (m.id === "new-game" ? { ...m, stub: !TS.NewGame?.available?.() } : m));
 
   // ── UI class ─────────────────────────────────────────────────────────────────
 
@@ -173,7 +176,7 @@
     }
 
     _htmlMenu() {
-      const btns = MENU_ITEMS.map((item, i) => {
+      const btns = menuItems().map((item, i) => {
         const focus = i === this._focus ? "is-focus" : "";
         const stub  = item.stub ? "is-stub" : "";
         return `<button class="ts-menu-btn ${focus} ${stub}" data-act="menu" data-id="${item.id}">${item.label}</button>`;
@@ -234,13 +237,13 @@
       if (e.key === "ArrowUp")   { e.preventDefault(); this._moveFocus(-1); return; }
       if (e.key === "Enter") {
         e.preventDefault();
-        const item = MENU_ITEMS[this._focus];
+        const item = menuItems()[this._focus];
         if (item && !item.stub) this._onSelect(item.id);
       }
     }
 
     _moveFocus(dir) {
-      const selectable = MENU_ITEMS.reduce((acc, m, i) => { if (!m.stub) acc.push(i); return acc; }, []);
+      const selectable = menuItems().reduce((acc, m, i) => { if (!m.stub) acc.push(i); return acc; }, []);
       const cur  = selectable.indexOf(this._focus);
       const next = selectable[Math.max(0, Math.min(selectable.length - 1, cur + dir))];
       if (next !== this._focus) {
@@ -256,7 +259,7 @@
     _advanceToMenu() {
       sfx("anyKey");
       this._screen = "menu";
-      this._focus  = MENU_ITEMS.findIndex(m => !m.stub);
+      this._focus  = menuItems().findIndex(m => !m.stub);
       this._render();
     }
 
@@ -264,7 +267,7 @@
       sfx("select");
       switch (id) {
         case "load-game": TS.LoadUI.open();                               break;
-        case "new-game":  console.log(TAG, "New Game — placeholder.");   break;
+        case "new-game":  TS.NewGame?.start?.();                          break;
         case "options":   console.log(TAG, "Options — placeholder.");    break;
         case "quit":      TS.QuitUI.open();                                break;
         // Reached through the global API rather than an import: this file is a

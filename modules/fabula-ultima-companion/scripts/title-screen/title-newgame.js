@@ -1,0 +1,171 @@
+// ============================================================================
+// Title Screen — New Game (a game profile's opening cutscene)
+//
+// A title stage (title-stage.js) may name its opening: { scene, event }. Then
+// "New Game" on the title menu is live for the primary GM (greyed for everyone
+// else) and plays it:
+//   1. every client: the title zooms into town and fades to white (Stage.enter,
+//      the same zoom a loaded save gets);
+//   2. at full white every client puts up a white curtain, so the scene change
+//      underneath never shows the map before the cutscene's own first fade;
+//   3. the primary GM activates the opening scene, waits for its own canvas,
+//      and starts the event tile the cutscene port tagged with that event id
+//      (flags["fabula-ultima-companion"].cutscenePort);
+//   4. each client's curtain dissolves once the event's screen fade is fully up
+//      (the mockup: "the title's white fade hands over to black"), or after
+//      CURTAIN_MAX_MS whatever happens.
+// Anything missing (scene, tile) is found BEFORE the zoom: the GM is told and
+// the title stays as it was. A failure after the zoom backs every client out.
+//
+// Only Mystery of Mistilteinn names an opening. In Dragonslayer available() is
+// false and New Game stays the old stub. It is not a fresh save: the opening
+// plays on the world as it stands (new save slot + party lobby = M3).
+// ============================================================================
+(() => {
+  const TS  = globalThis.TitleScreen ??= {};
+  const TAG = "[TitleScreen][NewGame]";
+  const CURTAIN_ID = "ts-newgame-curtain";
+  const CURTAIN_MAX_MS = 25000;   // never leave a client on white
+  const CURTAIN_FADE_MS = 700;
+  const isPrimaryGM = () => globalThis.FUCompanion?.isPrimaryGM?.() ?? false;
+
+  /** The opening a stage names, or null. Plain, for the tests. */
+  function openingOf(stageSpec) {
+    const o = stageSpec?.newGame;
+    return o && typeof o.scene === "string" && o.scene && typeof o.event === "string" && o.event ? { scene: o.scene, event: o.event } : null;
+  }
+
+  /** Whether this client may press New Game. Plain, for the tests. */
+  function mayStart(opening, primaryGM) {
+    return !!opening && primaryGM === true;
+  }
+
+  /** The event tile for an opening on its scene: the cutscene port's tag. Plain, for the tests. */
+  function findEventTile(scene, eventId) {
+    for (const t of scene?.tiles ?? []) if (t?.flags?.["fabula-ultima-companion"]?.cutscenePort === eventId) return t;
+    return null;
+  }
+
+  const opening = () => openingOf(TS.Stage?.spec?.());
+
+  // ── Curtain (every client) ─────────────────────────────────────────────────
+  let curtainTimer = null;
+  function showCurtain() {
+    let el = document.getElementById(CURTAIN_ID);
+    if (!el) {
+      el = document.createElement("div");
+      el.id = CURTAIN_ID;
+      el.style.cssText = `position:fixed;inset:0;background:#fff;z-index:99990;pointer-events:none;opacity:1;transition:opacity ${CURTAIN_FADE_MS}ms ease`;
+      document.body.appendChild(el);
+    }
+    const t0 = performance.now();
+    clearInterval(curtainTimer);
+    curtainTimer = setInterval(() => {
+      const fill = [...document.querySelectorAll(".oni-event-screen-fill")].some((f) => (parseFloat(getComputedStyle(f).opacity) || 0) >= 0.99);
+      if (fill || performance.now() - t0 > CURTAIN_MAX_MS) dropCurtain(fill ? "event fade up" : "timeout");
+    }, 100);
+  }
+  function dropCurtain(why = "") {
+    clearInterval(curtainTimer); curtainTimer = null;
+    const el = document.getElementById(CURTAIN_ID);
+    if (!el) return;
+    console.log(TAG, "curtain down:", why);
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), CURTAIN_FADE_MS + 50);
+  }
+
+  // ── Every client: the zoom, then the curtain at full white ──────────────────
+  async function onGo() {
+    const zoomed = TS.Stage?.enter?.() ?? false;
+    const hold = zoomed ? (TS.Stage?.holdMs?.() ?? 0) : 0;
+    await new Promise((r) => setTimeout(r, hold));
+    showCurtain();
+  }
+  function onAbort() {
+    dropCurtain("aborted");
+    TS.Stage?.cancelEnter?.();   // back to the menu, as a failed load does
+  }
+
+  function broadcast(type) {
+    try { game.socket.emit(TS.SOCKET_CH, { type, payload: {} }); } catch (e) { console.warn(TAG, "socket emit failed", e); }
+  }
+
+  async function waitForCanvas(sceneId, ms = 30000) {
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      if (canvas?.ready && canvas.scene?.id === sceneId && !canvas.loading) return true;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  }
+
+  // ── Primary GM: press New Game ──────────────────────────────────────────────
+  let running = false;
+  async function start() {
+    const o = opening();
+    if (!mayStart(o, isPrimaryGM()) || running) return { ok: false, reason: running ? "running" : "notAvailable" };
+    const scene = game.scenes.getName(o.scene) ?? game.scenes.get(o.scene);
+    const tile = scene ? findEventTile(scene, o.event) : null;
+    if (!scene || !tile) {
+      const what = !scene ? `the scene "${o.scene}"` : `the "${o.event}" event tile on ${scene.name}`;
+      ui.notifications?.error(`New Game: ${what} is missing in this world. Build the opening first.`);
+      console.warn(TAG, "not started:", what);
+      return { ok: false, reason: !scene ? "noScene" : "noTile" };
+    }
+    running = true;
+    try {
+      broadcast(TS.MSG.NEW_GAME_GO);
+      await onGo();
+      // The scene's own sound can throw (a browser that has not unlocked audio yet):
+      // that is not a failed scene change, so go on whenever the scene did switch.
+      // Same retry the teleporter uses (tp-api.js): a second activate gets through.
+      try { await scene.activate(); }
+      catch (e) { console.warn(TAG, "scene activate attempt 1:", e?.message ?? e); }
+      if (!(await waitForCanvas(scene.id, 2000))) {
+        try { await scene.activate(); } catch (e) { console.warn(TAG, "scene activate attempt 2:", e?.message ?? e); }
+      }
+      if (canvas?.scene?.id !== scene.id && game.scenes.active?.id === scene.id) await scene.view();
+      if (!(await waitForCanvas(scene.id))) throw new Error(`${scene.name} did not finish loading`);
+      const core = window.oni?.EventSystem?.Core;
+      if (!core?.runPreset) throw new Error("the event system is not loaded");
+      console.log(TAG, `opening "${o.event}" on ${scene.name}`);
+      // The GM is not "presented" an event's screen effects (it keeps the working
+      // view), so no fade will come up here: lift this client's curtain once the
+      // first rows have run. Players' curtains wait for the fade (showCurtain).
+      setTimeout(() => dropCurtain("GM: opening started"), 600);
+      core.runPreset({ sceneId: scene.id, tileId: tile.id }).then((r) => {
+        if (r?.ok === false) { console.warn(TAG, "opening event stopped:", r); dropCurtain("event stopped"); broadcast(TS.MSG.NEW_GAME_CURTAIN_DOWN); }
+      });
+      return { ok: true, sceneId: scene.id, tileId: tile.id };
+    } catch (e) {
+      console.error(TAG, "New Game failed:", e);
+      ui.notifications?.error(`New Game failed: ${e.message}`);
+      broadcast(TS.MSG.NEW_GAME_ABORT);
+      onAbort();
+      return { ok: false, reason: "error", error: e.message };
+    } finally {
+      running = false;
+    }
+  }
+
+  TS.NewGame = {
+    available: () => mayStart(opening(), isPrimaryGM()),
+    start,
+    // listener (all clients); the primary GM runs its own side in start()
+    setup() {
+      if (window.__ONI_TITLE_NEWGAME__) return;
+      window.__ONI_TITLE_NEWGAME__ = true;
+      game.socket.on(TS.SOCKET_CH, (msg) => {
+        const type = msg?.type;
+        if (type === TS.MSG.NEW_GAME_GO) onGo();
+        else if (type === TS.MSG.NEW_GAME_ABORT) onAbort();
+        else if (type === TS.MSG.NEW_GAME_CURTAIN_DOWN) dropCurtain("event stopped");
+      });
+    },
+    _test: { openingOf, mayStart, findEventTile },
+  };
+
+  Hooks.once("ready", () => TS.NewGame.setup());
+
+  console.debug(TAG, "New Game loaded.");
+})();

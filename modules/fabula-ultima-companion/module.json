@@ -481,6 +481,7 @@
     "scripts/title-screen/title-constants.js",
     "scripts/title-screen/title-stage.js",
     "scripts/title-screen/title-splash.js",
+    "scripts/title-screen/title-newgame.js",
     "scripts/title-screen/title-socket.js",
     "scripts/title-screen/title-load-ui.js",
     "scripts/title-screen/title-quit-ui.js",
