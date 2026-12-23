@@ -143,7 +143,9 @@
       offering: () => getMemory(sceneId, sourceId).offering,
       zenit: (source) => zenitOf(source, controller),
       member: (name) => isMember(name),
-      formTag: (tag, who) => partyFormTag(tag, who)
+      formTag: (tag, who) => partyFormTag(tag, who),
+      // Time / weather (only games with the time system have a clock).
+      timeContext: () => (globalThis.FU?.Time?.enabled ? globalThis.FU.Time.context() : null)
     };
   }
 

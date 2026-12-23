@@ -1417,5 +1417,23 @@ check("confirm: a new row has a question, Yes and No lists",
   check("travel: the event's own end still lifts the kept screen", ran.join(",") === "end", ran.join(","));
 }
 
+// ---- Time conditions (games with the time system; reader.timeContext = FU.Time.context) ----
+{
+  const K = Logic.CONDITION_KINDS;
+  const ctx = { day: 5, period: "night", weekday: "Crownday", weather: "fog", sky: "rain", fog: true, flagDays: { met_edwin: 3 } };
+  const r = { timeContext: () => ctx };
+  const T = (c) => Logic.evalCondition({ kind: K.TIME, ...c }, r);
+  check("time: period list", T({ test: "period", values: "evening, night" }) && !T({ test: "period", values: "morning" }));
+  check("time: weekday (case-insensitive)", T({ test: "weekday", values: ["crownday"] }) && !T({ test: "weekday", values: "Suncrest" }));
+  check("time: weather is what you see", T({ test: "weather", values: "fog" }) && !T({ test: "weather", values: "rain" }));
+  check("time: fog yes/no", T({ test: "fog", want: "yes" }) && !T({ test: "fog", want: "no" }));
+  check("time: bad weather counts the rain under the fog", T({ test: "badWeather", want: "yes" }));
+  check("time: day compare", T({ test: "day", op: ">=", value: 5 }) && !T({ test: "day", op: "<", value: 5 }));
+  check("time: days since a switch", T({ test: "daysSince", name: "met_edwin", op: ">=", value: 1 }) && !T({ test: "daysSince", name: "met_edwin", op: ">=", value: 3 }));
+  check("time: days since an unset switch fails", !T({ test: "daysSince", name: "never", op: ">=", value: 0 }));
+  check("time: no clock in this game = fails", !Logic.evalCondition({ kind: K.TIME, test: "period", values: "night" }, {}));
+  check("time: describe", Logic.describeCondition({ kind: K.TIME, test: "weekday", values: "Suncrest, Crownday" }) === "Weekday is Suncrest or Crownday");
+}
+
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
 process.exit(fail ? 1 : 0);

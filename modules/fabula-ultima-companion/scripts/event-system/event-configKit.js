@@ -398,6 +398,8 @@
       [K.SELF, "This event's switch"],
       [K.HAS_RUN, "This event has run"],
       [K.FORM, "Polymorph form"],
+      // Only games with the time system get the Time check (Dragonslayer's editor is unchanged).
+      ...(globalThis.FU?.Time?.enabled || cond.kind === K.TIME ? [[K.TIME, "Time / weather"]] : []),
       ...(extended ? [
         [K.FABULA, "Controller's Fabula Points"],
         [K.HAS_ITEM, "Party has item"],
@@ -444,6 +446,8 @@
         <input type="text" class="oni-cond-form-tag oni-grow" value="${escapeHTML(val(K.FORM, "tag", ""))}" placeholder="aquatic / flying / beast — blank = any form" />
       </span>
 
+      ${timeEditor(cond)}
+
       ${extended ? `
       <span data-kind="${K.FABULA}" class="oni-event-inline-row">
         <select class="oni-cond-fabula-op">${ops(val(K.FABULA, "op", ">="))}</select>
@@ -484,6 +488,7 @@
 
     const kindEl = el.querySelector(".oni-cond-kind");
     const testEl = el.querySelector(".oni-cond-offer-test");
+    const timeTestEl = el.querySelector(".oni-cond-time-test");
     const sync = () => {
       for (const part of el.querySelectorAll(":scope > [data-kind]")) {
         part.hidden = part.dataset.kind !== kindEl.value;
@@ -491,12 +496,42 @@
       if (testEl) {
         for (const part of el.querySelectorAll("[data-test]")) part.hidden = part.dataset.test !== testEl.value;
       }
+      if (timeTestEl) {
+        for (const part of el.querySelectorAll("[data-ttest]")) part.hidden = !part.dataset.ttest.split(" ").includes(timeTestEl.value);
+      }
     };
     kindEl.addEventListener("change", sync);
     testEl?.addEventListener("change", sync);
+    timeTestEl?.addEventListener("change", sync);
     sync();
 
     return el;
+  }
+
+  // The Time / weather check's inputs. Weekday names come from the game's calendar.
+  function timeEditor(cond) {
+    const K = Logic.CONDITION_KINDS;
+    if (!(globalThis.FU?.Time?.enabled || cond.kind === K.TIME)) return "";
+    const is = cond.kind === K.TIME;
+    const picked = new Set((is ? cond.values : []).map(v => String(v).toLowerCase()));
+    const boxes = (list, labelOf = (v) => v) => list.map(v =>
+      `<label class="oni-cond-time-box"><input type="checkbox" value="${escapeHTML(v)}" ${picked.has(String(v).toLowerCase()) ? "checked" : ""}/> ${escapeHTML(labelOf(v))}</label>`).join("");
+    const cap = (v) => v.charAt(0).toUpperCase() + v.slice(1);
+    const weekdays = globalThis.FU?.Time?.calendar?.weekdays ?? [];
+    const ops = options(Logic.COMPARE_OPS.map(op => [op, op]), is ? cond.op : ">=");
+    return `
+      <span data-kind="${K.TIME}" class="oni-event-inline-row oni-grow" style="flex-wrap:wrap">
+        <select class="oni-cond-time-test">${options([
+          ["period", "Time of day is"], ["weekday", "Weekday is"], ["weather", "Weather is"],
+          ["fog", "The fog"], ["badWeather", "Rain or storm"], ["day", "Day number"], ["daysSince", "Days since switch on"]
+        ], is ? cond.test : "period")}</select>
+        <span data-ttest="period" class="oni-event-inline-row oni-cond-time-list">${boxes(Logic.TIME_PERIODS, cap)}</span>
+        <span data-ttest="weekday" class="oni-event-inline-row oni-cond-time-list">${weekdays.length ? boxes(weekdays) : `<input type="text" class="oni-cond-time-weekdays" value="${escapeHTML(is && cond.test === "weekday" ? cond.values.join(", ") : "")}" placeholder="Weekday names, comma separated" />`}</span>
+        <span data-ttest="weather" class="oni-event-inline-row oni-cond-time-list">${boxes(Logic.TIME_WEATHERS, cap)}</span>
+        <span data-ttest="fog badWeather" class="oni-event-inline-row"><select class="oni-cond-time-want">${options([["yes", "is out"], ["no", "is not out"]], is ? cond.want : "yes")}</select></span>
+        <span data-ttest="daysSince" class="oni-event-inline-row">${nameInput("oni-cond-time-switch", is ? cond.name : "", "switch")}</span>
+        <span data-ttest="day daysSince" class="oni-event-inline-row"><select class="oni-cond-time-op">${ops}</select>${numberInput("oni-cond-time-value", is ? cond.value : 1, { step: 1 })}</span>
+      </span>`;
   }
 
   // Several checks for one Condition row: { condition, moreConditions, combine }.
@@ -594,6 +629,20 @@
         return Logic.normalizeCondition({ kind, name: get(".oni-cond-member-name"), want: get(".oni-cond-member-want") });
       case K.FORM:
         return Logic.normalizeCondition({ kind, tag: get(".oni-cond-form-tag"), who: get(".oni-cond-form-who"), want: get(".oni-cond-form-want") });
+      case K.TIME: {
+        const test = get(".oni-cond-time-test");
+        const list = condEl.querySelector(`[data-ttest="${test}"]`);
+        const checked = [...(list?.querySelectorAll("input[type=checkbox]:checked") ?? [])].map(b => b.value);
+        const typed = list?.querySelector(".oni-cond-time-weekdays")?.value;
+        return Logic.normalizeCondition({
+          kind, test,
+          values: checked.length ? checked : (typed ?? ""),
+          want: get(".oni-cond-time-want"),
+          op: get(".oni-cond-time-op"),
+          value: get(".oni-cond-time-value"),
+          name: get(".oni-cond-time-switch")
+        });
+      }
       default:
         return { kind: K.NONE };
     }

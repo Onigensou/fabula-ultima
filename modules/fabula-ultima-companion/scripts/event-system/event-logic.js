@@ -153,8 +153,14 @@
     VERDICT: "verdict",     // the outcome of this event's last offering
     ZENIT: "zenit",
     MEMBER: "member",       // a character is in the party
-    FORM: "form"            // a party member's Polymorph form has a tag (aquatic, flying…)
+    FORM: "form",           // a party member's Polymorph form has a tag (aquatic, flying…)
+    TIME: "time"            // time of day / weekday / weather / day count (games with the time system)
   });
+  // What a Time check tests. Read through reader.timeContext() (FU.Time.context()).
+  const TIME_TESTS = Object.freeze(["period", "weekday", "weather", "fog", "badWeather", "day", "daysSince"]);
+  const TIME_PERIODS = Object.freeze(["morning", "afternoon", "evening", "night"]);
+  const TIME_WEATHERS = Object.freeze(["clear", "cloudy", "rain", "storm", "fog", "snow"]);
+  const BAD_WEATHER = new Set(["rain", "storm"]);
   const FORM_WHO = Object.freeze(["any", "all"]);
 
   // What the Offering check tests.
@@ -215,6 +221,13 @@
     } else if (kind === CONDITION_KINDS.MEMBER) {
       cond.name = String(raw?.name ?? "").trim();
       cond.want = raw?.want === "out" ? "out" : "in";
+    } else if (kind === CONDITION_KINDS.TIME) {
+      cond.test = TIME_TESTS.includes(raw?.test) ? raw.test : "period";
+      cond.values = nameList(raw?.values);
+      cond.want = raw?.want === "no" ? "no" : "yes";
+      cond.op = COMPARE_OPS.includes(raw?.op) ? raw.op : ">=";
+      cond.value = toNumber(raw?.value, 1);
+      cond.name = String(raw?.name ?? "").trim();
     } else if (kind === CONDITION_KINDS.FORM) {
       cond.tag = String(raw?.tag ?? "").trim().toLowerCase();
       cond.who = FORM_WHO.includes(raw?.who) ? raw.who : "any";
@@ -328,8 +341,47 @@
       case CONDITION_KINDS.FORM:
         // reader.formTag(tag, who) — "" tag = any Polymorph form at all.
         return !!call("formTag", cond.tag, cond.who) === (cond.want === "yes");
+      case CONDITION_KINDS.TIME:
+        return evalTime(cond, call("timeContext"));
       default:
         return true;
+    }
+  }
+
+  // A Time check against FU.Time.context(): { day, period, weekday, weather, sky, fog, flagDays }.
+  // No clock in this game (no context) = the check fails.
+  function evalTime(cond, ctx) {
+    if (!ctx) return false;
+    const key = (v) => String(v ?? "").trim().toLowerCase();
+    const inList = (v) => cond.values.some(x => key(x) === key(v));
+    const want = cond.want === "yes";
+    switch (cond.test) {
+      case "period": return inList(ctx.period);
+      case "weekday": return inList(ctx.weekday);
+      case "weather": return inList(ctx.weather);
+      case "fog": return !!ctx.fog === want;
+      case "badWeather": return (BAD_WEATHER.has(ctx.weather) || BAD_WEATHER.has(ctx.sky)) === want;
+      case "day": return compare(ctx.day, cond.op, cond.value);
+      case "daysSince": {
+        const since = ctx.flagDays?.[cond.name];
+        if (since == null) return false;
+        return compare(toNumber(ctx.day, 0) - toNumber(since, 0), cond.op, cond.value);
+      }
+      default: return false;
+    }
+  }
+
+  function describeTime(cond) {
+    const list = cond.values.join(" or ") || "—";
+    switch (cond.test) {
+      case "period": return `Time of day is ${list}`;
+      case "weekday": return `Weekday is ${list}`;
+      case "weather": return `Weather is ${list}`;
+      case "fog": return cond.want === "yes" ? "The fog is out" : "No fog";
+      case "badWeather": return cond.want === "yes" ? "Bad weather (rain or storm)" : "No rain or storm";
+      case "day": return `Day ${cond.op} ${cond.value}`;
+      case "daysSince": return `Days since switch "${cond.name}" turned on ${cond.op} ${cond.value}`;
+      default: return "Time";
     }
   }
 
@@ -355,6 +407,7 @@
         const who = cond.who === "all" ? "Every party member is in" : "A party member is in";
         return cond.want === "yes" ? `${who} ${what}` : `Not: ${who.toLowerCase()} ${what}`;
       }
+      case CONDITION_KINDS.TIME: return describeTime(cond);
       default: return "Always";
     }
   }
@@ -529,6 +582,9 @@
     runRows,
 
     CONDITION_KINDS,
+    TIME_TESTS,
+    TIME_PERIODS,
+    TIME_WEATHERS,
     COMPARE_OPS,
     SELF_SLOTS,
     OFFERING_TESTS,
