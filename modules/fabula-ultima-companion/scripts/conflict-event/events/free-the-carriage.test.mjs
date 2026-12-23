@@ -9,7 +9,7 @@
 
 // The event file pulls in the tutorial + sim modules, which hook Foundry on load: stub just enough.
 globalThis.Hooks ??= { once() {}, on() {}, off() {}, callAll() {} };
-const { helpGainedInRound, clockIsFull, cardForTurn, CARDS, HELP_DL, HELP_CAP_PER_ROUND, CLOCK_SECTIONS, footToScene, BOARD } = await import("./free-the-carriage.js");
+const { helpGainedInRound, clockIsFull, cardForTurn, CARDS, HELP_DL, HELP_CAP_PER_ROUND, CLOCK_SECTIONS, footToScene, BOARD, LINES, linesAt, lineMessage } = await import("./free-the-carriage.js");
 const { HELP_DRIVER, HELP_DL: ITEM_DL } = await import("../../../data-migrations/2026-12-24-cs001-ravenfall-battle.js");
 
 let pass = 0, fail = 0;
@@ -78,6 +78,22 @@ const r1 = (o) => ({ x: Math.round(o.x * 10) / 10, y: Math.round(o.y * 10) / 10 
 eq("camera origin -> scene 0,0", r1(footToScene({ x: BOARD.cam.x, y: BOARD.cam.y })), { x: 0, y: 0 });
 eq("foe A foot in scene", r1(footToScene(BOARD.foes[0])), { x: 815.7, y: 538.6 });
 eq("foe B foot in scene", r1(footToScene(BOARD.foes[1])), { x: 701.8, y: 779.5 });
+
+// In-battle lines: the mockup's opening-lines.json T1-T3, word for word, and when they come
+const MOCK_LINES = {
+  T1: { who: "Coachman", text: "Buy me time! A few more pulls and she's free!" },
+  T2: { who: "Coachman", text: "Lend me a shoulder if you can spare one!" },
+  T3: { who: "Roland", text: "Good form! Er\u2014 keep it up!" },
+};
+eq("line ids", Object.keys(LINES), Object.keys(MOCK_LINES));
+for (const [id, l] of Object.entries(MOCK_LINES)) { eq(id + " speaker", LINES[id].who, l.who); eq(id + " text", LINES[id].text, l.text); }
+eq("T1 after the objective card", linesAt("start"), ["T1"]);
+eq("T2 leads into the Help card", linesAt("before:help"), ["T2"]);
+eq("no line before other cards", ["objective", "actions", "damage", "defence", "kit", "tick", "win"].flatMap((k) => linesAt("before:" + k)), []);
+eq("T3 after the round-1 tick", linesAt("round1-end"), ["T3"]);
+eq("a said line is not said again", linesAt("start", ["T1"]), []);
+eq("speech box payload, no battler", lineMessage("T3"), { kind: "speech", speaker: "Roland", text: MOCK_LINES.T3.text });
+eq("unknown id = no payload", lineMessage("T9"), null);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

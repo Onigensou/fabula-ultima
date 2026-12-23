@@ -20,6 +20,10 @@
 // the acting player (else the Main Controller), with a timeout so a missing player
 // never stalls the fight. Sims skip the cards.
 //
+// In-battle lines (mockup T1–T3): the Coachman and Roland speak in the battle's speech
+// box (FU.SystemMessage, a name plate with no battler), once each: T1 after the objective
+// card, T2 just before the Help card, T3 after the round-1 tick. Text lives in LINES below.
+//
 // Mistilteinn only: registered on init in the "mistilteinn" game profile, so the
 // Dragonslayer Scene Config dropdown and sim panel never list it.
 //
@@ -86,6 +90,32 @@ export const CARDS = Object.freeze({
 });
 const tutId = (key) => `cs001-battle-${key}`;
 
+// ── In-battle lines (mockup T1–T3) ──────────────────────────────────────────
+// Said in the battle's own speech box (FU.SystemMessage kind "speech": a name plate, no
+// battler needed: the Coachman is not in the fight and Roland stays inside the carriage).
+// Each line is said once per fight. `at` places it, as in the mockup's battle:
+//   "start"         right after the objective card
+//   "before:<card>" just before that tutorial card (T2 leads into the Help card)
+//   "round1-end"    after the round-1 clock tick
+// The opening's dialogue pass changes `who` / `text` here only; ids match opening-lines.json.
+export const LINES = Object.freeze({
+  T1: Object.freeze({ who: "Coachman", text: "Buy me time! A few more pulls and she's free!", at: "start" }),
+  T2: Object.freeze({ who: "Coachman", text: "Lend me a shoulder if you can spare one!", at: "before:help" }),
+  T3: Object.freeze({ who: "Roland", text: "Good form! Er— keep it up!", at: "round1-end" }),
+});
+const LINE_WAIT_MS = 9000;           // the box closes on its own; never hold the fight longer than this
+
+/** Line ids due at `at` that were not said yet this fight. */
+export function linesAt(at, said = []) {
+  return Object.entries(LINES).filter(([id, l]) => l.at === at && !said.includes(id)).map(([id]) => id);
+}
+
+/** The System Message payload for a line id, or null. */
+export function lineMessage(id) {
+  const l = LINES[id];
+  return l ? { kind: "speech", speaker: l.who, text: l.text } : null;
+}
+
 // ── The board (mockup renderBattle, r9 framing) ─────────────────────────────
 // The mockup draws the map into BT_CAM (the game's 1920x1080 battle camera: scene 2560x1270 at
 // zoom 1.1415) and stands the two appendages with their feet at these screen points, both
@@ -146,8 +176,8 @@ const combatIdOf = (ctx) => ctx.director?.combatId ?? ctx.dCombat?.id ?? "?";
 
 function readTut(ctx) {
   const st = ctx.scene?.getFlag?.(M, TUT_FLAG) ?? ctx.scene?.flags?.[M]?.[TUT_FLAG] ?? null;
-  if (!st || st.combatId !== combatIdOf(ctx)) return { combatId: combatIdOf(ctx), shown: [], pcTurns: 0 };
-  return { combatId: st.combatId, shown: [...(st.shown ?? [])], pcTurns: Number(st.pcTurns) || 0 };
+  if (!st || st.combatId !== combatIdOf(ctx)) return { combatId: combatIdOf(ctx), shown: [], said: [], pcTurns: 0 };
+  return { combatId: st.combatId, shown: [...(st.shown ?? [])], said: [...(st.said ?? [])], pcTurns: Number(st.pcTurns) || 0 };
 }
 
 async function writeTut(ctx, st) {
@@ -170,6 +200,7 @@ async function showCard(ctx, key, actorUuid = null) {
   if (st.shown.includes(key)) return;
   st.shown.push(key);
   await writeTut(ctx, st);
+  await sayLines(ctx, `before:${key}`);
   if (SimMode.active) return;
   if (ctx.dCombat?.ended && key !== "win") return;
   const waitFor = await waitForUser(ctx, actorUuid);
@@ -181,6 +212,24 @@ async function showCard(ctx, key, actorUuid = null) {
   } catch (e) {
     ctx.warn(`card "${key}" failed`, e);
   } finally { clearTimeout(timer); }
+}
+
+/** Say the lines due at `at` (once per fight) in the speech box on every client; waits until they close (capped). */
+async function sayLines(ctx, at) {
+  const st = readTut(ctx);
+  const ids = linesAt(at, st.said);
+  if (!ids.length) return;
+  st.said.push(...ids);
+  await writeTut(ctx, st);
+  if (SimMode.active || ctx.dCombat?.ended) return;
+  const SM = globalThis.FU?.SystemMessage;
+  if (!SM?.broadcast) { ctx.warn("System Message missing: lines skipped", ids); return; }
+  let timer = null;
+  try {
+    await Promise.race([SM.broadcast(ids.map(lineMessage)), new Promise((res) => { timer = setTimeout(res, LINE_WAIT_MS); })]);
+    ctx.log(`said ${ids.join(", ")}`);
+  } catch (e) { ctx.warn(`lines ${ids.join(", ")} failed`, e); }
+  finally { clearTimeout(timer); }
 }
 
 /** The clock is full: the win card, then a victory with enemies still standing. */
@@ -253,8 +302,9 @@ function register() {
         name: CLOCK_NAME, sections: CLOCK_SECTIONS, lifecycle: api.LIFECYCLE.COMBAT,
         requiresAction: true, tags: [CLOCK_TAG], successLabel: "The carriage is free",
       }));
-      await writeTut(ctx, { combatId: combatIdOf(ctx), shown: [], pcTurns: 0 });
+      await writeTut(ctx, { combatId: combatIdOf(ctx), shown: [], said: [], pcTurns: 0 });
       await showCard(ctx, "objective");
+      await sayLines(ctx, "start");
     },
 
     async onTurnStart(ctx) {
@@ -274,6 +324,7 @@ function register() {
       if (round === 1) await showCard(ctx, "tick");
       const clock = await advance(ctx, TICK_CAUSE);
       if (clock) ctx.log(`round ${round} end: clock ${clock.value}/${clock.sections}`);
+      if (round === 1) await sayLines(ctx, "round1-end");
       await winIfFull(ctx, clock ?? undefined);
     },
 
