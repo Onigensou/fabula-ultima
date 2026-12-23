@@ -137,6 +137,7 @@ export function context(state, calendar) {
     weekdayIndex: weekdayIndex(s.day, calendar),
     weather: weatherAt(s, calendar),
     fog: isFoggy(s, calendar),
+    sky: naturalWeather(calendar, s.day), // natural weather under any artificial fog (forecast value)
     date: dateOf(s.day, calendar),
     flags: s.flags,
     flagDays: s.flagDays,
@@ -220,7 +221,8 @@ export function matches(cond, ctx) {
   if (cond.weekday != null && !list(cond.weekday).includes(ctx.weekday)) return false;
   if (cond.fog != null && !!cond.fog !== !!ctx.fog) return false;
   if (cond.weather != null && !list(cond.weather).includes(ctx.weather)) return false;
-  if (cond.badWeather != null && !!cond.badWeather !== isBadWeather(ctx.weather)) return false;
+  if (cond.badWeather != null && !!cond.badWeather !== (isBadWeather(ctx.weather) || isBadWeather(ctx.sky))) return false;
+  if (cond.sky != null && !list(cond.sky).includes(ctx.sky)) return false;
   if (cond.day != null && ctx.day !== cond.day) return false;
   if (cond.dayMin != null && ctx.day < cond.dayMin) return false;
   if (cond.dayMax != null && ctx.day > cond.dayMax) return false;

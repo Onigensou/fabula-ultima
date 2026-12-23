@@ -934,6 +934,13 @@
       if (pa.flags?.["fabula-ultima-companion"]?.eventState !== undefined) {
         await pa.update({ "flags.fabula-ultima-companion.-=eventState": null });
       }
+      // Same for the Mistilteinn clock / journal / field monsters (only exist
+      // in worlds with those features): the save's copy must replace, not merge.
+      for (const k of ["timeState", "investigation", "fieldMonsters"]) {
+        if (pa.flags?.["fabula-ultima-companion"]?.[k] !== undefined && data.flags?.["fabula-ultima-companion"]?.[k] !== undefined) {
+          await pa.update({ [`flags.fabula-ultima-companion.-=${k}`]: null }, { fuTimeInternal: true });
+        }
+      }
       await pa.update({ system: data.system, flags: data.flags });
       await applyActorEmbeds(pa, data);
     },
