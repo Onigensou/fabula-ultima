@@ -16,7 +16,7 @@ export const SCHEMA_VERSION = 1;
 
 /** A fresh clock: Day 1, morning, nothing seen yet. */
 export function initialState() {
-  return { schemaVersion: SCHEMA_VERSION, day: 1, period: "morning", paused: false, fogOverrides: {}, flags: {}, flagDays: {} };
+  return { schemaVersion: SCHEMA_VERSION, day: 1, period: "morning", paused: false, weatherOverrides: {}, flags: {}, flagDays: {} };
 }
 
 /** Repair anything a save or a hand edit may have left odd. */
@@ -24,7 +24,7 @@ export function normalize(state) {
   const s = { ...initialState(), ...(state ?? {}) };
   s.day = Math.max(1, Math.floor(Number(s.day) || 1));
   if (!PERIODS.includes(s.period)) s.period = "morning";
-  s.fogOverrides = { ...(s.fogOverrides ?? {}) };
+  s.weatherOverrides = { ...(s.weatherOverrides ?? {}) };
   s.flags = { ...(s.flags ?? {}) };
   s.flagDays = { ...(s.flagDays ?? {}) };
   s.paused = !!s.paused;
@@ -46,23 +46,85 @@ export function weekdayName(day, calendar) {
   return names[weekdayIndex(day, calendar)];
 }
 
-const fogKey = (day, period) => `${day}:${period}`;
+// ── weather (Persona 4-style calendar weather; spec M2_SYSTEMS.md §1.5) ─────
+export const WEATHERS = Object.freeze(["clear", "cloudy", "rain", "storm", "fog", "snow"]);
+export const WEATHER_LABEL = Object.freeze({ clear: "Clear", cloudy: "Cloudy", rain: "Rain", storm: "Storm", fog: "Fog", snow: "Snow" });
+/** Natural weather only: the climate roll and the forecast never produce fog (the fog is man-made). */
+export const NATURAL = Object.freeze(["clear", "cloudy", "rain", "storm", "snow"]);
+
+const slotKey = (day, period) => `${day}:${period}`;
+
+/** Deterministic 0..1 from (seed, day): same world, same weather, every replay. */
+function rand01(seed, day) {
+  let h = (Math.imul((seed | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(day | 0, 0xc2b2ae35)) >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0; h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/** A day's natural weather from the climate table (weights per weather). */
+export function climateWeather(calendar, day) {
+  const C = calendar?.weather?.climate;
+  if (!C?.weights) return "clear";
+  const entries = Object.entries(C.weights).filter(([w, n]) => NATURAL.includes(w) && n > 0);
+  const total = entries.reduce((a, [, n]) => a + n, 0);
+  if (!total) return "clear";
+  let r = rand01(C.seed ?? 1, day) * total;
+  for (const [w, n] of entries) { if ((r -= n) < 0) return w; }
+  return entries.at(-1)[0];
+}
+
+/** An authored entry: a string = whole day; an object = per period ({ evening: "fog" }), with "day" for the rest. */
+function authored(entry, period) {
+  if (entry == null) return null;
+  if (typeof entry === "string") return entry;
+  return entry[period] ?? entry.day ?? null;
+}
 
 /**
- * Is it foggy at (day, period)?
- * Order: GM override for that exact slot → authored per-day entry → weekly pattern → clear.
- * calendar.fog = { days: { "3": ["evening","night"] }, weekly: { "Bellday": ["morning"] }, repeatFrom: 8 }
- * `weekly` applies to every day with no `days` entry (from `repeatFrom`, default 1).
+ * The day's NATURAL weather (what the forecast shows): authored natural entry
+ * for the day → weekly pattern → climate roll. Fog entries are ignored here.
  */
-export function isFoggy(state, calendar, day = state.day, period = state.period) {
-  const ov = state?.fogOverrides?.[fogKey(day, period)];
-  if (typeof ov === "boolean") return ov;
-  const F = calendar?.fog ?? {};
-  const listed = F.days?.[String(day)];
-  if (Array.isArray(listed)) return listed.includes(period);
-  if (day < (F.repeatFrom ?? 1)) return false;
-  const wk = F.weekly?.[weekdayName(day, calendar)];
-  return Array.isArray(wk) ? wk.includes(period) : false;
+export function naturalWeather(calendar, day) {
+  const W = calendar?.weather ?? {};
+  const pick = (e) => { const v = typeof e === "string" ? e : e?.day; return NATURAL.includes(v) ? v : null; };
+  const d = pick(W.days?.[String(day)]);
+  if (d) return d;
+  if (day >= (W.repeatFrom ?? 1)) { const wk = pick(W.weekly?.[weekdayName(day, calendar)]); if (wk) return wk; }
+  return climateWeather(calendar, day);
+}
+
+/**
+ * The weather at (day, period). Order: GM override for that slot → authored
+ * day entry → weekly pattern (from repeatFrom) → the day's natural weather.
+ */
+export function weatherAt(state, calendar, day = state.day, period = state.period) {
+  const ov = state?.weatherOverrides?.[slotKey(day, period)];
+  if (WEATHERS.includes(ov)) return ov;
+  const W = calendar?.weather ?? {};
+  const d = authored(W.days?.[String(day)], period);
+  if (WEATHERS.includes(d)) return d;
+  if (day >= (W.repeatFrom ?? 1)) { const wk = authored(W.weekly?.[weekdayName(day, calendar)], period); if (WEATHERS.includes(wk)) return wk; }
+  return naturalWeather(calendar, day);
+}
+
+export const isFoggy = (state, calendar, day = state.day, period = state.period) => weatherAt(state, calendar, day, period) === "fog";
+/** Persona: sunny/cloudy = good weather, rain/thunder = poor. Fog and snow count as neither. */
+export const isBadWeather = (w) => w === "rain" || w === "storm";
+
+/** Forecast for the next n days: natural weather only (it never predicts the fog). */
+export function forecast(state, calendar, n = 3) {
+  const s = normalize(state);
+  return Array.from({ length: n }, (_, i) => { const day = s.day + 1 + i; return { day, weekday: weekdayName(day, calendar), weather: naturalWeather(calendar, day), date: dateOf(day, calendar) }; });
+}
+
+// ── dates (month names; Persona calendar page) ───────────────────────────────
+/** Day N → { month, monthIndex, dayOfMonth, text }. calendar.months = [{ name, days }], calendar.startDate = { month: 0, day: 12 } */
+export function dateOf(day, calendar) {
+  const months = calendar?.months;
+  if (!Array.isArray(months) || !months.length) return { month: null, monthIndex: null, dayOfMonth: day, text: `Day ${day}` };
+  let m = calendar.startDate?.month ?? 0, d = (calendar.startDate?.day ?? 1) + (day - 1);
+  for (let guard = 0; guard < 1000 && d > months[m].days; guard++) { d -= months[m].days; m = (m + 1) % months.length; }
+  return { month: months[m].name, monthIndex: m, dayOfMonth: d, text: `${months[m].name} ${d}` };
 }
 
 /** Everything an event condition or the HUD needs about "now". */
@@ -73,7 +135,9 @@ export function context(state, calendar) {
     period: s.period,
     weekday: weekdayName(s.day, calendar),
     weekdayIndex: weekdayIndex(s.day, calendar),
+    weather: weatherAt(s, calendar),
     fog: isFoggy(s, calendar),
+    date: dateOf(s.day, calendar),
     flags: s.flags,
     flagDays: s.flagDays,
     stamp: stamp(s.day, s.period),
@@ -83,7 +147,7 @@ export function context(state, calendar) {
 /** "Day 3 · Harvestday · Evening · Fog" */
 export function label(state, calendar) {
   const c = context(state, calendar);
-  return [`Day ${c.day}`, c.weekday, PERIOD_LABEL[c.period], c.fog ? "Fog" : null].filter(Boolean).join(" · ");
+  return [c.date.month ? c.date.text : `Day ${c.day}`, c.weekday, PERIOD_LABEL[c.period], c.weather !== "clear" ? WEATHER_LABEL[c.weather] : null].filter(Boolean).join(" · ");
 }
 
 /**
@@ -96,7 +160,7 @@ export function watchTargets(state, calendar, maxAhead = 4) {
   const out = [];
   for (let k = 1; k <= maxAhead; k++) {
     const t = fromStamp(now + k);
-    out.push({ ...t, ahead: k, tomorrow: t.day > s.day, label: `${t.day > s.day ? "Tomorrow " : ""}${PERIOD_LABEL[t.period]}`, fog: isFoggy(s, calendar, t.day, t.period) });
+    out.push({ ...t, ahead: k, tomorrow: t.day > s.day, label: `${t.day > s.day ? "Tomorrow " : ""}${PERIOD_LABEL[t.period]}`, weather: weatherAt(s, calendar, t.day, t.period) });
   }
   return out;
 }
@@ -143,7 +207,8 @@ export function setFlag(state, key, value = true) {
 /**
  * One condition object, all present keys must hold (AND):
  *   period: "night" | ["evening","night"]      weekday: "Harvestday" | [...]
- *   fog: true|false     dayMin / dayMax / day
+ *   fog: true|false     weather: "rain" | ["rain","storm"]     badWeather: true|false
+ *   dayMin / dayMax / day
  *   flag: "x" | ["x","y"]   notFlag: "x" | [...]
  *   daysSinceFlag: { flag: "x", min: 1, max?: n }
  *   any: [cond, cond]  (OR)     not: cond
@@ -154,6 +219,8 @@ export function matches(cond, ctx) {
   if (cond.period != null && !list(cond.period).includes(ctx.period)) return false;
   if (cond.weekday != null && !list(cond.weekday).includes(ctx.weekday)) return false;
   if (cond.fog != null && !!cond.fog !== !!ctx.fog) return false;
+  if (cond.weather != null && !list(cond.weather).includes(ctx.weather)) return false;
+  if (cond.badWeather != null && !!cond.badWeather !== isBadWeather(ctx.weather)) return false;
   if (cond.day != null && ctx.day !== cond.day) return false;
   if (cond.dayMin != null && ctx.day < cond.dayMin) return false;
   if (cond.dayMax != null && ctx.day > cond.dayMax) return false;

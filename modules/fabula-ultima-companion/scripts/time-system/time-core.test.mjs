@@ -17,13 +17,13 @@ const eq = (label, got, want) => {
   console.log(`${ok ? "  ok  " : "FAIL  "}${label}${ok ? "" : `\n        got  ${JSON.stringify(got)}\n        want ${JSON.stringify(want)}`}`);
 };
 
-const EN = ["evening", "night"];
+const EN = { evening: "fog", night: "fog" };
 const CAL = {
   weekdays: ["Suncrest", "Brookday", "Harvestday", "Hearthday", "Crownday", "Moonday", "Bellday"],
   startWeekday: 0,
-  fog: {
-    days: { 1: EN, 2: [], 3: EN, 4: [], 5: EN, 6: [], 7: ["morning"] },
-    weekly: { Suncrest: EN, Harvestday: EN, Crownday: EN, Bellday: ["morning"] },
+  weather: {
+    days: { 1: EN, 2: "clear", 3: EN, 4: "rain", 5: EN, 6: "clear", 7: { morning: "fog" } },
+    weekly: { Suncrest: EN, Harvestday: EN, Crownday: EN, Bellday: { morning: "fog" } },
     repeatFrom: 8,
   },
 };
@@ -45,8 +45,36 @@ eq("Day 7 morning fog (daylight fog)", T.isFoggy(at(7, "morning"), CAL), true);
 eq("Day 7 night clear", T.isFoggy(at(7, "night"), CAL), false);
 eq("Day 10 (Harvestday) evening repeats weekly fog", T.isFoggy(at(10, "evening"), CAL), true);
 eq("Day 11 (Hearthday) evening clear", T.isFoggy(at(11, "evening"), CAL), false);
-eq("GM override clears a scheduled fog", T.isFoggy(at(1, "night", { fogOverrides: { "1:night": false } }), CAL), false);
-eq("GM override forces fog", T.isFoggy(at(2, "morning", { fogOverrides: { "2:morning": true } }), CAL), true);
+eq("GM override clears a scheduled fog", T.isFoggy(at(1, "night", { weatherOverrides: { "1:night": "clear" } }), CAL), false);
+eq("GM override forces fog", T.isFoggy(at(2, "morning", { weatherOverrides: { "2:morning": "fog" } }), CAL), true);
+
+// weather (Persona-style)
+const CLIM = { ...CAL, weather: { ...CAL.weather, climate: { seed: 7, weights: { clear: 5, cloudy: 3, rain: 2, storm: 1, fog: 99 } } } };
+eq("Day 4 authored rain all day", [T.weatherAt(at(4, "morning"), CAL), T.weatherAt(at(4, "night"), CAL)], ["rain", "rain"]);
+eq("rain is bad weather", T.isBadWeather("rain"), true);
+eq("fog is not bad weather", T.isBadWeather("fog"), false);
+eq("condition weather list", T.matches({ weather: ["rain", "storm"] }, T.context(at(4, "afternoon"), CAL)), true);
+eq("condition badWeather false on fog night", T.matches({ badWeather: false }, T.context(at(1, "night"), CAL)), true);
+{
+  const days = Array.from({ length: 60 }, (_, i) => T.climateWeather(CLIM, 20 + i));
+  eq("climate never rolls fog (weight ignored)", days.includes("fog"), false);
+  eq("climate is deterministic", T.climateWeather(CLIM, 33), T.climateWeather(CLIM, 33));
+  eq("climate varies", new Set(days).size > 2, true);
+  const fc = T.forecast(at(2, "evening"), CLIM, 3);
+  eq("forecast covers next 3 days", fc.map((d) => d.day), [3, 4, 5]);
+  eq("forecast never predicts the fog (Day 3 shows natural weather)", fc[0].weather !== "fog", true);
+  eq("forecast shows authored rain", fc[1].weather, "rain");
+  eq("Day 3 evening is still fog in reality", T.weatherAt(at(3, "evening"), CLIM), "fog");
+  eq("Day 3 morning falls to the day's natural weather", T.weatherAt(at(3, "morning"), CLIM), T.naturalWeather(CLIM, 3));
+}
+// dates
+{
+  const DC = { ...CAL, months: [{ name: "Harvestmoon", days: 30 }, { name: "Frostfall", days: 30 }], startDate: { month: 0, day: 27 } };
+  eq("Day 1 date", T.dateOf(1, DC).text, "Harvestmoon 27");
+  eq("Day 5 rolls into next month", T.dateOf(5, DC).text, "Frostfall 1");
+  eq("label uses the date when months exist", T.label(at(3, "evening"), DC), "Harvestmoon 29 · Harvestday · Evening · Fog");
+  eq("no months -> Day N", T.dateOf(9, CAL).text, "Day 9");
+}
 
 // advancing
 {
@@ -59,7 +87,7 @@ eq("advanceBy 3 from night", (({ state }) => [state.day, state.period])(T.advanc
 eq("sleep from Day 1 evening -> Day 2 morning", T.sleepTarget(at(1, "evening")), { day: 2, period: "morning" });
 eq("sleep from Day 1 night -> Day 2 morning", T.sleepTarget(at(1, "night")), { day: 2, period: "morning" });
 eq("watch targets from Day 3 evening", T.watchTargets(at(3, "evening"), CAL).map((t) => t.label), ["Night", "Tomorrow Morning", "Tomorrow Afternoon", "Tomorrow Evening"]);
-eq("watch target shows fog", T.watchTargets(at(3, "evening"), CAL)[0].fog, true);
+eq("watch target shows fog", T.watchTargets(at(3, "evening"), CAL)[0].weather, "fog");
 eq("setTo goes backwards (GM)", [T.setTo(at(5, "night"), { day: 1, period: "evening" }).day], [1]);
 eq("normalize repairs junk", (({ day, period }) => [day, period])(T.normalize({ day: -3, period: "teatime" })), [1, "morning"]);
 
@@ -108,7 +136,7 @@ eq("Goldwyn Day 3 night (fog, Harvestday) home: no delivery", where(3, "night"),
 eq("Goldwyn Day 5 night (fog, Crownday) at the windmill", where(5, "night"), "R05-B");
 eq("Goldwyn Day 2 night (clear) home", where(2, "night"), "absent");
 eq("Goldwyn Day 8 night (Suncrest, weekly fog) delivers", where(8, "night"), "R05-B");
-eq("Goldwyn GM-cleared Day 1 night: no delivery", where(1, "night", { fogOverrides: { "1:night": false } }), "absent");
+eq("Goldwyn GM-cleared Day 1 night: no delivery", where(1, "night", { weatherOverrides: { "1:night": "clear" } }), "absent");
 eq("Goldwyn defeated beats everything", where(1, "morning", { flags: { goldwyn_out: true } }), "absent");
 eq("resolve source names the override", T.resolveRoutine(GOLDWYN, ctx(1, "night")).source, "override:delivery");
 
