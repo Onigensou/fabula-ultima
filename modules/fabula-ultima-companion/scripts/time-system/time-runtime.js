@@ -167,7 +167,7 @@ async function handle(payload = {}) {
   }
 }
 
-/** Remember the day each switch first turned on (days-since conditions). Acting GM. */
+/** Remember the day each switch turned on (days-since conditions); a switch turned off forgets it. Acting GM. */
 async function trackSwitchDays() {
   if (!isActingGM()) return;
   const now = switchMap();
@@ -176,8 +176,10 @@ async function trackSwitchDays() {
   if (!prev) return;
   const st = readState();
   const newly = Object.keys(now).filter((k) => now[k] && !prev[k] && st.flagDays[k] == null);
-  if (!newly.length) return;
+  const cleared = Object.keys(st.flagDays ?? {}).filter((k) => prev[k] && !now[k]); // only switches seen turning off (time-state flags share this map)
+  if (!newly.length && !cleared.length) return;
   const flagDays = { ...st.flagDays };
+  for (const k of cleared) delete flagDays[k];
   for (const k of newly) flagDays[k] = st.day;
   await write({ ...st, flagDays }, "flag-days");
 }

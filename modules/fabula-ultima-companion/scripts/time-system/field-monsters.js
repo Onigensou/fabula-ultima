@@ -105,6 +105,9 @@ async function tick() {
   if (sceneMode(scene) !== "exploration") return;
   if (scene.id !== S.sceneId) { S.sceneId = scene.id; S.brains.clear(); S.lastP = null; }
   if (globalThis.FUCompanion?.api?.experimental?.battleDirector?.isRunning?.()) return;
+  // Everyone freezes while an event plays (talk, examine, cutscene); a short grace after it ends.
+  if (window.oni?.EventSystem?.Flow?.state?.running?.size > 0) { S.inEvent = true; return; }
+  if (S.inEvent) { S.inEvent = false; S.graceUntil = Math.max(S.graceUntil, performance.now() + GRACE_MS); S.lastP = null; }
   const monsters = canvas.tokens.placeables.filter((t) => fm(t.document)?.group && !t.document.hidden);
   S.tickN = ((S.tickN ?? 0) + 1) % 20;
   if (S.tickN === 0) respawnCheck(); // every 2 s: groups due back once the party steps away
