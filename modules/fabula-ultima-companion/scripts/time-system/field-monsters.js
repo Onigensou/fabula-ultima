@@ -5,7 +5,8 @@
 //   • content/field-groups.json (world):
 //       { "groups": { "FG_M2_01": { "name": "Grain Thieves", "level": 1, "pattern": "stalker",
 //                                   "members": [{ "actor": "Wolf", "qty": 2 }],
-//                                   "battleMap": "Training Ground", "bgm": "" } } }
+//                                   "battleMap": "Training Ground", "bgm": "",
+//                                   "when": { "weather": ["rain","storm"] } } } }   (optional: weather / periods / fog)
 //   • A token on an exploration map, showing the group's leader, with
 //       flags.fabula-ultima-companion.fieldMonster = { group: "FG_M2_01",
 //         territory: 8, detect: 5, pattern?: "charger", cone?: 100,
@@ -265,10 +266,35 @@ async function respawnCheck() {
       if (pt && canvas.scene?.id === sid) { const c = drawnCenter(pt); if (Math.hypot(c.x - home.x, c.y - home.y) < 3 * grid) continue; }
       delete left[k];
       S.brains.delete(tid);
-      await tok.update({ hidden: false, x: Math.round(home.x - w / 2), y: Math.round(home.y - h / 2) }, { animate: false, fuField: true });
+      // a weather/time-gated group that is not out right now comes back "off" (gatedSync shows it later)
+      const off = !F.groupActive(S.groups[f.group]?.when, globalThis.FU?.Time?.context?.());
+      await tok.update({ hidden: off, x: Math.round(home.x - w / 2), y: Math.round(home.y - h / 2), [`flags.${MOD}.fieldOff`]: off }, { animate: false, fuField: true });
     }
     if (Object.keys(left).length !== Object.keys(d).length) await writeDefeated(left);
   } finally { S.respawnBusy = false; }
+}
+
+/** Groups with a `when` (field-groups.json) leave the map when it stops matching and walk back on when it matches again. */
+async function gatedSync(scene = canvas?.scene) {
+  if (!S.on || !isPrimary() || !scene) return;
+  const ctx = globalThis.FU?.Time?.context?.(); if (!ctx) return;
+  const d = defeatedMap(), updates = [];
+  for (const tok of scene.tokens) {
+    const f = fm(tok); if (!f?.group) continue;
+    const when = S.groups[f.group]?.when; if (!when) continue;
+    const on = F.groupActive(when, ctx), wasOff = tok.flags?.[MOD]?.fieldOff === true;
+    if (d[key(scene.id, tok.id)]) continue; // beaten: the respawn decides
+    if (!on && !tok.hidden) updates.push({ _id: tok.id, hidden: true, [`flags.${MOD}.fieldOff`]: true });
+    else if (on && wasOff) {
+      const grid = scene.grid?.size ?? 100, w = (tok.width ?? 1) * grid, h = (tok.height ?? 1) * grid;
+      const home = f.home ?? { x: tok.x + w / 2, y: tok.y + h / 2 };
+      updates.push({ _id: tok.id, hidden: false, x: Math.round(home.x - w / 2), y: Math.round(home.y - h / 2), [`flags.${MOD}.fieldOff`]: false });
+    }
+  }
+  if (!updates.length) return;
+  for (const u of updates) S.brains.delete(u._id);
+  await scene.updateEmbeddedDocuments("Token", updates, { animate: false, fuField: true });
+  console.log(`[FU.Field] gated groups: ${updates.map((u) => (u.hidden ? "-" : "+") + u._id).join(" ")}`);
 }
 
 // ── content + wiring ─────────────────────────────────────────────────────────
@@ -288,14 +314,17 @@ Hooks.once("fuTimeReady", async () => {
   if (!globalThis.FU?.GameProfile?.feature?.("symbolEncounters")) return;
   await loadContent();
   S.on = true;
+  setTimeout(() => gatedSync().catch(() => {}), 1500);
   globalThis.FU.Field = {
     get groups() { return S.groups; }, brains: () => [...S.brains.values()].map((b) => ({ id: b.id, group: b.group, state: b.state, pattern: b.pattern, pos: { ...b.pos } })),
-    reloadContent: loadContent, respawnAll, tune: F.TUNE, pending: () => S.pendingTag ?? null, partyLevel: () => S.partyAvg,
+    reloadContent: loadContent, respawnAll, gatedSync, tune: F.TUNE, pending: () => S.pendingTag ?? null, partyLevel: () => S.partyAvg,
   };
   if (game.user.isGM) S.timer = setInterval(() => { if (isPrimary()) tick().catch((e) => console.error("[FU.Field] tick", e)); }, TICK_MS);
 });
 Hooks.on("fuTimeAdvanced", () => { if (S.on) respawnAll(); });
+Hooks.on("fuTimeChanged", () => { if (S.on) gatedSync().catch((e) => console.error("[FU.Field] gatedSync", e)); });
 // a fresh map load gets a short grace, so nobody is caught the instant the scene appears
-Hooks.on("canvasReady", () => { S.brains.clear(); S.lastP = null; S.graceUntil = Math.max(S.graceUntil, performance.now() + GRACE_MS); });
+Hooks.on("canvasReady", () => { S.brains.clear(); S.lastP = null; S.graceUntil = Math.max(S.graceUntil, performance.now() + GRACE_MS);
+  if (S.on) gatedSync().catch((e) => console.error("[FU.Field] gatedSync", e)); });
 // No skipping time with monsters on your heels.
 Hooks.on("fuTimeCanAdvance", (info) => { if (S.on && chasing()) { info.reason = "Not with monsters on your heels!"; return false; } return true; });

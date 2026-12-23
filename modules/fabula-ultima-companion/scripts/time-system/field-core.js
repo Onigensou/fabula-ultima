@@ -216,3 +216,17 @@ export function averageLevel(levels) {
   const xs = (levels ?? []).map(Number).filter((n) => Number.isFinite(n) && n > 0);
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
 }
+
+/**
+ * A group that only walks the map at some times (spec §2.8, e.g. the rain-only Puddle Prowlers).
+ * when = { weather?: ["rain","storm"], periods?: ["evening","night"], fog?: true|false } — every key given must match.
+ * No `when` = always out. ctx = FU.Time.context().
+ */
+export function groupActive(when, ctx) {
+  if (!when || typeof when !== "object") return true;
+  if (!ctx) return false;
+  if (Array.isArray(when.weather) && when.weather.length && !when.weather.includes(ctx.weather)) return false;
+  if (Array.isArray(when.periods) && when.periods.length && !when.periods.includes(ctx.period)) return false;
+  if (typeof when.fog === "boolean" && !!ctx.fog !== when.fog) return false;
+  return true;
+}

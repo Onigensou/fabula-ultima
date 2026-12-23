@@ -77,5 +77,18 @@ ok("chasing monster catches a fleeing party from behind → ambush", E({ mState:
 ok("chasing monster meets a party turning to face it → normal", E({ mState: "chase", pPos: { x: 50, y: 0 }, partyMove: { x: -1, y: 0 } }) === "normal");
 ok("catching a fleeing monster from behind → party first", E({ mState: "flee", pPos: { x: -50, y: 0 } }) === "preemptive");
 
+// groupActive (weather / period gated groups)
+{
+  const G = F.groupActive;
+  ok("no when → always out", G(undefined, { weather: "clear" }) === true);
+  ok("rain group out in rain", G({ weather: ["rain", "storm"] }, { weather: "rain", period: "morning" }) === true);
+  ok("rain group out in a storm", G({ weather: ["rain", "storm"] }, { weather: "storm" }) === true);
+  ok("rain group gone when clear", G({ weather: ["rain", "storm"] }, { weather: "clear" }) === false);
+  ok("night-only group gone by day", G({ periods: ["night"] }, { weather: "clear", period: "afternoon" }) === false);
+  ok("both keys must match", G({ weather: ["rain"], periods: ["night"] }, { weather: "rain", period: "morning" }) === false);
+  ok("fog-only group", G({ fog: true }, { weather: "fog", fog: true }) === true && G({ fog: true }, { weather: "clear", fog: false }) === false);
+  ok("no clock yet → gated group stays away", G({ weather: ["rain"] }, null) === false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
