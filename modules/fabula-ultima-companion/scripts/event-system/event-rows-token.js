@@ -1441,7 +1441,8 @@
   const SPREAD_HOME_FLAG = "spreadPartyHome"; // on the party token while spread: { alpha } to restore
   const SPREAD_MODES = [
     ["spread", "Spread out"],
-    ["gather", "Gather back"]
+    ["gather", "Gather back"],
+    ["seat", "Sit down on the scene's sit spots"]
   ];
   const pickSpreadMode = (value) => (SPREAD_MODES.some(([key]) => key === value) ? value : "spread");
   const NAMED_FACINGS = ["up", "upRight", "right", "downRight", "down", "downLeft", "left", "upLeft"];
@@ -1545,9 +1546,24 @@
     }));
   }
 
-  async function spreadParty(scene, party, row, sourceId) {
+  // Seat mode (CS001: the rookies on the carriage bench): the scene's sit spots (pose spot tiles,
+  // pose "sit", not hidden, place set), left to right then top to bottom. Member N takes spot N.
+  function sitSpotsOf(scene) {
+    const spots = window.oni.PoseSpots;
+    if (!spots?.spotOf) return [];
+    const out = [];
+    for (const doc of scene?.tiles ?? []) {
+      if (doc.hidden) continue;
+      const spot = spots.spotOf(doc);
+      if (spot?.pose === "sit" && spot.place) out.push({ doc, spot });
+    }
+    return out.sort((a, b) => (a.spot.place.x - b.spot.place.x) || (a.spot.place.y - b.spot.place.y));
+  }
+
+  async function spreadParty(scene, party, row, sourceId, opts = {}) {
     const ms = spreadFadeOf(row?.fadeMs);
-    const speed = spreadWalkOf(row?.walkSpeed);
+    const seats = opts.seat ? sitSpotsOf(scene) : [];
+    const speed = opts.seat ? 0 : spreadWalkOf(row?.walkSpeed);
     const direction = NAMED_FACINGS.includes(row?.facing) ? row.facing : "up";
     await gatherParty(scene, party, 0);
     const members = window.oni.EventSystem.GameState?.partyMembers?.() ?? [];
@@ -1556,7 +1572,8 @@
     const cx = party.x + (party.width * grid) / 2;
     const cy = party.y + (party.height * grid) / 2;
     const gap = Math.max(16, Logic.toNumber(row?.gapPx, grid));
-    const slots = spreadSlots(members.length, cx, cy, gap);
+    const slots = spreadSlots(members.length, cx, cy, gap)
+      .map((slot, i) => (seats[i] ? { x: seats[i].spot.place.x, y: seats[i].spot.place.y } : slot));
     const walk = speed > 0;
     const data = [];
     for (let i = 0; i < members.length; i += 1) {
@@ -1591,12 +1608,16 @@
     }
     await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
     const made = await scene.createEmbeddedDocuments("Token", data);
+    // Seated: each copy wears its spot's pose (sprite-facing-runtime draws sprite_sit), as if it had taken the seat.
+    const seated = [];
+    made.forEach((doc, i) => { if (seats[i]) seated.push({ _id: doc.id, ...window.oni.PoseSpots.poseUpdate(doc, seats[i].doc, seats[i].spot) }); });
+    if (seated.length) await scene.updateEmbeddedDocuments("Token", seated, { animate: false });
     if (!walk) {
       await Promise.all([
         fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], ms),
         fadeAlpha(scene, made.map(t => ({ _id: t.id, alpha: 1 })), ms)
       ]);
-      await faceAll(scene, made, direction, sourceId);
+      if (!seated.length) await faceAll(scene, made, direction, sourceId);
       return made.length;
     }
     // JRPG step-out: the party sprite becomes the members, who walk slowly to their places.
@@ -1626,6 +1647,7 @@
     category: "Token",
     defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 0, facing: "up" },
     summary: (row) => {
+      if (pickSpreadMode(row?.mode) === "seat") return "each member sits on a sit spot, left to right";
       if (pickSpreadMode(row?.mode) !== "gather") return `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`;
       const speed = spreadWalkOf(row?.walkSpeed);
       return speed > 0 ? `walk back into member 1 at ${Math.max(GATHER.minSpeed, speed)} px a second` : "gather back into the party token";
@@ -1645,15 +1667,15 @@
         console.warn(INSTALL_TAG, "Spread Party: no party token on this scene; passed over.", row);
         return { ok: false, type: "spreadParty", reason: "notFound" };
       }
-      const n = await spreadParty(scene, party, row, context?.tileId);
-      return { ok: n > 0, type: "spreadParty", spread: n };
+      const n = await spreadParty(scene, party, row, context?.tileId, { seat: mode === "seat" });
+      return { ok: n > 0, type: "spreadParty", spread: n, seated: mode === "seat" };
     },
     buildFields: (row, kit) => {
       const body = kit.fields(
         kit.field(
           "Do",
           `<select class="oni-event-row-spread-mode">${kit.options(SPREAD_MODES, pickSpreadMode(row.mode))}</select>`,
-          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Gather before the event ends or a battle starts."
+          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Sit down: like Spread out, but member 1, 2, 3, 4 appear seated on the scene's sit spots (pose spot tiles), left to right; Gather back stands them up. Gather before the event ends or a battle starts."
         ),
         kit.field(
           "Walk (px a second)",
@@ -1670,7 +1692,7 @@
         kit.field("Fade (ms)", kit.numberInput("oni-event-row-spread-fade", spreadFadeOf(row.fadeMs)))
       );
       const modeEl = body.querySelector(".oni-event-row-spread-mode");
-      const sync = () => { body.querySelector(".oni-event-row-spread-gap-wrap").hidden = modeEl.value === "gather"; };
+      const sync = () => { body.querySelector(".oni-event-row-spread-gap-wrap").hidden = modeEl.value !== "spread"; };
       modeEl.addEventListener("change", sync);
       sync();
       return body;

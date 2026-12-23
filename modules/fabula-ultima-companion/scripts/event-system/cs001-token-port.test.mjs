@@ -444,5 +444,42 @@ check("sender: nothing pending", await RS.nameSenderAllowed(undefined, "gm", { i
   delete window.oni.EventSystem.RowsMedia;
 }
 
+// ---------------------------------------------------------------------------
+// Spread Party "Sit down" (CS001 carriage bench): member N on sit spot N, left to right
+// ---------------------------------------------------------------------------
+{
+  reset();
+  const spread = registered.get("spreadParty");
+  const made = [];
+  globalThis.CONST = globalThis.CONST ?? { TOKEN_DISPLAY_MODES: { NONE: 0 } };
+  globalThis.foundry = globalThis.foundry ?? {};
+  foundry.utils = foundry.utils ?? {};
+  foundry.utils.mergeObject = foundry.utils.mergeObject ?? ((a, b) => Object.assign(a, b));
+  scene.createEmbeddedDocuments = async (kind, data) => {
+    const docs = data.map((d, i) => ({ ...d, id: `copy${i}`, width: 1, height: 1, parent: scene, flags: d.flags ?? {}, getFlag() { return undefined; } }));
+    scene.tokens.contents.push(...docs); made.push(...docs); return docs;
+  };
+  const party = scene.tokens.get("party");
+  party.setFlag = async () => {};
+  const spotTile = (id, x, hidden = false) => ({ id, hidden, flags: { spot: { pose: "sit", place: { x, y: 600 }, mirror: false, scale: 1 } } });
+  scene.tiles = [spotTile("seatB", 800), spotTile("seatA", 300), spotTile("off", 100, true), { id: "rug", hidden: false, flags: {} }];
+  window.oni.PoseSpots = {
+    spotOf: (doc) => doc.flags?.spot ?? null,
+    poseUpdate: (tok, tile, spot) => ({ x: spot.place.x - 50, y: spot.place.y - 50, "flags.fabula-ultima-companion.pose": { spotId: tile.id, pose: spot.pose } })
+  };
+  const member = (id, name) => ({ id, name, getTokenDocument: async () => ({ toObject: () => ({ name, width: 1, height: 1, texture: { scaleX: 1, scaleY: 1 }, flags: {} }) }) });
+  partyMembers = [member("aHina", "Hina"), member("aZarg", "Zarg"), member("aKeren", "Keren")];
+  const r = await spread.execute({ mode: "seat", fadeMs: 0 }, ctx());
+  const seatUpd = updates.find(u => u.changes.some(c => c["flags.fabula-ultima-companion.pose"]));
+  const byId = (id) => seatUpd?.changes.find(c => c._id === id);
+  check("seat: the row runs and says it seated them", r.ok === true && r.seated === true && r.spread === 3, J(r));
+  check("seat: member 1 takes the leftmost visible sit spot, member 2 the next", byId("copy0")?.["flags.fabula-ultima-companion.pose"]?.spotId === "seatA" && byId("copy1")?.["flags.fabula-ultima-companion.pose"]?.spotId === "seatB");
+  check("seat: hidden tiles and tiles without a sit spot are not seats", !seatUpd?.changes.some(c => ["off", "rug"].includes(c["flags.fabula-ultima-companion.pose"]?.spotId)));
+  check("seat: a member with no seat left stands beside the party, unposed", !byId("copy2") && made[2] && Number.isFinite(made[2].x));
+  check("seat: created at their seats (no walk-out)", made[0].x === 300 - 50 && made[1].x === 800 - 50, J(made.map(m => m.x)));
+  check("seat: summary", spread.summary({ mode: "seat" }) === "each member sits on a sit spot, left to right");
+  delete window.oni.PoseSpots;
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
