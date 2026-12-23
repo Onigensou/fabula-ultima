@@ -146,5 +146,13 @@ eq("Pip on Harvestday afternoon", T.resolveRoutine(PIP, ctx(3, "afternoon")).loc
 eq("Pip absent Harvestday morning", T.resolveRoutine(PIP, ctx(3, "morning")).present, false);
 eq("Pip back next Harvestday (Day 10)", T.resolveRoutine(PIP, ctx(10, "afternoon")).location, "T01");
 
+// sky look
+eq("sky: unknown mode leaves the map alone", T.skyLook({ period: "night", weather: "clear" }, "dungeon"), null);
+eq("sky: outdoor clear morning", T.skyLook({ period: "morning", weather: "clear" }, "outdoor"), { weatherFx: "", darkness: 0 });
+eq("sky: outdoor rainy evening", T.skyLook({ period: "evening", weather: "rain" }, "outdoor"), { weatherFx: "rain", darkness: 0.55 });
+eq("sky: outdoor storm night is capped", T.skyLook({ period: "night", weather: "storm" }, "outdoor"), { weatherFx: "rainStorm", darkness: 0.9 });
+eq("sky: outdoor fog", T.skyLook({ period: "afternoon", weather: "fog" }, "outdoor").weatherFx, "fog");
+eq("sky: indoor never rains", T.skyLook({ period: "night", weather: "storm" }, "indoor"), { weatherFx: "", darkness: 0.35 });
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

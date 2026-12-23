@@ -686,7 +686,8 @@
     "scripts/time-system/time-event-rows.js",
     "scripts/time-system/time-npc-routines.js",
     "scripts/time-system/investigation.js",
-    "scripts/time-system/field-monsters.js"
+    "scripts/time-system/field-monsters.js",
+    "scripts/time-system/time-sky.js"
   ],
   "styles": [
     "styles/style.css",

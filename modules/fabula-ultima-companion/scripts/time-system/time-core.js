@@ -264,6 +264,28 @@ export function resolveRoutine(routine, ctx) {
   return pick(routine.default, "default");
 }
 
+// ── sky: how a map looks at this time ────────────────────────────────────────
+// mode "outdoor" = streets/fields (weather effect + day/night darkness),
+// "indoor" = rooms (no weather, lamps keep it brighter at night). Anything
+// else = the map is left alone.
+const DARK = Object.freeze({
+  outdoor: { morning: 0, afternoon: 0.05, evening: 0.45, night: 0.8 },
+  indoor:  { morning: 0, afternoon: 0, evening: 0.15, night: 0.35 },
+});
+const FX = Object.freeze({ rain: "rain", storm: "rainStorm", snow: "snow", fog: "fog" });
+
+/** { weatherFx, darkness } for a map in this context, or null when the map has no sky mode. */
+export function skyLook(ctx, mode) {
+  const d = DARK[mode]; if (!d || !ctx) return null;
+  let darkness = d[ctx.period] ?? 0;
+  if (mode === "outdoor") {
+    if (ctx.weather === "storm") darkness += 0.2;
+    else if (ctx.weather === "rain" || ctx.weather === "fog") darkness += 0.1;
+    else if (ctx.weather === "cloudy") darkness += 0.05;
+  }
+  return { weatherFx: mode === "outdoor" ? (FX[ctx.weather] ?? "") : "", darkness: Math.round(Math.min(0.9, darkness) * 100) / 100 };
+}
+
 /** Resolve a whole cast. */
 export function resolveAll(routines, ctx) {
   return (routines ?? []).map((r) => resolveRoutine(r, ctx));
