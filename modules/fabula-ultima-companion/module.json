@@ -682,7 +682,9 @@
     "scripts/pause-screen/pause-screen.js",
     "scripts/fabula-arcana/fa-boot.js",
     "scripts/time-system/time-runtime.js",
-    "scripts/time-system/time-hud.js"
+    "scripts/time-system/time-hud.js",
+    "scripts/time-system/time-event-rows.js",
+    "scripts/time-system/time-npc-routines.js"
   ],
   "styles": [
     "styles/style.css",
