@@ -1,0 +1,122 @@
+// ============================================================================
+// Time System — pure core tests.
+//
+//     node scripts/time-system/time-core.test.mjs
+//
+// Data = the M2 slice scenario (binder design/M2_SLICE_SCENARIO.md §3-5):
+// Suncrest..Bellday week, fog on Days 1/3/5 evening+night, Bellday morning fog,
+// Goldwyn's routine with the foggy Suncrest/Crownday night delivery.
+// ============================================================================
+
+import * as T from "./time-core.js";
+
+let pass = 0, fail = 0;
+const eq = (label, got, want) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  ok ? pass++ : fail++;
+  console.log(`${ok ? "  ok  " : "FAIL  "}${label}${ok ? "" : `\n        got  ${JSON.stringify(got)}\n        want ${JSON.stringify(want)}`}`);
+};
+
+const EN = ["evening", "night"];
+const CAL = {
+  weekdays: ["Suncrest", "Brookday", "Harvestday", "Hearthday", "Crownday", "Moonday", "Bellday"],
+  startWeekday: 0,
+  fog: {
+    days: { 1: EN, 2: [], 3: EN, 4: [], 5: EN, 6: [], 7: ["morning"] },
+    weekly: { Suncrest: EN, Harvestday: EN, Crownday: EN, Bellday: ["morning"] },
+    repeatFrom: 8,
+  },
+};
+const at = (day, period, extra = {}) => ({ ...T.initialState(), day, period, ...extra });
+
+// calendar
+eq("Day 1 is Suncrest", T.weekdayName(1, CAL), "Suncrest");
+eq("Day 3 is Harvestday", T.weekdayName(3, CAL), "Harvestday");
+eq("Day 8 wraps to Suncrest", T.weekdayName(8, CAL), "Suncrest");
+eq("Day 14 is Bellday", T.weekdayName(14, CAL), "Bellday");
+eq("label", T.label(at(3, "evening"), CAL), "Day 3 · Harvestday · Evening · Fog");
+eq("label clear", T.label(at(2, "morning"), CAL), "Day 2 · Brookday · Morning");
+
+// fog
+eq("Day 1 afternoon clear", T.isFoggy(at(1, "afternoon"), CAL), false);
+eq("Day 1 evening fog", T.isFoggy(at(1, "evening"), CAL), true);
+eq("Day 2 night clear", T.isFoggy(at(2, "night"), CAL), false);
+eq("Day 7 morning fog (daylight fog)", T.isFoggy(at(7, "morning"), CAL), true);
+eq("Day 7 night clear", T.isFoggy(at(7, "night"), CAL), false);
+eq("Day 10 (Harvestday) evening repeats weekly fog", T.isFoggy(at(10, "evening"), CAL), true);
+eq("Day 11 (Hearthday) evening clear", T.isFoggy(at(11, "evening"), CAL), false);
+eq("GM override clears a scheduled fog", T.isFoggy(at(1, "night", { fogOverrides: { "1:night": false } }), CAL), false);
+eq("GM override forces fog", T.isFoggy(at(2, "morning", { fogOverrides: { "2:morning": true } }), CAL), true);
+
+// advancing
+{
+  const { state, steps } = T.advanceTo(at(1, "afternoon"), { day: 2, period: "morning" });
+  eq("advance afternoon -> next morning lands", [state.day, state.period], [2, "morning"]);
+  eq("advance reports every skipped period", steps.map((s) => `${s.day}:${s.period}`), ["1:evening", "1:night", "2:morning"]);
+}
+eq("advance backwards does nothing", T.advanceTo(at(2, "evening"), { day: 2, period: "morning" }).steps.length, 0);
+eq("advanceBy 3 from night", (({ state }) => [state.day, state.period])(T.advanceBy(at(4, "night"), 3)), [5, "evening"]);
+eq("sleep from Day 1 evening -> Day 2 morning", T.sleepTarget(at(1, "evening")), { day: 2, period: "morning" });
+eq("sleep from Day 1 night -> Day 2 morning", T.sleepTarget(at(1, "night")), { day: 2, period: "morning" });
+eq("watch targets from Day 3 evening", T.watchTargets(at(3, "evening"), CAL).map((t) => t.label), ["Night", "Tomorrow Morning", "Tomorrow Afternoon", "Tomorrow Evening"]);
+eq("watch target shows fog", T.watchTargets(at(3, "evening"), CAL)[0].fog, true);
+eq("setTo goes backwards (GM)", [T.setTo(at(5, "night"), { day: 1, period: "evening" }).day], [1]);
+eq("normalize repairs junk", (({ day, period }) => [day, period])(T.normalize({ day: -3, period: "teatime" })), [1, "morning"]);
+
+// flags + days-since
+{
+  let s = T.setFlag(at(2, "afternoon"), "asked_edwin");
+  eq("flag remembers first day", s.flagDays.asked_edwin, 2);
+  s = T.setFlag({ ...s, day: 4 }, "asked_edwin");
+  eq("re-setting keeps the first day", s.flagDays.asked_edwin, 2);
+  const invoice = { daysSinceFlag: { flag: "asked_edwin", min: 1 } };
+  eq("invoice not same day", T.matches(invoice, T.context({ ...s, day: 2 }, CAL)), false);
+  eq("invoice next day", T.matches(invoice, T.context({ ...s, day: 3 }, CAL)), true);
+  eq("days-since needs the flag", T.matches(invoice, T.context(at(9, "morning"), CAL)), false);
+}
+
+// conditions
+const ctx = (d, p, extra) => T.context(at(d, p, extra), CAL);
+eq("weekday list", T.matches({ weekday: ["Suncrest", "Crownday"] }, ctx(5, "night")), true);
+eq("period mismatch", T.matches({ period: "night" }, ctx(5, "evening")), false);
+eq("fog false", T.matches({ fog: false }, ctx(2, "night")), true);
+eq("any/or", T.matches({ any: [{ day: 9 }, { weekday: "Bellday" }] }, ctx(7, "morning")), true);
+eq("not", T.matches({ not: { fog: true } }, ctx(1, "night")), false);
+eq("notFlag", T.matches({ notFlag: "goldwyn_out" }, ctx(1, "night", { flags: { goldwyn_out: true } })), false);
+
+// Goldwyn's routine (scenario §5)
+const GOLDWYN = {
+  npcId: "NPC03", name: "Goldwyn",
+  default: { present: false },
+  schedule: {
+    morning: { location: "T05", anchor: "goldwyn_desk", activity: "receiving_orders", dialogue: "goldwyn_morning" },
+    afternoon: { location: "T06", anchor: "warehouse_desk", activity: "checking_inventory", dialogue: "goldwyn_afternoon" },
+    evening: { location: "T02", anchor: "inn_table_goldwyn", activity: "supper", dialogue: "goldwyn_evening" },
+    night: { present: false, activity: "home_offmap" },
+  },
+  overrides: [
+    { id: "defeated", priority: 100, when: { flag: "goldwyn_out" }, present: false },
+    { id: "delivery", priority: 50, when: { period: "night", fog: true, weekday: ["Suncrest", "Crownday"] }, location: "R05-B", anchor: "windmill_cart", activity: "unloading", dialogue: "goldwyn_caught" },
+  ],
+};
+const where = (d, p, extra) => { const r = T.resolveRoutine(GOLDWYN, ctx(d, p, extra)); return r.present ? r.location : "absent"; };
+eq("Goldwyn Day 1 morning at the Guild", where(1, "morning"), "T05");
+eq("Goldwyn Day 1 afternoon at the warehouse", where(1, "afternoon"), "T06");
+eq("Goldwyn Day 1 evening at the inn", where(1, "evening"), "T02");
+eq("Goldwyn Day 1 night (fog, Suncrest) at the windmill", where(1, "night"), "R05-B");
+eq("Goldwyn Day 3 night (fog, Harvestday) home: no delivery", where(3, "night"), "absent");
+eq("Goldwyn Day 5 night (fog, Crownday) at the windmill", where(5, "night"), "R05-B");
+eq("Goldwyn Day 2 night (clear) home", where(2, "night"), "absent");
+eq("Goldwyn Day 8 night (Suncrest, weekly fog) delivers", where(8, "night"), "R05-B");
+eq("Goldwyn GM-cleared Day 1 night: no delivery", where(1, "night", { fogOverrides: { "1:night": false } }), "absent");
+eq("Goldwyn defeated beats everything", where(1, "morning", { flags: { goldwyn_out: true } }), "absent");
+eq("resolve source names the override", T.resolveRoutine(GOLDWYN, ctx(1, "night")).source, "override:delivery");
+
+// Pip: Harvestday afternoon only
+const PIP = { npcId: "PIP", default: { present: false }, overrides: [{ id: "market", priority: 10, when: { weekday: "Harvestday", period: "afternoon" }, location: "T01", anchor: "fountain" }] };
+eq("Pip on Harvestday afternoon", T.resolveRoutine(PIP, ctx(3, "afternoon")).location, "T01");
+eq("Pip absent Harvestday morning", T.resolveRoutine(PIP, ctx(3, "morning")).present, false);
+eq("Pip back next Harvestday (Day 10)", T.resolveRoutine(PIP, ctx(10, "afternoon")).location, "T01");
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);
