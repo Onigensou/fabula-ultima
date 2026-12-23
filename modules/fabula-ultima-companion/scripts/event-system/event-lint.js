@@ -76,6 +76,8 @@
 
   // The way Camera Pan and Set Token find a token: its own name or its actor's.
   function hasToken(scene, name) {
+    // {var:...} names are filled in when the event runs (Pick Party Members, Name Input): no check here.
+    if (/\{var:/i.test(String(name ?? ""))) return true;
     const wanted = String(name ?? "").trim().toLowerCase();
     return (scene.tokens?.contents ?? []).some(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted

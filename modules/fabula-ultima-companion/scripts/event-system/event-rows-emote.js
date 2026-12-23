@@ -79,7 +79,8 @@
       return doc?.documentName === "Token" ? (canvas.tokens?.get(doc.id) ?? null) : null;
     }
 
-    const wanted = String(row?.name ?? "").trim().toLowerCase();
+    // A name may be a variable, {var:Dodge 1} (a member stored by Pick Party Members).
+    const wanted = String(window.oni.EventSystem.RowsToken?.nameWithVars?.(row?.name) ?? row?.name ?? "").trim().toLowerCase();
     return wanted ? ((canvas.tokens?.placeables ?? []).find(t =>
       String(t.document?.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
