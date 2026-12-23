@@ -146,6 +146,18 @@ eq("Pip on Harvestday afternoon", T.resolveRoutine(PIP, ctx(3, "afternoon")).loc
 eq("Pip absent Harvestday morning", T.resolveRoutine(PIP, ctx(3, "morning")).present, false);
 eq("Pip back next Harvestday (Day 10)", T.resolveRoutine(PIP, ctx(10, "afternoon")).location, "T01");
 
+// missed appointments (delivery fallback)
+{
+  const ROUT = [{ npcId: "G", schedule: { night: { location: null } }, overrides: [{ id: "delivery", priority: 10, when: { period: "night", fog: true }, location: "R05-B", anchor: "cart", missed: { setSwitch: "RECEIPT" } }] }];
+  const ctxAt = ({ day, period }) => ({ day, period, fog: day === 1, weekday: "x", weather: day === 1 ? "fog" : "clear" });
+  eq("ended periods: from + all but the new now", T.endedPeriods({ day: 1, period: "evening" }, [{ day: 1, period: "night" }, { day: 2, period: "morning" }]), [{ day: 1, period: "evening" }, { day: 1, period: "night" }]);
+  eq("ended periods: no move, nothing ended", T.endedPeriods({ day: 1, period: "evening" }, []), []);
+  const ended = [{ day: 1, period: "evening" }, { day: 1, period: "night" }];
+  eq("slept through the delivery: switch", T.missedAppointments(ROUT, ended, ctxAt, () => false).map((m) => m.setSwitch), ["RECEIPT"]);
+  eq("met him at the cart: no switch", T.missedAppointments(ROUT, ended, ctxAt, (n, loc, d, p) => n === "G" && loc === "R05-B" && d === 1 && p === "night"), []);
+  eq("no fog that night: no delivery, nothing missed", T.missedAppointments(ROUT, [{ day: 2, period: "night" }], ctxAt, () => false), []);
+}
+
 // sky look
 eq("sky: unknown mode leaves the map alone", T.skyLook({ period: "night", weather: "clear" }, "dungeon"), null);
 eq("sky: outdoor clear morning", T.skyLook({ period: "morning", weather: "clear" }, "outdoor"), { weatherFx: "", darkness: 0 });

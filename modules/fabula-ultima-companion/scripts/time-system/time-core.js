@@ -286,6 +286,39 @@ export function skyLook(ctx, mode) {
   return { weatherFx: mode === "outdoor" ? (FX[ctx.weather] ?? "") : "", darkness: Math.round(Math.min(0.9, darkness) * 100) / 100 };
 }
 
+/**
+ * Appointments that ended unseen. A routine override may carry
+ *   missed: { setSwitch: "M2_RECEIPT_LEFT" }
+ * (e.g. Goldwyn's delivery night). When time moves past a period in which that
+ * override was the NPC's active entry and the party recorded no meeting with the
+ * NPC there in that period, the switch is returned for the caller to turn on
+ * (missed-delivery fallback: tracks and a receipt stay behind).
+ *   ended  : [{ day, period }] periods that FINISHED during the advance
+ *   ctxAt  : ({ day, period }) => context for that period
+ *   wasMet : (npcId, location, day, period) => boolean
+ */
+export function missedAppointments(routines, ended, ctxAt, wasMet) {
+  const out = [];
+  for (const when of ended ?? []) {
+    const ctx = ctxAt(when);
+    for (const r of routines ?? []) {
+      const res = resolveRoutine(r, ctx);
+      const id = String(res.source ?? "").startsWith("override:") ? res.source.slice(9) : null;
+      const ov = id == null ? null : (r.overrides ?? []).find((o, i) => String(o.id ?? i) === id);
+      if (!ov?.missed?.setSwitch || !res.present) continue;
+      if (wasMet(r.npcId, res.location, when.day, when.period)) continue;
+      out.push({ npcId: r.npcId, override: id, setSwitch: ov.missed.setSwitch, day: when.day, period: when.period });
+    }
+  }
+  return out;
+}
+
+/** Periods that finished when the clock went from `from` through `steps` (the last step is the new now). */
+export function endedPeriods(from, steps) {
+  if (!steps?.length) return [];
+  return [{ day: from.day, period: from.period }, ...steps.slice(0, -1).map((s) => ({ day: s.day, period: s.period }))];
+}
+
 /** Resolve a whole cast. */
 export function resolveAll(routines, ctx) {
   return (routines ?? []).map((r) => resolveRoutine(r, ctx));

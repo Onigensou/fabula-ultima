@@ -85,6 +85,24 @@ Hooks.once("fuTimeReady", () => {
   apply("ready");
 });
 Hooks.on("fuTimeChanged", () => apply("time"));
+
+// Missed appointments: an override with missed.setSwitch (Goldwyn's delivery night)
+// that ended with no recorded meeting leaves its switch on (the receipt + tracks).
+Hooks.on("fuTimeAdvanced", async ({ from, to, steps } = {}) => {
+  const Time = T();
+  if (!Time?.enabled || !game.user.isGM || !isPrimary()) return;
+  try {
+    const ended = Time.core.endedPeriods(from, steps);
+    if (!ended.length) return;
+    const meetings = globalThis.FU?.Investigation?.state?.()?.meetings ?? [];
+    const wasMet = (npcId, location, day, period) => meetings.some((m) => m.npcId === npcId && m.location === location && m.day === day && m.period === period);
+    const ctxAt = ({ day, period }) => Time.core.context({ ...to, day, period }, Time.calendar);
+    for (const m of Time.core.missedAppointments(Time.routines, ended, ctxAt, wasMet)) {
+      console.log(`[FU.Time] missed: ${m.npcId} (${m.override}) on day ${m.day} ${m.period} -> ${m.setSwitch}`);
+      await window.oni?.GameState?.setSwitch?.(m.setSwitch, true);
+    }
+  } catch (e) { console.warn("[FU.Time] missed-appointment check failed", e); }
+});
 // a newly placed / retagged NPC token, or a scene that just got its code
 Hooks.on("createToken", (tok) => { if (tokenTag(tok)) setTimeout(() => apply("token"), 100); });
 Hooks.on("updateToken", (tok, change, opts) => { if (!opts?.fuRoutine && foundry.utils.hasProperty(change, `flags.${MOD}.routine`)) apply("token"); });
