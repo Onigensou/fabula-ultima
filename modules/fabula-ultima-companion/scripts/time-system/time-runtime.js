@@ -39,6 +39,7 @@ const S = {
   content: { calendar: {}, routines: [] },
   lastStamp: null,
   lastSwitches: null,
+  controllerId: null,
 };
 
 const enabled = () => !!globalThis.FU?.GameProfile?.feature?.("timeSystem");
@@ -62,12 +63,24 @@ function context() {
   return Core.context({ ...st, flags: { ...switchMap(), ...st.flags } }, S.content.calendar);
 }
 
-/** Who may use the Pocket Watch: the Main Controller (or any GM). */
-function isMainController(userId) {
-  const u = game.users.get(userId);
-  if (u?.isGM) return true;
-  try { return FUCompanion.api.MovementControl.getCurrentControllerUser()?.userId === userId; }
-  catch { return false; }
+/** The Main Controller's user id (MovementControl's lookup is async). */
+async function controllerUserId() {
+  try { return (await FUCompanion.api.MovementControl.getCurrentControllerUser())?.userId ?? null; }
+  catch { return null; }
+}
+
+/** Who may use the Pocket Watch: the Main Controller (or any GM). Authoritative, acting GM side. */
+async function isMainController(userId) {
+  if (game.users.get(userId)?.isGM) return true;
+  return (await controllerUserId()) === userId;
+}
+
+/** Cached copy for the HUD (sync); refreshed whenever actors or users change. */
+async function refreshController() {
+  const id = await controllerUserId();
+  if (id === S.controllerId) return;
+  S.controllerId = id;
+  Hooks.callAll("fuTimeControllerChanged", { userId: id });
 }
 
 function sceneMode(scene = canvas?.scene) {
@@ -106,7 +119,7 @@ async function handle(payload = {}) {
   const st = readState();
   switch (op) {
     case "watch": {
-      if (!isMainController(userId)) return { ok: false, reason: "Only the party leader can use the Pocket Watch." };
+      if (!(await isMainController(userId))) return { ok: false, reason: "Only the party leader can use the Pocket Watch." };
       const why = watchBlock(userId);
       if (why && !isGM) return { ok: false, reason: why };
       const t = payload.target;
@@ -116,6 +129,7 @@ async function handle(payload = {}) {
       return write(state, "watch", steps);
     }
     case "sleep": {
+      if (!(await isMainController(userId))) return { ok: false, reason: "Only the party leader can decide to sleep." };
       const { state, steps } = Core.advanceTo(st, Core.sleepTarget(st));
       return write(state, "sleep", steps);
     }
@@ -197,7 +211,8 @@ const API = {
   dateOf: (day) => Core.dateOf(day, S.content.calendar),
   weatherAt: (day, period) => Core.weatherAt(readState(), S.content.calendar, day, period),
   matches: (cond) => Core.matches(cond, context()),
-  canUseWatch: (userId = game.user.id) => isMainController(userId),
+  canUseWatch: (userId = game.user.id) => !!game.users.get(userId)?.isGM || (S.controllerId != null && S.controllerId === userId),
+  controllerId: () => S.controllerId,
   request: (op, args = {}) => netRequest(REQ, { op, ...args }),
   reloadContent: loadContent,
 };
@@ -217,6 +232,7 @@ Hooks.once("ready", async () => {
   const st = readState();
   S.lastStamp = Core.stamp(st.day, st.period);
   S.lastSwitches = switchMap();
+  await refreshController();
   if (isActingGM() && !partyActor()?.flags?.[MOD]?.[FLAG]) await write(Core.initialState(), "init");
   log(`ready: ${API.label()}`);
   Hooks.callAll("fuTimeReady", { state: readState(), context: context() });
@@ -234,3 +250,7 @@ Hooks.on("updateActor", (actor, change, options) => {
   S.lastStamp = stamp;
   Hooks.callAll("fuTimeChanged", { from, to: { day: st.day, period: st.period }, reason: options?.fuTimeReason ?? "update", context: context() });
 });
+
+// The Main Controller lives on the Current Game actor's flags; no hook fires on a hand-over.
+Hooks.on("updateActor", () => { if (S.enabled) refreshController(); });
+Hooks.on("userConnected", () => { if (S.enabled) setTimeout(refreshController, 300); });

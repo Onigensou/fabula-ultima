@@ -260,5 +260,6 @@ Hooks.on("canvasReady", () => setTimeout(render, 50));
 Hooks.on("updateScene", (s) => { if (s?.id === canvas?.scene?.id) render(); });
 Hooks.on("updateActor", () => { if (T()?.enabled && el) render(); });
 Hooks.on("updateUser", () => { if (T()?.enabled && el) render(); });
+Hooks.on("fuTimeControllerChanged", () => { if (T()?.enabled && el) render(); });
 Hooks.on("collapseSidebar", () => setTimeout(place, 60));
 window.addEventListener("resize", () => place());
