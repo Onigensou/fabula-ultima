@@ -39,6 +39,12 @@
  *   puts it back. The GM writes it, so it stays through reloads and a replay of
  *   the event until a Restore row runs. See poseUpdate.
  * - The Guilty Gear dust (ggDust) is shared with Jump To.
+ * - Motion (Trip, Jolt, Slam): the picture tips over, bumps or rears back and
+ *   crashes down for a moment while the token stays put; every client draws a
+ *   copy that follows the token at its depth. Timings from the CS001 mockup.
+ * - A token name can come from a variable when the row runs ({var:Dodge 1});
+ *   nameWithVars is shared with Move Token and Jump To.
+ * - Spread Party's Gather back can walk the members into party member 1.
  *
  * Requires:
  * - event-logic.js, event-eventRegistry.js, event-client.js, event-flow.js
@@ -271,8 +277,22 @@
 
   const namesIn = (raw) => String(raw ?? "").split(",").map(s => s.trim()).filter(Boolean);
 
+  /**
+   * A token name with its {var:Name} parts filled in from the game's variables,
+   * when the row runs: "{var:Dodge 1}" -> the member's actor name a Pick Members
+   * row stored. A plain name comes back as it is. Shared with Move Token and
+   * Jump To (they find tokens by name the same way).
+   */
+  function nameWithVars(raw) {
+    const text = String(raw ?? "");
+    if (!/\{var:/i.test(text) || typeof Logic.substituteVars !== "function") return text;
+    const state = window.oni.EventSystem.GameState ?? window.oni.GameState;
+    const read = state?.getVariableText ?? state?.getVariable;
+    return Logic.substituteVars(text, (n) => (read ? read(n) : ""));
+  }
+
   function tokensNamed(scene, name) {
-    const wanted = String(name ?? "").trim().toLowerCase();
+    const wanted = nameWithVars(name).trim().toLowerCase();
     if (!wanted) return [];
     return (scene?.tokens?.contents ?? []).filter(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
@@ -509,6 +529,370 @@
     }
   });
 
+  // ------------------------------------------------------------
+  // Trip, Jolt and Slam: the picture moves, the token stays where it is
+  // ------------------------------------------------------------
+  // From the approved CS001 opening mockup (r6 trip: Roland goes flat on his
+  // back on a bump; r3e jolt: the carriage takes a hit; r3c slam: an appendage
+  // rears up and crashes down on the deck). Each is a list of steps, each from
+  // where the last one ended: its time, easing, the tilt (radians, + = clockwise
+  // on screen) and lift (map px, - = up) it ends on, a sound played as it
+  // starts, and for a slam the impact as it starts. The picture turns about its
+  // feet (the bottom centre of the drawn picture).
+  // Every client draws a copy that follows the token each frame (a carriage
+  // jolts while it rolls on) at the token's own depth; the real mesh is hidden
+  // for the moment, as Jump away does. The copy's clock is the scene clock
+  // (RowsMedia.sceneNow), which stands still while a freeze frame is on.
+  const KIND_MOTION = "token.motion";
+  const MOTIONS = [
+    ["none", "None"],
+    ["trip", "Trip and fall"],
+    ["jolt", "Jolt"],
+    ["slamWind", "Slam: wind up and hold"],
+    ["slamStrike", "Slam: strike from the wind-up"],
+    ["slamFull", "Slam: wind up and strike"]
+  ];
+  const SLAMS = { slamWind: "wind", slamStrike: "strike", slamFull: "full" };
+  const pickSlam = (value) => (["wind", "strike", "full"].includes(value) ? value : "");
+  const SFX_BASE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/";
+  const MOTION_SFX = {
+    move: `${SFX_BASE}Soundboard/Move1.ogg`,
+    thud: `${SFX_BASE}collision_1.wav`,
+    jump: `${SFX_BASE}Soundboard/Jump1.ogg`
+  };
+  // The mockup's easings: cubic in and out, and quadratic in-out (its tween default).
+  const EASES = {
+    in: (t) => t * t * t,
+    out: (t) => 1 - Math.pow(1 - t, 3),
+    inOut: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
+  };
+  const MAX_DOWN_MS = 10000;
+  const downMsOf = (v) => Math.min(MAX_DOWN_MS, Math.max(0, Math.round(Logic.toNumber(v, 1000))));
+  const strengthOf = (v) => Math.min(3, Math.max(0.1, Logic.toNumber(v, 1)));
+  // A slam's impact: a white flash over the screen, the mockup's .35 fading over 260 ms.
+  const SLAM_FLASH = { alpha: 0.35, ms: 260 };
+
+  /** The row's motion: "trip", "jolt", "slam" or null (old rows have none of the fields). */
+  function motionOf(row) {
+    if (row?.trip === true) return "trip";
+    if (row?.jolt === true) return "jolt";
+    if (pickSlam(row?.slam)) return "slam";
+    return null;
+  }
+
+  // Tips over from the feet onto its back with a thud and a little bounce, lies
+  // there downMs, then springs back up past upright and settles.
+  function tripSteps(downMs) {
+    return [
+      { ms: 120, ease: "out", to: { r: -0.35, y: -6 }, sound: ["move", 0.5, 1.25] },
+      { ms: 210, ease: "inOut", to: { r: -1.52, y: 0 } },
+      { ms: 70, ease: "out", to: { y: -7 }, sound: ["thud", 0.7, 0.8] },
+      { ms: 90, ease: "inOut", to: { y: 0 } },
+      { ms: downMsOf(downMs), ease: "inOut", to: {} },
+      { ms: 200, ease: "out", to: { r: 0.12, y: -10 }, sound: ["jump", 0.5, 1.15] },
+      { ms: 160, ease: "inOut", to: { r: 0, y: 0 } }
+    ];
+  }
+
+  // Bumps up and rocks to one side (side -1 or 1), back past level, then settles.
+  function joltSteps(strength, side) {
+    const k = strengthOf(strength);
+    const s = Number(side) < 0 ? -1 : 1;
+    return [
+      { ms: 70, ease: "out", to: { y: -16 * k, r: 0.045 * k * s }, sound: ["thud", 0.45, 1] },
+      { ms: 170, ease: "inOut", to: { y: 0, r: -0.025 * k * s } },
+      { ms: 220, ease: "out", to: { r: 0 } }
+    ];
+  }
+
+  // A slam. d: -1 for a picture as drawn (facing left), 1 when mirrored. Strength
+  // scales the wind-up lean only; the strike always ends 1.05 rad over, on the
+  // ground in front. wind: leans back and holds there (hold: true) until a strike.
+  // strike: from where it leans now, down onto the ground, impact, a moment, back
+  // up. full: both in one go, with the mockup's shorter lean.
+  function slamSteps(kind, d, strength = 1) {
+    const k = strengthOf(strength);
+    const dir = Number(d) > 0 ? 1 : -1;
+    const hit = 1.05 * dir;
+    const down = [
+      { ms: 260, ease: "inOut", to: {}, impact: hit },
+      { ms: 700, ease: "inOut", to: { r: 0 } }
+    ];
+    if (kind === "wind") return [{ ms: 520, ease: "out", to: { r: -0.34 * k * dir } }];
+    if (kind === "strike") return [{ ms: 200, ease: "in", to: { r: hit } }, ...down];
+    if (kind === "full") return [{ ms: 380, ease: "out", to: { r: -0.22 * k * dir } }, { ms: 230, ease: "in", to: { r: hit } }, ...down];
+    return [];
+  }
+
+  /** Where a slam's tip lands: the feet x, y, turned `angle` from upright by a picture h px tall. */
+  function slamTip(x, y, h, angle) {
+    return { x: x + Math.sin(angle) * h, y: y - Math.cos(angle) * h };
+  }
+
+  const stepsMs = (steps) => steps.reduce((n, s) => n + Math.max(0, Number(s.ms) || 0), 0);
+
+  /** The steps for one token of a motion message (data from the GM). mirrored: the picture's drawn mirror on this client. */
+  function motionSteps(data, tokenId, mirrored = false) {
+    if (data?.motion === "trip") return tripSteps(data.downMs);
+    if (data?.motion === "slam") return slamSteps(pickSlam(data.slam), mirrored ? 1 : -1, data.strength);
+    return joltSteps(data?.strength, data?.sides?.[tokenId] ?? 1);
+  }
+
+  /**
+   * How long the GM waits for a motion message, in ms: the whole motion, or for
+   * a slam wind-up until it leans back (it then holds there).
+   */
+  function motionMs(data) {
+    if (data?.motion === "trip") return stepsMs(tripSteps(data.downMs));
+    if (data?.motion === "jolt") return stepsMs(joltSteps(data.strength, 1));
+    if (data?.motion === "slam") return stepsMs(slamSteps(pickSlam(data.slam), -1, data.strength));
+    return 0;
+  }
+
+  /**
+   * The tilt and lift t ms in: { r, y }, plus done: true once it has ended. from:
+   * the pose it starts in (a strike starts from a held wind-up). Plain, for the tests.
+   */
+  function motionPose(steps, t, from = { r: 0, y: 0 }) {
+    let at = { r: Number(from?.r) || 0, y: Number(from?.y) || 0 };
+    let start = 0;
+    for (const step of steps) {
+      const ms = Math.max(0, Number(step.ms) || 0);
+      const to = { ...at, ...step.to };
+      if (t < start + ms) {
+        const e = (EASES[step.ease] ?? EASES.inOut)(Math.max(0, (t - start) / ms));
+        return { r: mix(at.r, to.r, e), y: mix(at.y, to.y, e), done: false };
+      }
+      at = to;
+      start += ms;
+    }
+    return { r: at.r, y: at.y, done: true };
+  }
+
+  // Screen Effect "Freeze frame" (event-rows-media.js): on a player's screen it
+  // stops the canvas ticker; the motions time themselves on the scene clock,
+  // which stands still while frozen, so they run on from where they stopped.
+  const sceneNow = () => {
+    const t = window.oni.EventSystem.RowsMedia?.sceneNow?.();
+    return Number.isFinite(t) ? t : performance.now();
+  };
+
+  // The GM's wait for a motion: frozen time does not count (the motion stood
+  // still on the players' screens), and the event's end stops it. False when ended.
+  function motionWait(sourceId, ms) {
+    const flow = window.oni.EventSystem.Flow;
+    const sceneSleep = window.oni.EventSystem.RowsMedia?.sceneSleep;
+    if (typeof sceneSleep !== "function") return flow?.wait?.(sourceId, ms) ?? Promise.resolve(true);
+    return new Promise((resolve) => {
+      let off = null;
+      const done = (go) => { off?.(); resolve(go); };
+      off = flow?.onAbort?.(sourceId, () => done(false)) ?? null;
+      Promise.resolve(sceneSleep(sourceId, ms)).then(() => done(true), () => done(true));
+    });
+  }
+
+  // The motion sounds, pitched as the mockup plays them. Each player's own
+  // Interface volume slider applies, as Play Sound's does.
+  const sfxBuffers = new Map();
+  async function playSfx(src, volume, rate = 1) {
+    try {
+      const ctx = game.audio?.interface;
+      if (!ctx || typeof ctx.decodeAudioData !== "function") {
+        await window.oni.EventSystem.RowsMedia?.playSound?.(src, volume);
+        return;
+      }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (!sfxBuffers.has(src)) {
+        const loading = fetch(src)
+          .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.arrayBuffer(); })
+          .then((bytes) => ctx.decodeAudioData(bytes));
+        loading.catch(() => sfxBuffers.delete(src));
+        sfxBuffers.set(src, loading);
+      }
+      const buffer = await sfxBuffers.get(src);
+      let level = 1;
+      try {
+        const v = Number(game.settings.get("core", "globalInterfaceVolume"));
+        if (Number.isFinite(v)) level = v;
+      } catch (_) {}
+      const node = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      gain.gain.value = Math.max(0, Math.min(1, volume)) * level;
+      node.buffer = buffer;
+      node.playbackRate.value = rate;
+      node.connect(gain).connect(ctx.destination);
+      node.onended = () => { try { node.disconnect(); gain.disconnect(); } catch (_) {} };
+      node.start(0);
+    } catch (e) {
+      console.debug(INSTALL_TAG, "Motion sound failed.", src, e);
+    }
+  }
+
+  // A white flash over the screen on this client, under the event's own fades.
+  function impactFlash() {
+    if (hiddenTab()) return;
+    const el = document.createElement("div");
+    el.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:25;background:#ffffff;opacity:${SLAM_FLASH.alpha};`;
+    document.body.appendChild(el);
+    const startedAt = performance.now();
+    const step = () => {
+      const u = Math.min(1, (performance.now() - startedAt) / SLAM_FLASH.ms);
+      el.style.opacity = String(SLAM_FLASH.alpha * (1 - EASES.inOut(u)));
+      if (u < 1) requestAnimationFrame(step); else el.remove();
+    };
+    requestAnimationFrame(step);
+  }
+
+  // A slam's impact at the tip, on this client: dust as Jump To lands, the flash,
+  // and the row's clip if it has one.
+  function slamImpact(x, y, heightPx, fx, sourceId) {
+    try { ggDust(x, y, dustSize(heightPx, true), true, sourceId); } catch (_) {}
+    impactFlash();
+    const worldFx = window.oni.EventSystem.WorldFx;
+    if (fx && worldFx) {
+      Promise.resolve(worldFx.play({ src: fx, x, y, sourceId, sort: worldFx.SORT.OVER_TOKENS })).catch(() => {});
+    }
+  }
+
+  // The motion still playing (or held) on this client, by token id:
+  // { finish, pose } — pose() is where it leans now, for a strike to take over.
+  const motions = new Map();
+
+  // One token's motion on this client. Each frame is guarded: a throw inside a
+  // ticker callback would stop PIXI's whole frame loop.
+  function playMotion(tokenId, data, sourceId = "") {
+    if (hiddenTab()) return;
+    const mesh = canvas?.tokens?.get(tokenId)?.mesh;
+    const host = canvas?.primary;
+    if (!mesh?.texture?.valid || !host) return;
+    const steps = motionSteps(data, tokenId, mesh.scale.x < 0);
+    if (!steps.length) return;
+    const sound = data.sound !== false;
+    const hold = data.motion === "slam" && pickSlam(data.slam) === "wind";
+
+    // A strike takes over from where a held wind-up leans now.
+    const before = motions.get(tokenId);
+    const from = data.motion === "slam" && before ? before.pose() : { r: 0, y: 0 };
+    before?.finish();
+    takeHeld(tokenId);
+
+    const sprite = new PrimarySpriteMesh({ texture: mesh.texture, name: "oniEventMotion" });
+    sprite.anchor.set(0.5, 1);
+    host.addChild(sprite);
+    mesh.renderable = false;
+
+    const starts = [];
+    let sum = 0;
+    for (const s of steps) { starts.push(sum); sum += Math.max(0, Number(s.ms) || 0); }
+    let played = 0;
+    const startedAt = sceneNow();
+    let elapsed = 0;
+    let pose = { ...from, done: false };
+
+    const ticker = canvas.app.ticker;
+    let done = false;
+    const entry = { pose: () => ({ r: pose.r, y: pose.y }), finish: null };
+    const finish = () => {
+      if (done) return;
+      done = true;
+      ticker.remove(tick);
+      if (motions.get(tokenId) === entry) motions.delete(tokenId);
+      if (!mesh.destroyed) mesh.renderable = true;
+      if (!sprite.destroyed) sprite.destroy();
+    };
+    entry.finish = finish;
+    const feet = () => ({ x: mesh.x, y: mesh.y + Math.abs(mesh.height) * (1 - mesh.anchor.y) });
+    // Where the token is drawn now: its feet, picture, size, colour and depth.
+    const follow = () => {
+      if (sprite.texture !== mesh.texture) sprite.texture = mesh.texture;
+      const f = feet();
+      sprite.position.set(f.x, f.y + pose.y);
+      sprite.scale.set(mesh.scale.x, mesh.scale.y);
+      sprite.rotation = (mesh.rotation || 0) + pose.r;
+      sprite.tint = mesh.tint;
+      sprite.alpha = mesh.alpha;
+      sprite.visible = mesh.visible;
+      if (sprite.elevation !== mesh.elevation) sprite.elevation = mesh.elevation;
+      if (sprite.sortLayer !== mesh.sortLayer) sprite.sortLayer = mesh.sortLayer;
+      if (sprite.sort !== mesh.sort) sprite.sort = mesh.sort;
+      if (sprite.zIndex !== mesh.zIndex) sprite.zIndex = mesh.zIndex;
+    };
+    const tick = () => {
+      try {
+        if (done || sprite.destroyed || !sprite.parent || mesh.destroyed) return finish();
+        elapsed = Math.max(0, sceneNow() - startedAt);
+        while (played < steps.length && starts[played] <= elapsed) {
+          const step = steps[played];
+          played += 1;
+          if (sound && step.sound && MOTION_SFX[step.sound[0]]) playSfx(MOTION_SFX[step.sound[0]], step.sound[1], step.sound[2]);
+          if (Number.isFinite(step.impact)) {
+            const f = feet();
+            const tip = slamTip(f.x, f.y, Math.abs(mesh.height), step.impact);
+            slamImpact(tip.x, tip.y, Math.abs(mesh.height), String(data.fx ?? "").trim(), sourceId);
+          }
+        }
+        pose = motionPose(steps, elapsed, from);
+        if (pose.done && !hold) return finish();
+        follow();
+      } catch (e) {
+        console.warn(INSTALL_TAG, "Motion frame failed; dropping the effect.", e);
+        finish();
+      }
+    };
+    motions.set(tokenId, entry);
+    tick();
+    ticker.add(tick);
+    Client.addCleanup(sourceId, `token.motion.${tokenId}`, finish);
+  }
+
+  Client.register(KIND_MOTION, (data, info) => {
+    for (const id of data.tokenIds ?? []) playMotion(id, data, info.sourceId);
+  });
+
+  // The Motion menu's key for a row, and the row fields for a key.
+  function motionKeyOf(row) {
+    const motion = motionOf(row);
+    if (motion === "slam") return { wind: "slamWind", strike: "slamStrike", full: "slamFull" }[pickSlam(row.slam)];
+    return motion ?? "none";
+  }
+  function motionFields(key) {
+    return { trip: key === "trip", jolt: key === "jolt", slam: SLAMS[key] ?? "" };
+  }
+
+  // What a row's motion plays, to warm up when the event starts.
+  function motionMedia(row) {
+    if (pick(VISIBILITY, row?.visibility) === "jump") return [];
+    const motion = motionOf(row);
+    if (motion === "trip" || motion === "jolt") {
+      if (row?.motionSound === false) return [];
+      return motion === "trip" ? [MOTION_SFX.move, MOTION_SFX.thud, MOTION_SFX.jump] : [MOTION_SFX.thud];
+    }
+    if (motion === "slam" && pickSlam(row?.slam) !== "wind") {
+      const fx = String(row?.slamFx ?? "").trim();
+      return [...new Set(dustPuffs(0, 0, 1, true).map(p => p.src)), ...(fx ? [fx] : [])];
+    }
+    return [];
+  }
+
+  // What the GM sends for a row's motion, or null. ids: the tokens that move.
+  // A jolt's side is picked here, so every client rocks the same way.
+  function motionMessage(row, ids, random = Math.random) {
+    const motion = motionOf(row);
+    if (!motion || !ids?.length) return null;
+    const out = { motion, tokenIds: [...ids], sound: row?.motionSound !== false };
+    if (motion === "trip") out.downMs = downMsOf(row?.downMs);
+    if (motion === "jolt") {
+      out.strength = strengthOf(row?.strength);
+      out.sides = Object.fromEntries(ids.map(id => [id, random() < 0.5 ? -1 : 1]));
+    }
+    if (motion === "slam") {
+      out.slam = pickSlam(row?.slam);
+      out.strength = strengthOf(row?.strength);
+      out.fx = String(row?.slamFx ?? "").trim();
+    }
+    return out;
+  }
+
   EventRegistry.register({
     type: "setToken",
     label: "Set Token",
@@ -516,9 +900,11 @@
     defaultData: {
       type: "setToken", name: "", visibility: "show", tint: "keep", color: DEFAULT_COLOR, direction: "up", smoke: false, wait: true,
       fadeMs: 0, risePx: 0, crouch: false, tintFadeMs: 0,
-      picture: "keep", pictureSrc: ""
+      picture: "keep", pictureSrc: "",
+      trip: false, downMs: 1000, jolt: false, slam: "", strength: 1, slamFx: "", motionSound: true
     },
     mediaOf: (row) => [
+      ...motionMedia(row),
       ...(row?.visibility === "jump" && row?.smoke === true
         ? namesIn(row?.name).flatMap(() => [SMOKE.plume.src, SMOKE.kick.src])
         : []),
@@ -541,13 +927,17 @@
       const picture = pick(PICTURE, row?.picture);
       if (picture === "set") parts.push(`picture ${String(row?.pictureSrc ?? "").trim().split("/").pop() || "(no file)"}`);
       if (picture === "restore") parts.push("picture restored");
+      const motion = visibility === "jump" ? null : motionOf(row);
+      if (motion === "trip") parts.push(`trips, down ${downMsOf(row.downMs)} ms`);
+      if (motion === "jolt") parts.push(`jolts${strengthOf(row.strength) !== 1 ? ` x${strengthOf(row.strength)}` : ""}`);
+      if (motion === "slam") parts.push({ wind: "slam: winds up and holds", strike: "slam: strikes", full: "slam: winds up and strikes" }[pickSlam(row.slam)]);
       return parts.join(", ");
     },
     execute: async (row, context) => {
       const scene = game.scenes?.get(context?.sceneId) ?? canvas?.scene ?? null;
       const names = namesIn(row?.name);
       const found = [...new Set(names.flatMap(n => tokensNamed(scene, n)))];
-      const missing = names.filter(n => !tokensNamed(scene, n).length);
+      const missing = names.filter(n => !tokensNamed(scene, n).length).map(n => nameWithVars(n));
       if (missing.length) {
         console.warn(INSTALL_TAG, "Set Token: no token by that name on this scene.", missing);
         ui.notifications?.warn?.(`Event: no token named ${missing.join(", ")} on this scene. That part was skipped.`);
@@ -582,7 +972,22 @@
         return { ok: true, type: "setToken", changed: found.length };
       }
 
-      if (!Object.keys(change).length && !anyPose) return { ok: true, type: "setToken", changed: 0 };
+      // Trip, Jolt or Slam: every client moves a copy of the picture while the
+      // rest of the row goes on; "wait for it" waits for its end (a slam wind-up:
+      // until it leans back). Only tokens that can be seen move.
+      const message = motionMessage(row, found.filter(t => !t.hidden).map(t => t.id));
+      const motionStart = Date.now();
+      const motionWaitMs = message && row?.wait !== false ? motionMs(message) : 0;
+      if (message) Client.run(context?.tileId, KIND_MOTION, message);
+      const settle = async (result) => {
+        const left = motionWaitMs - (Date.now() - motionStart);
+        if (left > 0 && (await motionWait(context?.tileId, left)) === false) {
+          return { ok: false, type: "setToken", reason: "ended" };
+        }
+        return result;
+      };
+
+      if (!Object.keys(change).length && !anyPose) return settle({ ok: true, type: "setToken", changed: message ? found.length : 0 });
 
       // Fades: every client plays them, then the GM writes what they faded to.
       // An instant part is written first, so a Show and a tint fade together
@@ -601,7 +1006,7 @@
       if (Object.keys(change).length || anyPose) {
         await scene.updateEmbeddedDocuments("Token", found.map(t => withPose(t, change)));
       }
-      if (!Object.keys(later).length) return { ok: true, type: "setToken", changed: found.length };
+      if (!Object.keys(later).length) return settle({ ok: true, type: "setToken", changed: found.length });
 
       const fading = found.filter(t => t.hidden).map(t => t.id);
       if (fadeMs > 0 && fading.length) {
@@ -614,7 +1019,7 @@
       if (go === false) return { ok: false, type: "setToken", reason: "ended" };
 
       await scene.updateEmbeddedDocuments("Token", found.map(t => ({ _id: t.id, ...later })));
-      return { ok: true, type: "setToken", changed: found.length };
+      return settle({ ok: true, type: "setToken", changed: found.length });
     },
     buildFields: (row, kit) => {
       const tint = pick(TINT, row.tint);
@@ -622,7 +1027,7 @@
         kit.field(
           "Token names",
           `<input type="text" class="oni-event-row-token-name" value="${kit.escapeHTML(row.name ?? "")}" placeholder="Names of tokens on this scene, separated by commas" />`,
-          "All of them change at the same moment. Matches a token's name or its actor's. Hidden tokens can be named here. A name with no token is skipped with a warning to the GM."
+          "All of them change at the same moment. Matches a token's name or its actor's. Hidden tokens can be named here. A name with no token is skipped with a warning to the GM. A name can come from a variable when the row runs: {var:Dodge 1}."
         ),
         kit.field(
           "Visibility",
@@ -632,9 +1037,38 @@
         `<div class="oni-event-row-token-jump-wrap">${kit.field(
           "Jump",
           `<select class="oni-event-row-token-direction">${kit.options(DIRECTIONS, pickDirection(row.direction))}</select>
-           <label><input type="checkbox" class="oni-event-row-token-smoke" ${row.smoke === true ? "checked" : ""} /> take-off smoke</label>
-           <label><input type="checkbox" class="oni-event-row-token-wait" ${row.wait !== false ? "checked" : ""} /> wait for it</label>`,
+           <label><input type="checkbox" class="oni-event-row-token-smoke" ${row.smoke === true ? "checked" : ""} /> take-off smoke</label>`,
           "For several directions, use one row each with wait off, so they go together. The smoke sits in front of tokens and behind any tile at elevation 1."
+        )}</div>`,
+        `<div class="oni-event-row-token-motion-wrap">${kit.field(
+          "Motion",
+          `<select class="oni-event-row-token-motion">${kit.options(MOTIONS, motionKeyOf(row))}</select>`,
+          "The picture moves for a moment; the token stays where it is. Trip: tips onto its back with a thud, stays down, springs back up. Jolt: bumps up and rocks back, for a hit or a bump in the road. Slam: rears back and crashes forward onto the ground in front (the way it faces), with dust, a white flash and the clip below where the tip lands. Wind up holds the lean until a Slam strike row on the same token."
+        )}</div>`,
+        `<div class="oni-event-row-token-down-wrap">${kit.field(
+          "Down for (ms)",
+          kit.numberInput("oni-event-row-token-down", downMsOf(row.downMs ?? 1000), { min: 0, max: MAX_DOWN_MS, step: 50 }),
+          "How long it lies on its back. The whole trip takes this plus 0.85 s."
+        )}</div>`,
+        `<div class="oni-event-row-token-strength-wrap">${kit.field(
+          "Strength",
+          kit.numberInput("oni-event-row-token-strength", strengthOf(row.strength), { min: 0.1, max: 3, step: 0.1 }),
+          "1 = as designed. A jolt bumps and rocks that much more; a slam leans back that much further (the strike always lands in front)."
+        )}</div>`,
+        `<div class="oni-event-row-token-slam-wrap">${kit.field(
+          "Impact clip",
+          kit.fileInput("oni-event-row-token-slam-fx", row.slamFx ?? "", "imagevideo", "Optional: path or URL (webm...)"),
+          "Played once where the tip lands, in front of tokens, at its own size. Sounds go in Play Sound rows."
+        )}</div>`,
+        `<div class="oni-event-row-token-sound-wrap">${kit.field(
+          "Sounds",
+          `<label><input type="checkbox" class="oni-event-row-token-motion-sound" ${row.motionSound !== false ? "checked" : ""} /> play the motion's own sounds</label>`,
+          "Trip: a scuffle, a thud and a hop up. Jolt: a knock."
+        )}</div>`,
+        `<div class="oni-event-row-token-wait-wrap">${kit.field(
+          "Wait",
+          `<label><input type="checkbox" class="oni-event-row-token-wait" ${row.wait !== false ? "checked" : ""} /> wait for it</label>`,
+          "On: the next row starts when the jump or motion has ended (a slam wind-up: once it leans back). Off: the next row starts with it."
         )}</div>`,
         `<div class="oni-event-row-token-show-wrap">${kit.field(
           "Fade in (ms)",
@@ -672,7 +1106,16 @@
       const tintEl = body.querySelector(".oni-event-row-token-tint");
       const visibilityEl = body.querySelector(".oni-event-row-token-visibility");
       const pictureEl = body.querySelector(".oni-event-row-token-picture");
+      const motionEl = body.querySelector(".oni-event-row-token-motion");
       const sync = () => {
+        const jump = visibilityEl.value === "jump";
+        const motion = jump ? "none" : motionEl.value;
+        body.querySelector(".oni-event-row-token-motion-wrap").hidden = jump;
+        body.querySelector(".oni-event-row-token-down-wrap").hidden = motion !== "trip";
+        body.querySelector(".oni-event-row-token-strength-wrap").hidden = motion !== "jolt" && !SLAMS[motion];
+        body.querySelector(".oni-event-row-token-slam-wrap").hidden = motion !== "slamStrike" && motion !== "slamFull";
+        body.querySelector(".oni-event-row-token-sound-wrap").hidden = motion !== "trip" && motion !== "jolt";
+        body.querySelector(".oni-event-row-token-wait-wrap").hidden = !jump && motion === "none";
         body.querySelector(".oni-event-row-token-picture-wrap").hidden = pictureEl.value !== "set";
         body.querySelector(".oni-event-row-token-color-wrap").hidden = tintEl.value !== "set";
         body.querySelector(".oni-event-row-token-tint-fade-wrap").hidden = tintEl.value === "keep" || visibilityEl.value === "jump";
@@ -682,11 +1125,17 @@
       tintEl.addEventListener("change", sync);
       visibilityEl.addEventListener("change", sync);
       pictureEl.addEventListener("change", sync);
+      motionEl.addEventListener("change", sync);
       sync();
 
       return body;
     },
     collectFields: (rowEl, kit) => ({
+      ...motionFields(kit.readText(rowEl, ".oni-event-row-token-motion", "none")),
+      downMs: downMsOf(kit.readNumber(rowEl, ".oni-event-row-token-down", 1000)),
+      strength: strengthOf(kit.readNumber(rowEl, ".oni-event-row-token-strength", 1)),
+      slamFx: kit.readText(rowEl, ".oni-event-row-token-slam-fx", "").trim(),
+      motionSound: !!kit.own(rowEl, ".oni-event-row-token-motion-sound")?.checked,
       picture: pick(PICTURE, kit.readText(rowEl, ".oni-event-row-token-picture", "keep")),
       pictureSrc: kit.readText(rowEl, ".oni-event-row-token-picture-src", "").trim(),
       name: kit.readText(rowEl, ".oni-event-row-token-name", "").trim(),
@@ -1023,6 +1472,62 @@
     return copies.length;
   }
 
+  // Gather back with a walk (the mockup's r12, PS1 Final Fantasy style): the
+  // others walk into Member 1, each 90 ms after the last, and fade out as they
+  // arrive; then the party token takes Member 1's place (put there and shown in
+  // the same update as Member 1's copy goes, so nothing blinks) and faces down.
+  const GATHER = { staggerMs: 90, sideOffsetPx: 6, dropPx: 2, minSpeed: 40, settleMs: 60 };
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  /** Where a member walking in from `from` stops: beside Member 1 (`lead`), on the side it comes from. Plain, for the tests. */
+  function gatherSpot(lead, from) {
+    return { x: lead.x + (from.x < lead.x ? -GATHER.sideOffsetPx : GATHER.sideOffsetPx), y: lead.y + GATHER.dropPx };
+  }
+
+  async function gatherWalk(scene, party, row, sourceId) {
+    const ms = spreadFadeOf(row?.fadeMs);
+    const speed = Math.max(GATHER.minSpeed, spreadWalkOf(row?.walkSpeed));
+    const copies = spreadCopies(scene);
+    const leadId = window.oni.EventSystem.GameState?.partyMembers?.()?.[0]?.id;
+    const lead = copies.find(t => leadId && t.actorId === leadId) ?? copies[0];
+    if (!lead) return gatherParty(scene, party, ms);
+
+    const grid = scene.grid.size;
+    const centre = (d) => ({ x: d.x + (d.width * grid) / 2, y: d.y + (d.height * grid) / 2 });
+    const at = centre(lead);
+    const walkers = copies.filter(t => t !== lead && !t.hidden && Logic.toNumber(t.alpha, 1) > 0);
+    await Promise.all(walkers.map(async (doc, i) => {
+      if (i) await sleep(i * GATHER.staggerMs);
+      const from = centre(doc);
+      const to = gatherSpot(at, from);
+      const dist = Math.hypot(to.x - from.x, to.y - from.y);
+      if (dist >= 1) {
+        const duration = Math.max(1, Math.round(dist / speed * 1000));
+        await doc.update({ x: Math.round(to.x - (doc.width * grid) / 2), y: Math.round(to.y - (doc.height * grid) / 2) },
+          { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false });
+        await sleep(duration + GATHER.settleMs);
+      }
+      await fadeAlpha(scene, [{ _id: doc.id, alpha: 0 }], ms);
+    }));
+
+    if (party) {
+      const keep = party.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG);
+      await scene.updateEmbeddedDocuments("Token", [
+        {
+          _id: party.id,
+          x: Math.round(at.x - (party.width * grid) / 2),
+          y: Math.round(at.y - (party.height * grid) / 2),
+          alpha: keep ? Logic.toNumber(keep.alpha, 1) : (Logic.toNumber(party.alpha, 1) || 1)
+        },
+        { _id: lead.id, alpha: 0 }
+      ], { animate: false, pan: false });
+      if (keep) await party.unsetFlag(MODULE_ID, SPREAD_HOME_FLAG);
+    }
+    await scene.deleteEmbeddedDocuments("Token", copies.map(t => t.id));
+    if (party) await faceAll(scene, [party], "down", sourceId);
+    return copies.length;
+  }
+
   const spreadWalkOf = (value) => Math.max(0, Math.min(600, Logic.toNumber(value, 0)));
   const NO_HUD = () => CONST.TOKEN_DISPLAY_MODES?.NONE ?? 0;
 
@@ -1120,15 +1625,20 @@
     label: "Spread Party",
     category: "Token",
     defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 0, facing: "up" },
-    summary: (row) => pickSpreadMode(row?.mode) === "gather"
-      ? "gather back into the party token"
-      : `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`,
+    summary: (row) => {
+      if (pickSpreadMode(row?.mode) !== "gather") return `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`;
+      const speed = spreadWalkOf(row?.walkSpeed);
+      return speed > 0 ? `walk back into member 1 at ${Math.max(GATHER.minSpeed, speed)} px a second` : "gather back into the party token";
+    },
     execute: async (row, context) => {
       const scene = game.scenes?.get(context?.sceneId) ?? canvas?.scene ?? null;
       const party = scene?.tokens?.get(context?.tokenId) ?? null;
       const mode = pickSpreadMode(row?.mode);
       if (mode === "gather") {
-        const n = await gatherParty(scene, party, spreadFadeOf(row?.fadeMs));
+        // Walk 0 (every row saved before the walk-in): as before, at once.
+        const n = spreadWalkOf(row?.walkSpeed) > 0
+          ? await gatherWalk(scene, party, row, context?.tileId)
+          : await gatherParty(scene, party, spreadFadeOf(row?.fadeMs));
         return { ok: true, type: "spreadParty", gathered: n };
       }
       if (!party) {
@@ -1145,13 +1655,14 @@
           `<select class="oni-event-row-spread-mode">${kit.options(SPREAD_MODES, pickSpreadMode(row.mode))}</select>`,
           "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Gather before the event ends or a battle starts."
         ),
+        kit.field(
+          "Walk (px a second)",
+          kit.numberInput("oni-event-row-spread-walk", spreadWalkOf(row.walkSpeed)),
+          "Spread out, above 0: they all start on the party sprite and walk to their places in their walk art, JRPG style (80 is a slow walk); 0: each fades in at its place. Gather back, above 0: the others walk into party member 1 and fade out as they arrive, then the party token stands where member 1 is, facing down; 0: the tokens fade out and the party token fades back where it stood."
+        ),
         `<div class="oni-event-row-spread-gap-wrap">${kit.field(
           "Space between (px)",
           kit.numberInput("oni-event-row-spread-gap", Logic.toNumber(row.gapPx, 64))
-        )}${kit.field(
-          "Walk out (px a second)",
-          kit.numberInput("oni-event-row-spread-walk", spreadWalkOf(row.walkSpeed)),
-          "Above 0: they all start on the party sprite and walk to their places in their walk art, JRPG style (80 is a slow walk). 0: each fades in at its place."
         )}${kit.field(
           "Then face",
           `<select class="oni-event-row-spread-facing">${kit.options(FACINGS.filter(([k]) => NAMED_FACINGS.includes(k)), NAMED_FACINGS.includes(row.facing) ? row.facing : "up")}</select>`
@@ -1185,7 +1696,23 @@
     takeHeld,
     towardFacing,
     mixColor,
-    poseUpdate
+    poseUpdate,
+    nameWithVars,
+    motionOf,
+    motionPose,
+    motionSteps,
+    motionMs,
+    motionMessage,
+    motionMedia,
+    motionKeyOf,
+    motionFields,
+    tripSteps,
+    joltSteps,
+    slamSteps,
+    slamTip,
+    gatherSpot,
+    GATHER,
+    KIND_MOTION
   };
   console.debug(INSTALL_TAG, "Installed.");
 })();

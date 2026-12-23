@@ -19,8 +19,10 @@
  *                  theatre scene (no party token) is fine.
  * - Move Token     walk the party or a named token through markers / points,
  *                  animated, at a set speed, and wait until it arrives.
- * - Name Input     the main controller types a name in a JRPG name panel; it is
- *                  stored as a text variable, and can rename the party.
+ * - Name Input     the main controller types a name in a JRPG name panel (or,
+ *                  for one party member, that member's player types); it is
+ *                  stored as a text variable, and can rename the party (or
+ *                  that character).
  * - Recover All    whole party to full HP and MP, ailments cured, quietly.
  *
  * How it fits together:
@@ -87,12 +89,20 @@
     return out;
   }
 
-  // "Kid Start; 1030, 900; Crowd Spot" -> [{ mark } | { x, y }]
+  // "Kid Start; 1030, 900; Crowd Spot; @Carriage -74 45" -> [{ mark } | { x, y } | { mark, dx, dy }]
+  // "@Carriage -74 45": that token's centre moved by -74, 45 map px, read when
+  // the row starts (the door of a carriage that is still rolling); "@Carriage"
+  // alone is its centre.
   function parseWaypoints(text) {
     const out = [];
     for (const part of String(text ?? "").split(/[;\n]/)) {
       const raw = part.trim();
       if (!raw) continue;
+      const off = raw.match(/^@\s*(.+?)(?:\s+([+-]?\d+(?:\.\d+)?)\s*[\s,]\s*([+-]?\d+(?:\.\d+)?))?$/);
+      if (off) {
+        out.push({ mark: off[1].trim(), dx: off[2] === undefined ? 0 : Number(off[2]), dy: off[3] === undefined ? 0 : Number(off[3]) });
+        continue;
+      }
       const m = raw.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
       out.push(m ? { x: Number(m[1]), y: Number(m[2]) } : { mark: raw });
     }
@@ -134,8 +144,12 @@
   // ------------------------------------------------------------
   // Shared lookups
   // ------------------------------------------------------------
+  // A name may come from a variable when the row runs ({var:Dodge 1}); Set
+  // Token's resolver (event-rows-token.js), or the name as it is without it.
+  const nameWithVars = (raw) => window.oni.EventSystem.RowsToken?.nameWithVars?.(raw) ?? String(raw ?? "");
+
   function tokensNamed(scene, name) {
-    const wanted = String(name ?? "").trim().toLowerCase();
+    const wanted = nameWithVars(name).trim().toLowerCase();
     if (!wanted) return [];
     return (scene?.tokens?.contents ?? []).filter(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
@@ -490,7 +504,10 @@
   async function executeMove(row, context) {
     const scene = canvas?.scene;
     const doc = moveDoc(row, scene, context);
-    if (!doc) return { ok: false, reason: "noToken" };
+    if (!doc) {
+      if (row.target === "token") console.warn(INSTALL_TAG, `Move Token: no token named "${nameWithVars(row.name)}".`);
+      return { ok: false, reason: "noToken" };
+    }
     const g = scene.grid.size;
     const w = doc.width * g, h = doc.height * g;
 
@@ -498,7 +515,11 @@
     const steps = [];
     for (const wp of parseWaypoints(row.path)) {
       let to = null;
-      if (wp.mark) { const m = tokensNamed(scene, wp.mark).find(t => t.id !== doc.id); to = m ? centerOf(m, scene) : null; }
+      if (wp.mark) {
+        const m = tokensNamed(scene, wp.mark).find(t => t.id !== doc.id);
+        const c = m ? centerOf(m, scene) : null;
+        to = c ? { x: c.x + (wp.dx ?? 0), y: c.y + (wp.dy ?? 0) } : null;
+      }
       else to = { x: wp.x, y: wp.y };
       if (!to) { console.warn(INSTALL_TAG, `Move Token: no marker "${wp.mark}".`); continue; }
       steps.push(to);
@@ -511,7 +532,8 @@
         const duration = Math.max(80, Math.round(dist / row.speed * 1000));
         await doc.update({ x: Math.round(to.x - w / 2), y: Math.round(to.y - h / 2) },
           { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false });
-        await sleep(duration + 40);
+        // The players' walk stands still during a freeze frame: the next leg waits for it.
+        await (window.oni.EventSystem.RowsMedia?.sceneSleep?.(context?.tileId, duration + 40) ?? sleep(duration + 40));
         cur = to;
       }
       // A heavy landing: Jump To's dust at its feet, on every screen.
@@ -537,9 +559,9 @@
         kit.field("Who", `<div class="oni-event-inline-row">
             <select class="oni-mt-target">${kit.options(MOVE_TARGETS, row.target)}</select>
             <input type="text" class="oni-mt-name oni-grow" value="${kit.escapeHTML(row.name)}" placeholder="Token name" />
-          </div>`),
+          </div>`, "A name can come from a variable when the row runs: {var:Dodge 1}."),
         kit.field("Path", `<input type="text" class="oni-mt-path oni-grow" value="${kit.escapeHTML(row.path)}" placeholder="Kid Start; 1030, 900; Crowd Spot" />`,
-          "Marker token names or x, y points, separated by ;. Walks them in order."),
+          "Marker token names or x, y points, separated by ;. Walks them in order. @Carriage -74 45 is that token's centre moved by that many map px, read when the row starts (the door of a carriage still rolling)."),
         kit.field("Speed", `<div class="oni-event-inline-row">${kit.numberInput("oni-mt-speed", row.speed, { min: 40, max: 2000, step: 10 })}
             <span>px per second (240 walk, 600+ run)</span>
             <label><input type="checkbox" class="oni-mt-wait" ${row.wait ? "checked" : ""} /> wait until it arrives</label></div>`),
@@ -564,11 +586,18 @@
   // ------------------------------------------------------------
   // Name Input
   // ------------------------------------------------------------
+  // Two kinds. The party (as it always was): the main controller types, and the
+  // name can rename the party database actor. One party member: that member's
+  // player types on their own client (the others watch the panel; the GM types
+  // for a player who is not online, or takes over with "Type for them"), it
+  // starts from the character's current name, and can rename that character.
   const KIND_NAME_OPEN = "story.name.open";
   const KIND_NAME_CLOSE = "story.name.close";
   const REQUEST_NAME = "story.name";
   const STYLE_ID = "oni-story-name-style";
-  const pendingNames = new Map();
+  const pendingNames = new Map();   // sourceId -> { resolve, member, typerId }
+  const NAME_TARGETS = [["party", "The party (the main controller types)"], ["member", "One party member (their player types)"]];
+  const MAX_MEMBERS = 4;
 
   function injectNameStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -579,7 +608,9 @@
   width: min(560px, 92vw); background: linear-gradient(#1d2a4a, #121a33); border: 3px solid #d9c690; border-radius: 10px;
   padding: 14px 16px; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-family: "Signika", sans-serif; }
 #oni-story-name h4 { margin: 0 0 8px; font: 700 18px "Cinzel", serif; color: #f4e3a6; border: 0; }
+#oni-story-name .sub { margin: -4px 0 8px; font-size: 13px; color: #c9c3b0; }
 #oni-story-name .f { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.08); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+#oni-story-name .f img { width: 56px; height: 56px; object-fit: cover; object-position: top; border-radius: 6px; border: 2px solid #d9c690; flex: 0 0 auto; }
 #oni-story-name input { flex: 1; background: transparent; border: 0; border-bottom: 2px solid #f4e3a6; color: #fff;
   font: 700 22px "Cinzel", serif; letter-spacing: .08em; height: auto; box-shadow: none; }
 #oni-story-name .g { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; margin-bottom: 10px; }
@@ -587,35 +618,87 @@
 #oni-story-name .g button:hover { background: rgba(244,227,166,.25); }
 #oni-story-name .r { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #c9c3b0; align-items: center; }
 #oni-story-name .r button { background: #f4e3a6; color: #1d2a4a; padding: 6px 16px; font-weight: 700; }
-#oni-story-name.watch input, #oni-story-name.watch .g, #oni-story-name.watch .r button { pointer-events: none; opacity: .75; }`;
+#oni-story-name.watch input, #oni-story-name.watch .g, #oni-story-name.watch .r button { pointer-events: none; opacity: .75; }
+#oni-story-name.watch .r button[data-take] { pointer-events: auto; opacity: 1; }`;
     document.head.appendChild(s);
   }
 
   function closeNamePanel() { document.getElementById("oni-story-name")?.remove(); }
 
+  /**
+   * Who types for one member: the user id of the online player who decides for
+   * that character (the shared Spectator rule: the player whose character it
+   * is, else an explicit owner; spectators never), or null when none is online
+   * (the GM types). users: game.users' list. Plain, for the tests.
+   */
+  function memberTyperId(actor, users, spectator = globalThis.FUCompanion?.api?.Spectator) {
+    if (!actor) return null;
+    if (spectator?.deciderUserIdForActor) return spectator.deciderUserIdForActor(actor, { requireActive: true }) ?? null;
+    const pool = (users ?? []).filter(u => u && !u.isGM && u.active);
+    const linked = pool.find(u => u.character?.id === actor.id);
+    if (linked) return linked.id;
+    const owner = pool.filter(u => (actor.ownership?.[u.id] ?? 0) >= 3).sort((a, b) => String(a.id).localeCompare(String(b.id)))[0];
+    return owner?.id ?? null;
+  }
+
+  /** Who may type in the panel on this client. member: the open message's member part, or null for the party panel. */
+  function mayTypeName(member, user, localInteractor) {
+    if (!member) return !!user?.isGM || !!localInteractor;
+    if (member.typerId) return user?.id === member.typerId;
+    return !!user?.isGM;
+  }
+
+  /** Whether a name sent by userId is taken for this pending panel. isInteractor: the party panel's rule. */
+  async function nameSenderAllowed(entry, userId, user, isInteractor) {
+    if (!entry) return false;
+    if (!entry.member) return !!(await isInteractor?.(userId));
+    if (user?.isGM) return true;
+    return !!entry.typerId && userId === entry.typerId;
+  }
+
   Client.register(KIND_NAME_OPEN, (data, info) => {
     injectNameStyle();
     closeNamePanel();
-    const mayType = game.user?.isGM || !!flow()?.isLocalUserInteractor?.();
+    const member = data.member && typeof data.member === "object" ? data.member : null;
+    let mayType = mayTypeName(member, game.user, flow()?.isLocalUserInteractor?.());
     const el = document.createElement("div");
     el.id = "oni-story-name";
-    if (!mayType) el.classList.add("watch");
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
-    el.innerHTML = `<h4></h4>
-      <div class="f"><input type="text" maxlength="${data.max ?? 16}" /></div>
+    el.innerHTML = `<h4></h4>${member ? `<div class="sub"></div>` : ""}
+      <div class="f">${member?.img ? `<img alt="" />` : ""}<input type="text" maxlength="${data.max ?? 16}" /></div>
       <div class="g">${letters.map(l => `<button type="button" data-l="${l}">${l}</button>`).join("")}</div>
-      <div class="r"><span class="who"></span><span><button type="button" data-del>Del</button> <button type="button" data-ok>OK</button></span></div>`;
+      <div class="r"><span class="who"></span><span><button type="button" data-take hidden>Type for them</button> <button type="button" data-del>Del</button> <button type="button" data-ok>OK</button></span></div>`;
     el.querySelector("h4").textContent = data.prompt || "Please enter a name";
-    el.querySelector(".who").textContent = mayType ? "Type with the keyboard or pick letters" : "The main controller is typing…";
+    if (member) {
+      el.querySelector(".sub").textContent = `Party member ${member.slot} of ${member.of} · ${member.name}`;
+      if (member.img) el.querySelector(".f img").src = member.img;
+    }
+    const who = el.querySelector(".who");
+    const take = el.querySelector("[data-take]");
     const inp = el.querySelector("input");
     inp.value = data.initial ?? "";
+    const setMode = () => {
+      el.classList.toggle("watch", !mayType);
+      take.hidden = mayType || !(member && game.user?.isGM);
+      if (mayType) {
+        who.textContent = member && !member.typerId && game.user?.isGM
+          ? `${member.name}'s player is not online: type it for them`
+          : "Type with the keyboard or pick letters";
+      } else {
+        who.textContent = member ? `${member.typerName || `${member.name}'s player`} is typing…` : "The main controller is typing…";
+      }
+    };
+    setMode();
     const send = () => {
+      if (!mayType) return;
       const v = inp.value.trim() || String(data.initial ?? "").trim();
       if (!v) return;
       flow()?.request?.(REQUEST_NAME, { sourceId: info.sourceId, name: v });
     };
     el.addEventListener("click", (ev) => {
       const t = ev.target;
+      if (t.hasAttribute?.("data-take")) { mayType = true; setMode(); inp.focus(); return; }
+      if (!mayType) return;
       if (t.dataset?.l && inp.value.length < (data.max ?? 16)) inp.value += t.dataset.l;
       if (t.hasAttribute?.("data-del")) inp.value = inp.value.slice(0, -1);
       if (t.hasAttribute?.("data-ok")) send();
@@ -632,8 +715,9 @@
   });
 
   Hooks.once("ready", () => flow()?.onRequest?.(REQUEST_NAME, async (data, userId) => {
-    if (!(await flow()?.isUserInteractor?.(userId))) return;
-    pendingNames.get(String(data?.sourceId || ""))?.(String(data?.name ?? "").slice(0, 32));
+    const entry = pendingNames.get(String(data?.sourceId || ""));
+    if (!(await nameSenderAllowed(entry, userId, game.users?.get(userId), flow()?.isUserInteractor))) return;
+    entry.resolve(String(data?.name ?? "").slice(0, 32));
   }));
 
   function prepareName(row) {
@@ -643,6 +727,9 @@
     row.renameParty = row.renameParty === true;
     row.suffix = String(row.suffix ?? " Party");
     row.max = Math.max(1, Math.min(32, Math.round(Logic.toNumber(row.max, 16))));
+    row.target = row.target === "member" ? "member" : "party";
+    row.member = Math.max(1, Math.min(MAX_MEMBERS, Math.round(Logic.toNumber(row.member, 1))));
+    row.renameMember = row.renameMember !== false;
   }
 
   function currentPartyName(suffix) {
@@ -650,19 +737,51 @@
     return suffix && name.endsWith(suffix) ? name.slice(0, -suffix.length) : name;
   }
 
+  // Renames a member's character, its prototype token when it carried the old
+  // name, and its tokens on this scene that carry the old name (Spread Party's
+  // copies), so later rows find it by either name.
+  async function renameMember(actor, name, scene) {
+    const old = String(actor.name ?? "");
+    if (!name || name === old) return;
+    const update = { name };
+    if (String(actor.prototypeToken?.name ?? "") === old) update["prototypeToken.name"] = name;
+    await actor.update(update);
+    const toks = (scene?.tokens?.contents ?? []).filter(t => t.actorId === actor.id && String(t.name ?? "") === old);
+    if (toks.length) await scene.updateEmbeddedDocuments("Token", toks.map(t => ({ _id: t.id, name })));
+  }
+
   async function executeName(row, context) {
     const id = String(context?.tileId || "");
     const f = flow();
     if (!id || !f) return { ok: false, reason: "noFlow" };
+
+    let member = null;
+    let memberInfo = null;
+    if (row.target === "member") {
+      const members = gameState()?.partyMembers?.() ?? [];
+      member = members[row.member - 1] ?? null;
+      if (!member) {
+        console.warn(INSTALL_TAG, `Name Input: no party member ${row.member}; passed over.`);
+        ui.notifications?.warn?.(`Event: Name Input has no party member ${row.member}. That row was skipped.`);
+        return { ok: false, type: "nameInput", reason: "noMember" };
+      }
+      const typerId = memberTyperId(member, game.users?.contents ?? []);
+      memberInfo = {
+        slot: row.member, of: members.length, name: String(member.name ?? ""), img: String(member.img ?? ""),
+        typerId, typerName: typerId ? String(game.users?.get(typerId)?.name ?? "") : ""
+      };
+    }
+
     const stored = String(gameState()?.getVariableText?.(row.variable) ?? "").trim();
-    const initial = stored || (row.initialFrom === "party" ? currentPartyName(row.suffix) : "");
+    const current = member ? String(member.name ?? "") : currentPartyName(row.suffix);
+    const initial = stored || (row.initialFrom === "party" ? current : "");
 
     f.hold(id);
     let offAbort = null;
     const name = await new Promise((resolve) => {
-      pendingNames.set(id, resolve);
+      pendingNames.set(id, { resolve, member: !!member, typerId: memberInfo?.typerId ?? null });
       offAbort = f.onAbort(id, () => resolve(null));
-      Client.run(id, KIND_NAME_OPEN, { prompt: row.prompt, initial, max: row.max });
+      Client.run(id, KIND_NAME_OPEN, { prompt: row.prompt, initial, max: row.max, member: memberInfo });
     });
     offAbort?.();
     pendingNames.delete(id);
@@ -671,7 +790,9 @@
     if (name === null) return { ok: true, type: "nameInput", aborted: true };
 
     await gameState()?.setVariableText?.(row.variable, name);
-    if (row.renameParty) {
+    if (member) {
+      if (row.renameMember) await renameMember(member, name, game.scenes?.get(context?.sceneId) ?? canvas?.scene ?? null);
+    } else if (row.renameParty) {
       const party = gameState()?.partyActor?.();
       if (party) await party.update({ name: `${name}${row.suffix}` });
     }
@@ -682,20 +803,52 @@
     type: "nameInput",
     label: "Name Input",
     category: "Party",
-    defaultData: { type: "nameInput", prompt: "Please enter your party's name", variable: "Party Name", initialFrom: "party", renameParty: true, suffix: " Party", max: 16 },
+    defaultData: {
+      type: "nameInput", prompt: "Please enter your party's name", variable: "Party Name", initialFrom: "party", renameParty: true, suffix: " Party", max: 16,
+      target: "party", member: 1, renameMember: true
+    },
     prepare: prepareName,
-    summary: (row) => `→ {var:${row?.variable || "?"}}${row?.renameParty ? " + rename party" : ""}`,
+    summary: (row) => {
+      if (row?.target === "member") {
+        const n = Math.max(1, Math.min(MAX_MEMBERS, Math.round(Logic.toNumber(row?.member, 1))));
+        return `party member ${n} → {var:${row?.variable || "?"}}${row?.renameMember !== false ? " + rename them" : ""}`;
+      }
+      return `→ {var:${row?.variable || "?"}}${row?.renameParty ? " + rename party" : ""}`;
+    },
     execute: executeName,
-    buildFields: (row, kit) => kit.fields(
-      kit.field("Prompt", `<input type="text" class="oni-ni-prompt oni-grow" value="${kit.escapeHTML(row.prompt)}" />`),
-      kit.field("Store in", kit.nameInput("oni-ni-var", row.variable, "variable"), "A text variable; print it in any line with {var:Party Name}."),
-      kit.field("Start from", `<select class="oni-ni-initial">${kit.options([["party", "The party's current name"], ["blank", "Blank"]], row.initialFrom)}</select>`),
-      kit.field("Party", `<div class="oni-event-inline-row">
+    buildFields: (row, kit) => {
+      const body = kit.fields(
+        kit.field("Who names", `<div class="oni-event-inline-row">
+            <select class="oni-ni-target">${kit.options(NAME_TARGETS, row.target === "member" ? "member" : "party")}</select>
+            <span class="oni-ni-member-wrap">number ${kit.numberInput("oni-ni-member", Math.max(1, Math.min(MAX_MEMBERS, Math.round(Logic.toNumber(row.member, 1)))), { min: 1, max: MAX_MEMBERS, step: 1 })}</span></div>`,
+          "One party member: the panel opens for that character's player (the party sheet's member slot); everyone else watches it. If that player is not online, the GM types; the GM can also take over with Type for them."),
+        kit.field("Prompt", `<input type="text" class="oni-ni-prompt oni-grow" value="${kit.escapeHTML(row.prompt)}" />`),
+        kit.field("Store in", kit.nameInput("oni-ni-var", row.variable, "variable"), "A text variable; print it in any line with {var:Party Name}."),
+        kit.field("Start from", `<select class="oni-ni-initial">${kit.options([["party", "The current name (the party's, or the member's)"], ["blank", "Blank"]], row.initialFrom)}</select>`,
+          "A name already stored in the variable comes first."),
+        `<div class="oni-ni-party-wrap">${kit.field("Party", `<div class="oni-event-inline-row">
           <label><input type="checkbox" class="oni-ni-rename" ${row.renameParty ? "checked" : ""} /> rename the party database actor to the name +</label>
-          <input type="text" class="oni-ni-suffix" value="${kit.escapeHTML(row.suffix)}" style="max-width:8em" /></div>`),
-      kit.field("Max letters", kit.numberInput("oni-ni-max", row.max, { min: 1, max: 32, step: 1 }))
-    ),
+          <input type="text" class="oni-ni-suffix" value="${kit.escapeHTML(row.suffix)}" style="max-width:8em" /></div>`)}</div>`,
+        `<div class="oni-ni-rename-member-wrap">${kit.field("Character",
+          `<label><input type="checkbox" class="oni-ni-rename-member" ${row.renameMember !== false ? "checked" : ""} /> rename the character to the name</label>`,
+          "Its tokens on this scene that carry the old name are renamed too.")}</div>`,
+        kit.field("Max letters", kit.numberInput("oni-ni-max", row.max, { min: 1, max: 32, step: 1 }))
+      );
+      const targetEl = body.querySelector(".oni-ni-target");
+      const sync = () => {
+        const one = targetEl.value === "member";
+        body.querySelector(".oni-ni-member-wrap").hidden = !one;
+        body.querySelector(".oni-ni-party-wrap").hidden = one;
+        body.querySelector(".oni-ni-rename-member-wrap").hidden = !one;
+      };
+      targetEl.addEventListener("change", sync);
+      sync();
+      return body;
+    },
     collectFields: (rowEl, kit) => ({
+      target: kit.readText(rowEl, ".oni-ni-target", "party") === "member" ? "member" : "party",
+      member: Math.max(1, Math.min(MAX_MEMBERS, Math.round(kit.readNumber(rowEl, ".oni-ni-member", 1)))),
+      renameMember: !!kit.own(rowEl, ".oni-ni-rename-member")?.checked,
       prompt: kit.readText(rowEl, ".oni-ni-prompt", "").trim(),
       variable: kit.readText(rowEl, ".oni-ni-var", "Party Name").trim(),
       initialFrom: kit.readText(rowEl, ".oni-ni-initial", "party"),
@@ -772,6 +925,6 @@
     collectFields: () => ({})
   });
 
-  window.oni.EventSystem.RowsStory = { installed: true, parseEnemyList, resolveEnemyActor, parseWaypoints, battleBranch, loopStep, returnPoint };
+  window.oni.EventSystem.RowsStory = { installed: true, parseEnemyList, resolveEnemyActor, parseWaypoints, battleBranch, loopStep, returnPoint, memberTyperId, mayTypeName, nameSenderAllowed };
   console.debug(INSTALL_TAG, "Installed.");
 })();

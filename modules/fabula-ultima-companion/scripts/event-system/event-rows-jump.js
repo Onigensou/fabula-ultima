@@ -24,8 +24,10 @@
  *   The copy grows or shrinks by the depth factor of the two ends.
  * - A path line is a marker token's name (a hidden one works), "x, y", or
  *   "party:dx,dy": where the party token stands when the row starts, moved by
- *   dx, dy map px and kept inside the scene. Markers sit on the stones; the last
- *   line is where the party lands.
+ *   dx, dy map px and kept inside the scene. "@Carriage -74 -85": that token's
+ *   centre moved by dx, dy, read when the row starts. Markers sit on the stones;
+ *   the last line is where the party lands. A jumper's name can come from a
+ *   variable ({var:Board 1}).
  * - Bobbing stones (map-system/tile-bob.js) dip when a foot lands on them.
  * - Two more styles. Leap out: crouch, then launch straight up out of the
  *   camera's view, and the token is hidden where it stood (the path is not
@@ -232,8 +234,12 @@
     try { rt.ggDust(x, y, rt.dustSize(heightPx, landing), landing, sourceId ?? ""); } catch (_) {}
   }
 
+  // A name may come from a variable when the row runs ({var:Dodge 1}); Set
+  // Token's resolver (event-rows-token.js), or the name as it is without it.
+  const nameWithVars = (raw) => rowsToken()?.nameWithVars?.(raw) ?? String(raw ?? "");
+
   function tokensNamed(scene, name) {
-    const wanted = String(name ?? "").trim().toLowerCase();
+    const wanted = nameWithVars(name).trim().toLowerCase();
     if (!wanted) return [];
     return (scene?.tokens?.contents ?? []).filter(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
@@ -269,6 +275,16 @@
     };
   }
 
+  // "@Carriage -74 -85" -> { name: "Carriage", dx: -74, dy: -85 }: that token's
+  // centre, moved by dx, dy map px, read when the row starts (the door of a
+  // carriage that is still rolling). "@Carriage" alone is its centre. null when
+  // the line is not one.
+  function parseTokenOffset(line) {
+    const m = String(line).match(/^\s*@\s*(.+?)(?:\s+([+-]?\d+(?:\.\d+)?)\s*[\s,]\s*([+-]?\d+(?:\.\d+)?))?\s*$/);
+    if (!m) return null;
+    return { name: m[1].trim(), dx: m[2] === undefined ? 0 : Number(m[2]), dy: m[3] === undefined ? 0 : Number(m[3]) };
+  }
+
   const resolvePath = (scene, lines, party = null, self = null) => pathLines(lines).map(line => ({ line, at: resolvePoint(scene, line, party, self) }));
 
   // A path line as a map point (the centre a token lands on), or null.
@@ -286,6 +302,13 @@
         if (ref && c.x < centerOf(ref).x) dx = -dx;
       }
       return { ...clampToScene(scene, c.x + dx, c.y + rel.dy), label: line };
+    }
+    const off = parseTokenOffset(line);
+    if (off) {
+      const ref = tokensNamed(scene, off.name)[0];
+      if (!ref) return null;
+      const c = centerOf(ref);
+      return { x: c.x + off.dx, y: c.y + off.dy, label: line };
     }
     const m = String(line).match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
     if (m) return { x: Number(m[1]), y: Number(m[2]), label: line };
@@ -1270,7 +1293,7 @@
   }
 
   window.oni.EventSystem.Jump = {
-    hop, teleport, levitate, slip, path: jumpPath, leapOut, dropIn, resolvePoint, resolvePath, parsePartyOffset, clampToScene,
+    hop, teleport, levitate, slip, path: jumpPath, leapOut, dropIn, resolvePoint, resolvePath, parsePartyOffset, parseTokenOffset, clampToScene,
     slipAngle, HOP, LEAP, DROP, TELE, LEVITATE, SLIP, LEAP_MS, DROP_MS, SLIP_MS
   };
 
@@ -1381,7 +1404,8 @@
         ),
         `<div class="oni-event-row-jump-name-wrap">${kit.field(
           "Token names",
-          `<input type="text" class="oni-event-row-jump-name" value="${kit.escapeHTML(row.name ?? "")}" placeholder="Names of tokens on this scene, separated by commas" />`
+          `<input type="text" class="oni-event-row-jump-name" value="${kit.escapeHTML(row.name ?? "")}" placeholder="Names of tokens on this scene, separated by commas" />`,
+          "A name can come from a variable when the row runs: {var:Board 1}."
         )}</div>`,
         kit.field(
           "Style",
@@ -1390,8 +1414,8 @@
         ),
         `<div class="oni-event-row-jump-path-wrap">${kit.field(
           "Path, in order",
-          `<textarea class="oni-event-textarea oni-event-row-jump-path" rows="4" placeholder="One per line: a marker token's name (hidden is fine), x, y, party:dx,dy or self:dx,dy">${kit.escapeHTML(pathLines(row.path).join("\n"))}</textarea>`,
-          "One hop per line. Put hidden marker tokens on the stones; the last line is where they land. A line like 845, 562 is a map point. A line like party:+86,0 is where the party stands when the row starts, moved by that many map px (kept inside the scene). self:+10,+210 is the same from where the jumper itself stands."
+          `<textarea class="oni-event-textarea oni-event-row-jump-path" rows="4" placeholder="One per line: a marker token's name (hidden is fine), x, y, party:dx,dy, self:dx,dy or @Token dx dy">${kit.escapeHTML(pathLines(row.path).join("\n"))}</textarea>`,
+          "One hop per line. Put hidden marker tokens on the stones; the last line is where they land. A line like 845, 562 is a map point. A line like party:+86,0 is where the party stands when the row starts, moved by that many map px (kept inside the scene). self:+10,+210 is the same from where the jumper itself stands. @Carriage -74 -85 is that token's centre moved by that many map px, read when the row starts (a carriage still rolling)."
         )}</div>`,
         kit.field(
           "Dust",
