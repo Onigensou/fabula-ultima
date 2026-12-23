@@ -55,6 +55,10 @@
 import { spawn, execSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// The localhost-only preload for test servers (see spawnServerNode).
+const BIND_LOCAL = fileURLToPath(new URL("./bind-local.cjs", import.meta.url));
 
 /**
  * Probe the base URL once. Resolves true if the server answered with ANY HTTP
@@ -201,7 +205,11 @@ function spawnServerNode(cfg) {
 
   // --port/--noupnp are runtime-only (verified: options.json unchanged after a
   // boot+shutdown), so passing them never mutates the user's saved config.
+  // Test servers stay on this machine: Foundry v12 has no listen-address option, so the
+  // localhost-only preload pins its listen to 127.0.0.1 (tools/fvtt-playwright/lib/bind-local.cjs;
+  // opt out for one run with FVTT_BIND_ALL=1). The electron launcher (the real desktop app) is left alone.
   const args = [mainJs, `--dataPath=${cfg.dataPath}`, `--port=${portOf(cfg)}`];
+  args.unshift("--require", BIND_LOCAL);
   if (cfg.noupnp !== false) args.push("--noupnp");
 
   const child = spawn(process.execPath, args, {

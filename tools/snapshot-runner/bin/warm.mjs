@@ -26,6 +26,8 @@
 //   - then reset: the documents the last test wrote to go back to the baseline (www/warm.js).
 //
 // The control port is the runner port + 1000. Run from tools/fvtt-playwright, like run.mjs.
+// Both ports listen on 127.0.0.1 only (tools/fvtt-playwright/lib/bind-local.cjs, loaded first).
+import "../../fvtt-playwright/lib/bind-local.cjs";
 import http from "node:http";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { dirname, resolve, extname } from "node:path";

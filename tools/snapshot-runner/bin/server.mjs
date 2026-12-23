@@ -7,6 +7,8 @@
 //   node tools/snapshot-runner/bin/server.mjs [--port 30101] [--code <gitref>] [--snapshot <dir>]
 // --code serves OUR module (modules/fabula-ultima-companion) as it was at a git ref, so the
 // same snapshot can be run on two versions of the code (A/B, no world involved).
+// Listens on 127.0.0.1 only (tools/fvtt-playwright/lib/bind-local.cjs, loaded first).
+import "../../fvtt-playwright/lib/bind-local.cjs";
 import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join, extname, normalize, sep } from "node:path";
