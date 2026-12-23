@@ -16,7 +16,8 @@
  *   party        every member on the party database sheet
  *   member       the member in slot 1-4
  *   pick         the table picks one member from a menu
- *   name         a character by name
+ *   name         a character by name, or by a variable: {var:Dodge 1} (a
+ *                member stored by Pick Party Members, event-rows-party-pick.js)
  *   lastFailed   whoever failed the last Run Check of this run of the event
  *   lastPassed   whoever passed it
  *
@@ -191,6 +192,36 @@
     return game.actors?.find(a => String(a.name ?? "").trim().toLowerCase() === wanted) ?? null;
   }
 
+  // A name may be a variable, {var:Dodge 1} (a member stored by Pick Party
+  // Members or Name Input). -> the name with each variable's text put in, or
+  // "" when a variable in it is not set (nobody, not last time's character).
+  // A name without {var:...} comes back as it is.
+  const VAR_RE = /\{var:[^}]+\}/i;
+  function nameWithVars(raw) {
+    const name = String(raw ?? "").trim();
+    if (!VAR_RE.test(name)) return name;
+    const state = gameState();
+    const read = (n) => String((state?.getVariableText ?? state?.getVariable)?.(n) ?? "");
+    let blank = false;
+    const out = Logic.substituteVars(name, (n) => {
+      const text = read(n);
+      if (!text.trim()) blank = true;
+      return text;
+    });
+    return blank ? "" : out.trim();
+  }
+
+  // A named target. A plain name finds the actor as before. A name from a
+  // variable is looked for in the party first (a member stored by Pick Party
+  // Members), then among all actors.
+  function namedActor(raw, members) {
+    if (!VAR_RE.test(String(raw ?? ""))) return actorByName(raw);
+    const name = nameWithVars(raw);
+    if (!name) return null;
+    const wanted = name.toLowerCase();
+    return (members ?? []).find(a => a && String(a.name ?? "").trim().toLowerCase() === wanted) ?? actorByName(name);
+  }
+
   // The targets of a row -> the actors that roll, each once, in order.
   // Returns { actors, aborted }.
   async function resolveTargets(row, context) {
@@ -210,7 +241,7 @@
           add(members[Logic.toNumber(target.slot, 1) - 1] ?? null);
           break;
         case "name":
-          add(actorByName(target.name));
+          add(namedActor(target.name, members));
           break;
         case "lastFailed":
         case "lastPassed":
@@ -466,7 +497,7 @@
     el.innerHTML = `
       <select class="oni-check-target-kind">${kit.options(TARGET_KINDS, target.kind)}</select>
       <select class="oni-check-target-slot">${kit.options([1, 2, 3, 4].map(n => [String(n), `Slot ${n}`]), String(target.slot ?? 1))}</select>
-      <input type="text" class="oni-check-target-name oni-grow" value="${kit.escapeHTML(target.name ?? "")}" placeholder="Character name" />
+      <input type="text" class="oni-check-target-name oni-grow" value="${kit.escapeHTML(target.name ?? "")}" placeholder="Character name, or {var:Name}" />
       <button type="button" class="oni-check-target-remove" title="Remove this target"><i class="fas fa-trash"></i></button>
     `;
 
@@ -551,7 +582,8 @@
            </div>`,
           `Worked out when the event runs. <b>Main controller's character</b> is the character of whoever
            interacted with the event. A character named twice rolls once. <b>Failed / Passed the last check</b>
-           are the characters of the last Run Check in this event.`
+           are the characters of the last Run Check in this event. A name can be a variable,
+           <b>{var:Name}</b>: a member stored by Pick Party Members.`
         ),
         kit.field(
           "If several roll",
@@ -650,6 +682,7 @@
     splitIndividual,
     splitGroup,
     resolveTargets,
+    nameWithVars,
     // The last check's result, for this run of the event.
     lastCheck,
     rememberCheck,
