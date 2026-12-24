@@ -145,7 +145,10 @@
       member: (name) => isMember(name),
       formTag: (tag, who) => partyFormTag(tag, who),
       // Time / weather (only games with the time system have a clock).
-      timeContext: () => (globalThis.FU?.Time?.enabled ? globalThis.FU.Time.context() : null)
+      timeContext: () => (globalThis.FU?.Time?.enabled ? globalThis.FU.Time.context() : null),
+      // Quest log (only games with it).
+      questStatus: (id) => (globalThis.FU?.Quests?.enabled ? globalThis.FU.Quests.status(id) : null),
+      questObjective: (id, obj) => (globalThis.FU?.Quests?.enabled ? globalThis.FU.Quests.objective(id, obj)?.state ?? null : null)
     };
   }
 

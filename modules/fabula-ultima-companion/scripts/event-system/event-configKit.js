@@ -400,6 +400,8 @@
       [K.FORM, "Polymorph form"],
       // Only games with the time system get the Time check (Dragonslayer's editor is unchanged).
       ...(globalThis.FU?.Time?.enabled || cond.kind === K.TIME ? [[K.TIME, "Time / weather"]] : []),
+      // Only games with the quest log get the Quest check.
+      ...(globalThis.FU?.Quests?.enabled || cond.kind === K.QUEST ? [[K.QUEST, "Quest"]] : []),
       ...(extended ? [
         [K.FABULA, "Controller's Fabula Points"],
         [K.HAS_ITEM, "Party has item"],
@@ -447,6 +449,8 @@
       </span>
 
       ${timeEditor(cond)}
+
+      ${questEditor(cond)}
 
       ${extended ? `
       <span data-kind="${K.FABULA}" class="oni-event-inline-row">
@@ -531,6 +535,28 @@
         <span data-ttest="fog badWeather" class="oni-event-inline-row"><select class="oni-cond-time-want">${options([["yes", "is out"], ["no", "is not out"]], is ? cond.want : "yes")}</select></span>
         <span data-ttest="daysSince" class="oni-event-inline-row">${nameInput("oni-cond-time-switch", is ? cond.name : "", "switch")}</span>
         <span data-ttest="day daysSince" class="oni-event-inline-row"><select class="oni-cond-time-op">${ops}</select>${numberInput("oni-cond-time-value", is ? cond.value : 1, { step: 1 })}</span>
+      </span>`;
+  }
+
+  // The Quest check's inputs: which quest, optionally one objective, and the state.
+  function questEditor(cond) {
+    const K = Logic.CONDITION_KINDS;
+    if (!(globalThis.FU?.Quests?.enabled || cond.kind === K.QUEST)) return "";
+    const is = cond.kind === K.QUEST;
+    const Q = globalThis.FU?.Quests;
+    const known = new Map([...(Q?.defs?.values?.() ?? [])].map(d => [d.id, d.title]));
+    for (const v of Q?.list?.({ gm: true }) ?? []) if (!known.has(v.id)) known.set(v.id, v.title);
+    const cur = is ? cond.quest : "";
+    if (cur && !known.has(cur)) known.set(cur, "(not in this world)");
+    const qOpts = [["", "— pick a quest —"], ...[...known].map(([id, t]) => [id, `${t} (${id})`])];
+    const stateOpts = [["open", "is open (active or ready)"], ["active", "is active"], ["ready", "is ready to report"], ["done", "is done"], ["taken", "was taken (any state)"], ["heard", "is heard, not taken"], ["notGiven", "is not given yet"], ["failed", "failed"], ["missed", "was missed"]];
+    const objStates = [["done", "is done"], ["open", "is open"], ["failed", "failed"]];
+    return `
+      <span data-kind="${K.QUEST}" class="oni-event-inline-row oni-grow" style="flex-wrap:wrap">
+        <select class="oni-cond-quest-id">${options(qOpts, cur)}</select>
+        <input type="text" class="oni-cond-quest-obj" style="width:7em" value="${escapeHTML(is ? cond.obj : "")}" placeholder="objective id (blank = the quest)" title="Leave blank to check the quest itself" />
+        <select class="oni-cond-quest-state">${options(is && cond.obj ? objStates : stateOpts, is ? cond.state : "open")}</select>
+        <select class="oni-cond-quest-want">${options([["yes", "(true)"], ["no", "(not)"]], is ? cond.want : "yes")}</select>
       </span>`;
   }
 
@@ -629,6 +655,8 @@
         return Logic.normalizeCondition({ kind, name: get(".oni-cond-member-name"), want: get(".oni-cond-member-want") });
       case K.FORM:
         return Logic.normalizeCondition({ kind, tag: get(".oni-cond-form-tag"), who: get(".oni-cond-form-who"), want: get(".oni-cond-form-want") });
+      case K.QUEST:
+        return Logic.normalizeCondition({ kind, quest: get(".oni-cond-quest-id"), obj: get(".oni-cond-quest-obj")?.trim(), state: get(".oni-cond-quest-state"), want: get(".oni-cond-quest-want") });
       case K.TIME: {
         const test = get(".oni-cond-time-test");
         const list = condEl.querySelector(`[data-ttest="${test}"]`);

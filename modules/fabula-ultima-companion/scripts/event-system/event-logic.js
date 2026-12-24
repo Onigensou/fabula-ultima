@@ -154,8 +154,13 @@
     ZENIT: "zenit",
     MEMBER: "member",       // a character is in the party
     FORM: "form",           // a party member's Polymorph form has a tag (aquatic, flying…)
-    TIME: "time"            // time of day / weekday / weather / day count (games with the time system)
+    TIME: "time",           // time of day / weekday / weather / day count (games with the time system)
+    QUEST: "quest"          // a quest's state, or one of its objectives (games with the quest log)
   });
+  // What a Quest check can ask. Quest: a status, or "open" (active or ready),
+  // "taken" (given at all, Heard excluded), "notGiven". Objective: open / done / failed.
+  const QUEST_STATES = Object.freeze(["notGiven", "heard", "active", "ready", "open", "taken", "done", "failed", "missed"]);
+  const QUEST_OBJ_STATES = Object.freeze(["done", "open", "failed"]);
   // What a Time check tests. Read through reader.timeContext() (FU.Time.context()).
   const TIME_TESTS = Object.freeze(["period", "weekday", "weather", "fog", "badWeather", "day", "daysSince"]);
   const TIME_PERIODS = Object.freeze(["morning", "afternoon", "evening", "night"]);
@@ -228,6 +233,12 @@
       cond.op = COMPARE_OPS.includes(raw?.op) ? raw.op : ">=";
       cond.value = toNumber(raw?.value, 1);
       cond.name = String(raw?.name ?? "").trim();
+    } else if (kind === CONDITION_KINDS.QUEST) {
+      cond.quest = String(raw?.quest ?? "").trim();
+      cond.obj = String(raw?.obj ?? "").trim();
+      const states = cond.obj ? QUEST_OBJ_STATES : QUEST_STATES;
+      cond.state = states.includes(raw?.state) ? raw.state : (cond.obj ? "done" : "open");
+      cond.want = raw?.want === "no" ? "no" : "yes";
     } else if (kind === CONDITION_KINDS.FORM) {
       cond.tag = String(raw?.tag ?? "").trim().toLowerCase();
       cond.who = FORM_WHO.includes(raw?.who) ? raw.who : "any";
@@ -343,8 +354,23 @@
         return !!call("formTag", cond.tag, cond.who) === (cond.want === "yes");
       case CONDITION_KINDS.TIME:
         return evalTime(cond, call("timeContext"));
+      case CONDITION_KINDS.QUEST:
+        return evalQuest(cond, call) === (cond.want === "yes");
       default:
         return true;
+    }
+  }
+
+  // A Quest check. reader.questStatus(id) -> status | null, reader.questObjective(id, obj) -> open | done | failed | null.
+  function evalQuest(cond, call) {
+    if (!cond.quest) return false;
+    if (cond.obj) return (call("questObjective", cond.quest, cond.obj) ?? null) === cond.state;
+    const st = call("questStatus", cond.quest) ?? null;
+    switch (cond.state) {
+      case "notGiven": return st === null;
+      case "open": return st === "active" || st === "ready";
+      case "taken": return st !== null && st !== "heard";
+      default: return st === cond.state;
     }
   }
 
@@ -408,6 +434,11 @@
         return cond.want === "yes" ? `${who} ${what}` : `Not: ${who.toLowerCase()} ${what}`;
       }
       case CONDITION_KINDS.TIME: return describeTime(cond);
+      case CONDITION_KINDS.QUEST: {
+        const S = { notGiven: "not given yet", heard: "heard, not taken", active: "active", ready: "ready to report", open: "open (active or ready)", taken: "taken (any state)", done: "done", failed: "failed", missed: "missed" };
+        const what = cond.obj ? `Quest "${cond.quest}" objective ${cond.obj} is ${cond.state}` : `Quest "${cond.quest}" is ${S[cond.state] ?? cond.state}`;
+        return cond.want === "yes" ? what : `Not: ${what}`;
+      }
       default: return "Always";
     }
   }
@@ -589,6 +620,8 @@
     TIME_TESTS,
     TIME_PERIODS,
     TIME_WEATHERS,
+    QUEST_STATES,
+    QUEST_OBJ_STATES,
     COMPARE_OPS,
     SELF_SLOTS,
     OFFERING_TESTS,

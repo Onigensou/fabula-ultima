@@ -155,7 +155,17 @@ export const journalView = {
   id: "journal",
   title: "Journal",
 
-  enter(ctx) { _ctx = ctx; ctx.S.v = { tab: tabs()[0], list: "all", i: 0, ld: { page: 0, i: 0 }, note: null }; },
+  enter(ctx) {
+    _ctx = ctx;
+    ctx.S.v = { tab: tabs()[0], list: "all", i: 0, ld: { page: 0, i: 0 }, note: null };
+    // Opened from a tracker card: start on that quest.
+    const focus = globalThis.FU?.QuestJournalFocus;
+    if (focus) {
+      globalThis.FU.QuestJournalFocus = null;
+      const i = flat("all").findIndex((q) => q.id === focus);
+      if (i >= 0) { ctx.S.v.tab = "quests"; ctx.S.v.i = i; }
+    }
+  },
 
   nav(ctx) {
     const v = ctx.S.v;

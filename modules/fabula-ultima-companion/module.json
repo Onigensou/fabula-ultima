@@ -694,6 +694,8 @@
     "scripts/time-system/investigation.js",
     "scripts/quest-system/quest-system.js",
     "scripts/quest-system/quest-editor.js",
+    "scripts/quest-system/quest-event-rows.js",
+    "scripts/quest-system/quest-tracker.js",
     "scripts/time-system/field-monsters.js",
     "scripts/time-system/time-sky.js",
     "scripts/map-system/painted-look.js"
