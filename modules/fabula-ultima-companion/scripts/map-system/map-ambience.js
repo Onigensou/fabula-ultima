@@ -71,6 +71,18 @@
  *   Fafnir Encounter (Treasure Hoard mockup r9), all in PAINTING px (from the map
  *   image's top-left; the scene's padding is added here):
  *       candles: { items: [[x, y, r, "c" | "f" | "w"]], level: 1, violet: 0 }
+ *               …, front: true, fireScale: 1.1, interior: true
+ *                                                    interiors page: glows drawn over the tokens, fire
+ *                                                    glows 1.1x (default behind, 1.15x); interior = the
+ *                                                    level comes from the interior look (below)
+ *       embers: [[x, y]]                             interiors page: sparks rising from ovens and forges
+ *                                                    (5 a second, at most 12, 0.9-1.8 s, orange glow)
+ *       rose:   [x, y, r]                            interiors page: the church rose window's light on
+ *                                                    the floor (warm + faint blue), off at night
+ *       motes:  { box, …, glow: true }               box motes drawn as the interiors page's soft glows
+ *                                                    (r x 2.2) instead of dots
+ *   The interior look (painted-look.js) sets per time of day: candle level and radius, mote alpha, rose
+ *   on/off (api setInteriorLook). It survives a rebuild.
  *                                                    candle glows (c), a fire bowl (f, 15% wider),
  *                                                    wall sconces (w, 60% as bright); each
  *                                                    flickers on its own. level dims or lifts them
@@ -166,6 +178,7 @@ void main() {
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   // Painting px -> canvas px (the scene's padding).
+  const ilook = { candleRadius: 1, moteAlpha: 1, rose: true, level: null };
   const P = (x, y) => { const d = canvas.dimensions; return [d.sceneX + +x, d.sceneY + +y]; };
   const inPoly = (px, py, poly) => { let ins = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
   const polyOk = (p) => Array.isArray(p) && p.length >= 3 && p.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]));
@@ -483,7 +496,7 @@ void main() {
     try { state.clouds?.maskTex?.destroy(true); } catch (_) {}
     for (const sh of state.clouds?.sheets ?? []) { try { sh.maskTex?.destroy(true); } catch (_) {} }
     state.candleTween?.done?.();
-    state.under = []; state.candles = []; state.candleTween = null; state.mist = null; state.glints = null; state.boxMotes = null; state.steam = null;
+    state.under = []; state.candles = []; state.candleTween = null; state.mist = null; state.glints = null; state.boxMotes = null; state.steam = null; state.embers = null; state.rose = null;
     state.clouds = null; state.flash = 0; state.held = null;
     state.glowLayer = state.frontLayer = state.wisp = null;
     for (const v of state.clipVideos) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_) {} }
@@ -597,7 +610,7 @@ void main() {
   }
   function buildCandles(scene, cc) {
     const kept = candleState(scene);
-    state.candleNow = { level: Number.isFinite(+kept?.level) ? +kept.level : Number.isFinite(+cc.level) ? +cc.level : 1,
+    state.candleNow = { level: cc.interior === true && Number.isFinite(ilook.level) ? ilook.level : Number.isFinite(+kept?.level) ? +kept.level : Number.isFinite(+cc.level) ? +cc.level : 1,
       violet: Number.isFinite(+kept?.violet) ? +kept.violet : Number.isFinite(+cc.violet) ? +cc.violet : 0 };
     cc.items.forEach((it, i) => {
       if (!Array.isArray(it) || !Number.isFinite(+it[0]) || !Number.isFinite(+it[1]) || !(+it[2] > 0)) return;
@@ -605,7 +618,8 @@ void main() {
       const s = new PIXI.Sprite(candleTex); s.anchor.set(0.5); s.blendMode = PIXI.BLEND_MODES.ADD;
       let flame = null;
       if (kind !== "w") { flame = new PIXI.Sprite(dotTex); flame.anchor.set(0.5); flame.blendMode = PIXI.BLEND_MODES.ADD; flame.tint = 0xe6d2ff; flame.width = 4.4 * 16 / 15; flame.height = 9 * 16 / 15; }
-      state.glowLayer.addChild(s); if (flame) state.glowLayer.addChild(flame);
+      const into = cc.front === true ? state.frontLayer : state.glowLayer;
+      into.addChild(s); if (flame) into.addChild(flame);
       state.candles.push({ s, flame, x, y, r: +it[2], kind, i, tile: bobOffset(x, y) });
     });
   }
@@ -631,7 +645,7 @@ void main() {
     for (const c of state.candles) {
       if (c.s.destroyed) continue;
       const f = (still ? 0.85 : candleFlick(ms, c.i)) * level * (c.kind === "w" ? 0.6 : 1);
-      const rr = c.r * (0.75 + 0.35 * level) * (c.kind === "f" ? 1.15 : 1);
+      const rr = c.r * (0.75 + 0.35 * level) * (c.kind === "f" ? state.fireScale : 1) * (state.cfg?.candles?.interior ? ilook.candleRadius : 1);
       const [x, y] = candleAt(c);
       c.s.position.set(x, y); c.s.width = c.s.height = rr * 2; c.s.tint = col; c.s.alpha = clamp(0.55 * f, 0, 1);
       if (c.flame) { c.flame.position.set(x, y - 2); c.flame.alpha = vio > 0.05 ? clamp(0.5 * vio * f, 0, 1) : 0; }
@@ -731,8 +745,8 @@ void main() {
     const rise = Array.isArray(mo.rise) ? mo.rise.map(Number) : [5, 13], size = Array.isArray(mo.size) ? mo.size.map(Number) : [0.8, 2];
     const color = Number.isFinite(+mo.color) ? +mo.color : 0xffe2a0, list = [];
     for (let i = 0; i < (Number(mo.count) || 64); i++) {
-      const sprite = new PIXI.Sprite(dotTex); sprite.anchor.set(0.5); sprite.blendMode = PIXI.BLEND_MODES.ADD; sprite.tint = color;
-      const r = rnd(size[0], size[1]); sprite.width = sprite.height = 2 * r * 16 / 15;
+      const sprite = new PIXI.Sprite(mo.glow ? candleTex : dotTex); sprite.anchor.set(0.5); sprite.blendMode = PIXI.BLEND_MODES.ADD; sprite.tint = color;
+      const r = rnd(size[0], size[1]); sprite.width = sprite.height = mo.glow ? 2 * r * 2.2 : 2 * r * 16 / 15;
       state.frontLayer.addChild(sprite);
       list.push({ sprite, x: rnd(x0, x1), y: rnd(y0, y1), v: rnd(rise[0], rise[1]), ph: rnd(0, 6.3) });
     }
@@ -745,8 +759,32 @@ void main() {
       m.y -= m.v * dt;
       if (m.y < B.top) { m.y = rnd(B.rs[0], B.rs[1]); m.x = rnd(B.x0, B.x1); }
       const [x, y] = P(m.x + Math.sin(ms / 2100 + m.ph) * 8, m.y);
-      m.sprite.position.set(x, y); m.sprite.alpha = clamp(0.35 + 0.3 * Math.sin(ms / 700 + m.ph * 3), 0, 1);
+      m.sprite.position.set(x, y); m.sprite.alpha = clamp(0.35 + 0.3 * Math.sin(ms / 700 + m.ph * 3), 0, 1) * ilook.moteAlpha;
     }
+  }
+
+  // Embers (interiors page fxStep/fxFront): 5 a second from a random source, at most 12; each rises 28-60 px/s,
+  // drifts +-8 px/s with a small sway, lives 0.9-1.8 s; a glow r x 3, alpha 0.9 x (1 - age), orange, additive.
+  function stepEmbers(dt) {
+    const E = state.embers; if (!E || !state.frontLayer || state.frontLayer.destroyed || !E.pts.length) return;
+    E.t += dt * 5;
+    while (E.t > 1) { E.t--; if (E.list.length < 12) { const p = E.pts[(Math.random() * E.pts.length) | 0];
+      const sp = new PIXI.Sprite(candleTex); sp.anchor.set(0.5); sp.blendMode = PIXI.BLEND_MODES.ADD; sp.tint = 0xffa64d; state.frontLayer.addChild(sp);
+      E.list.push({ sp, x: p[0] + rnd(-14, 14), y: p[1], vx: rnd(-8, 8), vy: rnd(28, 60), t: 0, life: rnd(0.9, 1.8), r: rnd(1.2, 2.4) }); } }
+    E.list = E.list.filter((e) => { e.t += dt; if (e.t < e.life && !e.sp.destroyed) return true; try { e.sp.destroy(); } catch (_) {} return false; });
+    for (const e of E.list) { e.y -= e.vy * dt; e.x += e.vx * dt + Math.sin(e.t * 5) * 0.3;
+      const [x, y] = P(e.x, e.y); e.sp.position.set(x, y); e.sp.width = e.sp.height = e.r * 6; e.sp.alpha = 0.9 * (1 - e.t / e.life); }
+  }
+  // Rose window light (interiors page fxFront): warm r at x,y and a faint blue r/2 at x-60,y+20, breathing over 2.6 s.
+  function buildRose([x, y, r]) {
+    const mk = (cx, cy, rr, tint) => { const s = new PIXI.Sprite(candleTex); s.anchor.set(0.5); s.blendMode = PIXI.BLEND_MODES.ADD; s.tint = tint;
+      const [px, py] = P(cx, cy); s.position.set(px, py); s.width = s.height = rr * 2; s.alpha = 0; state.frontLayer.addChild(s); return s; };
+    state.rose = { warm: mk(x, y, r, 0xffd696), blue: mk(x - 60, y + 20, r * 0.5, 0x96aaff) };
+  }
+  function stepRose(ms, still) {
+    const p = still ? 1 : 0.8 + 0.2 * Math.sin(ms / 2600), on = ilook.rose ? 1 : 0;
+    if (state.rose.warm.destroyed) return;
+    state.rose.warm.alpha = 0.16 * p * on; state.rose.blue.alpha = 0.08 * p * on;
   }
 
   // Steam (inn mockup r2): a puff every 0.5-1 s per source, rising 16 px/s and swaying 4 px,
@@ -796,7 +834,8 @@ void main() {
     });
 
     // candles (Treasure Hoard), behind the tokens; the kept state from the last Set Ambience
-    if (cfg.candles && Array.isArray(cfg.candles.items)) buildCandles(scene, cfg.candles);
+    state.fireScale = Number.isFinite(+cfg.candles?.fireScale) ? +cfg.candles.fireScale : 1.15;
+    if (cfg.candles && Array.isArray(cfg.candles.items) && cfg.candles.front !== true) buildCandles(scene, cfg.candles);
 
     // gas held at a ward line (Sealed Cavern Camp mockup), behind the tokens
     if (!still && cfg.held && Array.isArray(cfg.held.edge) && cfg.held.edge.length >= 2) buildHeld(cfg.held);
@@ -832,6 +871,9 @@ void main() {
 
     // motes and sparks
     state.frontLayer = layer(SORT_FRONT);
+    if (cfg.candles && Array.isArray(cfg.candles.items) && cfg.candles.front === true) buildCandles(scene, cfg.candles);
+    if (!still && Array.isArray(cfg.embers) && cfg.embers.length) state.embers = { pts: cfg.embers.filter((p) => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1])).map((p) => [+p[0], +p[1]]), t: 0, list: [] };
+    if (Array.isArray(cfg.rose) && cfg.rose.length === 3) buildRose(cfg.rose.map(Number));
     if (!still && Array.isArray(cfg.steam) && cfg.steam.length) buildSteam(cfg.steam);
     if (!still && cfg.motes && Array.isArray(cfg.motes.box) && cfg.motes.box.length === 4) buildBoxMotes(cfg.motes);
     else if (!still && cfg.motes) {
@@ -1050,6 +1092,8 @@ void main() {
       if (!still && state.glints) stepGlints(ms, dt);
       if (!still && state.boxMotes) stepBoxMotes(ms, dt);
       if (!still && state.steam) stepSteam(dt);
+      if (!still && state.embers) stepEmbers(dt);
+      if (state.rose) stepRose(ms, still);
 
       for (const s of state.shafts) {
         if (s.plane.destroyed) continue;
@@ -1117,6 +1161,13 @@ void main() {
     installed: true, rebuild: build, FLAG,
     /** Tween this map's candles to { level, violet } over seconds (this client only). */
     setCandles,
+    /** Interior look for the time of day (painted-look.js): { level, radius, moteAlpha, rose }. Kept across rebuilds. */
+    setInteriorLook: ({ level, radius, moteAlpha, rose } = {}) => {
+      if (Number.isFinite(+radius)) ilook.candleRadius = +radius;
+      if (Number.isFinite(+moteAlpha)) ilook.moteAlpha = +moteAlpha;
+      if (rose !== undefined) ilook.rose = !!rose;
+      if (Number.isFinite(+level)) { ilook.level = +level; if (state.candles.length && state.cfg?.candles?.interior) state.candleNow.level = +level; }
+    },
     /** The candles right now: { level, violet }, or null on a map without them. */
     candles: () => (state.candles.length ? { ...state.candleNow } : null),
     /** A lightning strike's light on the clouds right now, 0..1 (map-storm.js, every frame of a strike). */
