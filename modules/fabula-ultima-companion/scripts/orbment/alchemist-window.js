@@ -11,8 +11,13 @@
 //            a socket to select it, click a stone to slot it there (selection
 //            moves on to the next empty socket); click the selected socket again
 //            to take its stone off. Stones can also be dragged onto sockets.
-//   right  — the stone tray (Rough / Polished, priced for this item), "What can
-//            come out" with hover tooltips, the overwrite warning, and Attune.
+//   right  — the stone tray (Rough / Polished, priced for this item), the
+//            character's own Orbment Stones (monster drops: each one fixes the
+//            Orbment, free, used up), "What can come out" with hover tooltips
+//            (narrowed to one Orbment when the selected socket holds an Orbment
+//            Stone), the overwrite warning, and Attune.
+//
+// A socket's stone is "rough" | "polished" | "stone:<orbment id>".
 //
 // Attune sends every stoned socket at once (FUCompanion.api.orbment.attune →
 // the primary GM rolls). Results come back per slot with a soft border tint (no
@@ -21,9 +26,11 @@
 // to this client; the rest of the party gets the announcement banner (P5).
 
 import { readOrbment, slotCountOf, itemKindOf } from "./orbment-const.js";
-import { resolveAugment, rollableAugments } from "./augment-registry.js";
+import { resolveAugment, rollableAugments, getAugment } from "./augment-registry.js";
 import { STONES, TIERS, attunePrice } from "./orbment-roll-tables.js";
 import { attuneFailText } from "./orbment-attune.js";
+import { stoneFits, freeResults } from "./orbment-stones-core.js";
+import { stonesOf, stoneName, stoneIcon, isStoneItem } from "./orbment-stone-items.js";
 import { hydrateVideoCanvases, releaseVideoCanvasesIn } from "../battle-director/video-canvas.js";
 
 const WIN_ID = "fu-alchemist-window";
@@ -79,6 +86,17 @@ const IDLE_LINE = "Pick a socket, then a stone. The stones decide the rest.";
 const SPIN_LINE = "Hold still… they're settling.";
 // Expression per lead result (CSS classes below).
 const POSE = { jackpot: "fu-aw-wiggle", better: "fu-aw-bob", worse: "fu-aw-slump", new: "fu-aw-nod", sidegrade: "" };
+
+// A socket's stone: an Alchemist grade or an Orbment Stone ("stone:<id>").
+const STONE_PREFIX = "stone:";
+const stoneOrbId = (g) => (typeof g === "string" && g.startsWith(STONE_PREFIX) ? g.slice(STONE_PREFIX.length) : null);
+function stoneView(g) {
+  if (!g) return null;
+  if (STONES[g]) return { label: STONES[g].label, short: STONES[g].label.split(" ")[0], img: STONE_IMG[g], typed: false };
+  const id = stoneOrbId(g), def = id ? getAugment(id) : null;
+  if (!def) return null;
+  return { label: stoneName(id), short: def.label, img: stoneIcon(id), typed: true, id, color: PIP[def.category] ?? PIP.enhancement };
+}
 
 const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -173,6 +191,28 @@ export class AlchemistWindow {
     return arr;
   }
   _setPlaced(item, arr) { this._placed.set(item.id, arr); }
+  // The character's own Orbment Stones, { <orbment id>: count }.
+  _stones() { return this._actor ? stonesOf(this._actor) : {}; }
+  // Copies of one Orbment Stone already sitting on sockets (any item).
+  _inUse(id) {
+    let n = 0;
+    for (const arr of this._placed.values()) n += (arr ?? []).filter((g) => g === STONE_PREFIX + id).length;
+    return n;
+  }
+  // Can stone `g` go on socket `i`? A grade always can. An Orbment Stone needs a
+  // copy left, a fitting gear kind, and a result the item doesn't already keep.
+  _fits(item, i, g) {
+    if (STONES[g]) return true;
+    const id = stoneOrbId(g), def = id ? getAugment(id) : null;
+    if (!def || !item) return false;
+    const placed = this._placedFor(item);
+    const left = (this._stones()[id] ?? 0) - this._inUse(id) + (placed[i] === g ? 1 : 0);
+    if (left <= 0) return false;
+    const orb = readOrbment(item);
+    const kept = orb.slots.map((s, j) => (j !== i && s && !placed[j] ? `${s.id}|${s.param ?? ""}` : null)).filter(Boolean);
+    const others = placed.filter((x, j) => j !== i && x === g).length;
+    return stoneFits(def, itemKindOf(item), kept, others);
+  }
   _sfx(key) {
     const [src, volume] = SFX[key] ?? [];
     if (!src) return;
@@ -207,6 +247,9 @@ export class AlchemistWindow {
     this._render();
     this._onActorUpdate = (actor) => { if (actor?.id === this._actor?.id && !this._busy) this._render(); };
     Hooks.on("updateActor", this._onActorUpdate);
+    // Orbment Stones are items: a drop, a trade or a use re-counts the pouch.
+    this._onStoneItem = (item) => { if (isStoneItem(item) && item.parent?.id === this._actor?.id && !this._busy) this._render(); };
+    for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, this._onStoneItem);
     requestAnimationFrame(() => el.classList.add("is-open"));
     this._sfx("open");
   }
@@ -303,15 +346,17 @@ export class AlchemistWindow {
     const slots = orb.slots.map((s, i) => {
       const view = s ? resolveAugment(s.id, s.param, s.value) : null;
       const stone = placed[i];
+      const sv = stoneView(stone);
       const sel = i === this._slot && !this._busy;
-      const cls = ["fu-aw-sock", stone ? `has-${stone}` : "", sel ? "is-sel" : "", this._busy && stone ? "is-spin" : ""].filter(Boolean).join(" ");
+      const cls = ["fu-aw-sock", sv ? (sv.typed ? "has-stone" : `has-${stone}`) : "", sel ? "is-sel" : "", this._busy && stone ? "is-spin" : ""].filter(Boolean).join(" ");
+      const tint = sv?.typed ? ` style="--fu-aw-stone:${sv.color}"` : "";
       return `<div class="fu-aw-sock-wrap" data-i="${i}">
-        <button type="button" class="${cls}" data-i="${i}" aria-label="Slot ${i + 1}: ${esc(view?.label ?? "empty")}${stone ? `, ${esc(STONES[stone].label)} placed` : ""}"
+        <button type="button" class="${cls}"${tint} data-i="${i}" aria-label="Slot ${i + 1}: ${esc(view?.label ?? "empty")}${sv ? `, ${esc(sv.label)} placed` : ""}"
           data-tooltip="${esc(view ? `${view.label}: ${view.summary}` : "Empty slot")}">
           ${view ? `<img class="fu-aw-orb" src="${ORB_IMG[view.category] ?? ORB_IMG.enhancement}" alt="">` : ""}
-          ${stone ? `<span class="fu-aw-badge"><img src="${STONE_IMG[stone]}" alt=""></span>` : ""}
+          ${sv ? `<span class="fu-aw-badge${sv.typed ? " is-typed" : ""}"><img src="${esc(sv.img)}" alt=""></span>` : ""}
         </button>
-        <span class="fu-aw-cap${sel ? " is-sel" : ""}">Slot ${i + 1}${stone ? ` · ${STONES[stone].label.split(" ")[0]}` : ""}</span>
+        <span class="fu-aw-cap${sel ? " is-sel" : ""}">Slot ${i + 1}${sv ? ` · ${esc(sv.short)}` : ""}</span>
       </div>`;
     }).join("");
     const cur = orb.slots[this._slot];
@@ -325,7 +370,7 @@ export class AlchemistWindow {
         const now = r.now; const was = r.was;
         const jack = r.verdict === "jackpot";
         return `<div class="fu-aw-res${jack ? " is-jack" : ""}" style="border-color:${EDGE[r.verdict] ?? "#cdb98f"};animation-delay:${k * 120}ms" data-tooltip="${esc(now ? `${now.label}: ${now.summary}` : "")}">
-          <span class="fu-aw-res-head">Slot ${r.index + 1} · ${esc(STONES[r.grade]?.label ?? "")}</span>
+          <span class="fu-aw-res-head">Slot ${r.index + 1} · ${esc(STONES[r.grade]?.label ?? (r.stone ? stoneName(r.stone) : ""))}</span>
           <span class="fu-aw-res-line"><span class="fu-aw-old">${esc(was?.label ?? "Empty slot")}</span><span class="fu-aw-arrow">→</span>
           ${now ? `<img src="${ORB_IMG[now.category] ?? ORB_IMG.enhancement}" alt="">` : ""}<b>${esc(now?.label ?? "")}</b></span>
           <span class="fu-aw-res-text">${esc(now?.summary ?? "")}</span></div>`;
@@ -362,7 +407,7 @@ export class AlchemistWindow {
       b.addEventListener("drop", (e) => {
         e.preventDefault(); b.classList.remove("is-over");
         const grade = String(e.dataTransfer?.getData("text/plain") ?? "").replace(/^orbment-stone:/, "");
-        if (!this._busy && STONES[grade]) this._place(item, i, grade);
+        if (!this._busy && stoneView(grade)) this._place(item, i, grade);
       });
     });
   }
@@ -370,6 +415,7 @@ export class AlchemistWindow {
   _renderRight(root) {
     const item = this._item();
     const rarity = item?.system?.props?.item_rarity;
+    const kind = item ? itemKindOf(item) : null;
     const stones = Object.values(STONES).map((s) => `
       <button type="button" class="fu-aw-stone" draggable="true" data-grade="${s.id}">
         <span class="fu-aw-stone-ic"><img src="${STONE_IMG[s.id]}" alt=""></span>
@@ -377,9 +423,56 @@ export class AlchemistWindow {
         <span class="fu-aw-price">${GP_ICON}${item ? attunePrice(rarity, s.id).toLocaleString() : "—"}</span>
       </button>`).join("");
 
-    let pool = "";
-    if (item) {
-      const defs = rollableAugments(itemKindOf(item));
+    // The character's Orbment Stones: only kinds that fit this item show; the
+    // rest are counted in one line underneath.
+    const placed = item ? this._placedFor(item) : [];
+    const have = this._stones();
+    const ids = Object.keys(have).filter((id) => getAugment(id));
+    const fitKind = (id) => !!kind && (getAugment(id)?.appliesTo ?? []).includes(kind) && Number.isInteger(getAugment(id)?.tier);
+    const pouchIds = ids.filter(fitKind).sort((a, b) => getAugment(a).label.localeCompare(getAugment(b).label));
+    const elsewhere = ids.filter((id) => !fitKind(id)).reduce((n, id) => n + have[id], 0);
+    const pouch = pouchIds.map((id) => {
+      const def = getAugment(id), g = STONE_PREFIX + id, sv = stoneView(g);
+      const left = have[id] - this._inUse(id);
+      const off = this._busy || !item || !this._fits(item, this._slot, g);
+      const on = placed[this._slot] === g;
+      const tip = `${sv.label}: always makes ${def.label}. ${def.summary}`;
+      return `<button type="button" class="fu-aw-ostone${on ? " is-on" : ""}" draggable="${off ? "false" : "true"}" data-grade="${esc(g)}" style="--fu-aw-stone:${sv.color}"
+          ${off ? "disabled" : ""} data-tooltip="${esc(tip)}" aria-label="${esc(`${sv.label}, ${left} left`)}">
+        <span class="fu-aw-cnt">×${left}</span>
+        <span class="fu-aw-gem"><img src="${esc(sv.img)}" alt=""></span>
+        <span class="fu-aw-oname">${esc(def.label)}</span>
+      </button>`;
+    }).join("");
+    const pouchBlock = `
+      <div class="fu-aw-row fu-aw-tight"><span class="fu-aw-label">Your Orbment Stones · pick the Orbment</span><span class="fu-aw-nofee">no fee · used up</span></div>
+      ${pouch ? `<div class="fu-aw-pouch">${pouch}</div>` : `<div class="fu-aw-more">${ids.length ? "None fit this gear." : "None yet. Monsters drop them."}</div>`}
+      ${elsewhere > 0 ? `<div class="fu-aw-more">${elsewhere} more stone${elsewhere === 1 ? "" : "s"} fit other gear.</div>` : ""}`;
+
+    // What can come out: the whole pool, or one Orbment when the selected
+    // socket holds an Orbment Stone (one row per result still open on this item).
+    let pool = "", poolTitle = kind ?? "", poolHint = "Hover an Orbment to see what it does.";
+    const cur = stoneView(placed[this._slot]);
+    if (item && cur?.typed) {
+      const def = getAugment(cur.id);
+      const orb = readOrbment(item);
+      const kept = orb.slots.map((s, j) => (j !== this._slot && s && !placed[j] ? `${s.id}|${s.param ?? ""}` : null)).filter(Boolean);
+      const unit = def.unit ?? "";
+      const range = def.vals ? `+${def.vals[0]}${unit} to +${def.vals[def.vals.length - 1]}${unit}` : "";
+      const rows = freeResults(def, kept).map((k) => {
+        const param = k.slice(k.indexOf("|") + 1) || null;
+        const v = resolveAugment(def.id, param, null);
+        const tip = `${v?.summary ?? def.summary}${range ? ` Rolls ${range}.` : ""}`;
+        return `<div class="fu-aw-entry" tabindex="0" data-tooltip="${esc(tip)}" aria-label="${esc(`${v?.label ?? def.label}: ${tip}`)}">
+          <img src="${ORB_IMG[def.category] ?? ORB_IMG.enhancement}" alt=""><span>${esc(v?.label ?? def.label)}</span><span class="fu-aw-range">${esc(range)}</span></div>`;
+      }).join("");
+      pool = `<div class="fu-aw-tier"><span class="fu-aw-tier-name" style="color:${TIER_COLOR[def.tier] ?? TIER_COLOR[0]}">${TIERS[def.tier] ?? ""}</span>${rows}</div>`;
+      poolTitle = cur.label;
+      poolHint = def.param && def.vals ? `Always ${def.label}. Which one and how strong are rolled.`
+        : def.param ? `Always ${def.label}. Which one is rolled.`
+        : def.vals ? `Always ${def.label}. How strong is rolled.` : `Always ${def.label}.`;
+    } else if (item) {
+      const defs = rollableAugments(kind);
       pool = TIERS.map((t, ti) => {
         const rows = defs.filter((a) => a.tier === ti);
         if (!rows.length) return "";
@@ -395,24 +488,26 @@ export class AlchemistWindow {
       }).join("");
     }
 
-    const placed = item ? this._placedFor(item) : [];
     const orb = item ? readOrbment(item) : null;
     const queued = placed.map((g, i) => (g ? i : -1)).filter((i) => i >= 0);
-    const total = item ? queued.reduce((t, i) => t + attunePrice(rarity, placed[i]), 0) : 0;
+    // Only the Alchemist's own stones cost Zenit; an Orbment Stone is free.
+    const total = item ? queued.reduce((t, i) => t + (STONES[placed[i]] ? attunePrice(rarity, placed[i]) : 0), 0) : 0;
     const replacing = queued.filter((i) => orb?.slots[i]).map((i) => resolveAugment(orb.slots[i].id, orb.slots[i].param, orb.slots[i].value)?.label).filter(Boolean);
     const afford = this._zenit() >= total;
     const disabled = this._busy || !item || !queued.length || !afford;
     const label = this._busy ? "Attuning…" : queued.length > 1 ? `Attune ${queued.length} slots` : "Attune";
     root.innerHTML = `
       <div class="fu-aw-row"><span class="fu-aw-label">Stones · drag onto a socket</span><button type="button" class="fu-aw-mini fu-aw-clear">Clear</button></div>
+      <span class="fu-aw-label fu-aw-sublabel">Alchemist's stones · any Orbment</span>
       ${stones}
-      <div class="fu-aw-pool"><span class="fu-aw-label">What can come out${item ? ` · ${esc(itemKindOf(item))}` : ""}</span>
-        <span class="fu-aw-pool-hint">Hover an Orbment to see what it does.</span>${pool}</div>
+      ${pouchBlock}
+      <div class="fu-aw-pool"><span class="fu-aw-label">What can come out${poolTitle ? ` · ${esc(poolTitle)}` : ""}</span>
+        <span class="fu-aw-pool-hint">${esc(poolHint)}</span>${pool}</div>
       ${replacing.length && !this._busy ? `<div class="fu-aw-warn">Replaces <b>${esc(replacing.join(" and "))}</b>. There is no undo.</div>` : ""}
       ${queued.length && !afford && !this._busy ? `<div class="fu-aw-warn">Not enough Zenit for this attunement.</div>` : ""}
       <button type="button" class="fu-aw-attune" ${disabled ? "disabled" : ""}><span>${label}</span><span class="fu-aw-price">${GP_ICON}${total.toLocaleString()}</span></button>`;
 
-    root.querySelectorAll(".fu-aw-stone").forEach((b) => {
+    root.querySelectorAll(".fu-aw-stone, .fu-aw-ostone").forEach((b) => {
       b.addEventListener("click", () => { if (!this._busy && item) this._place(item, this._slot, b.dataset.grade); });
       b.addEventListener("dragstart", (e) => { e.dataTransfer?.setData("text/plain", `orbment-stone:${b.dataset.grade}`); if (e.dataTransfer) e.dataTransfer.effectAllowed = "copy"; });
     });
@@ -433,6 +528,7 @@ export class AlchemistWindow {
   _place(item, i, grade) {
     const arr = this._placedFor(item);
     if (i < 0 || i >= arr.length) return;
+    if (!this._fits(item, i, grade)) { this._sfx("back"); return; }
     arr[i] = grade;
     this._setPlaced(item, arr);
     let next = i;
@@ -449,7 +545,7 @@ export class AlchemistWindow {
     const api = this._api();
     if (this._busy || !item || !api?.attune) return;
     const placed = this._placedFor(item);
-    const slots = placed.map((g, i) => (g ? { index: i, grade: g } : null)).filter(Boolean);
+    const slots = placed.map((g, i) => (!g ? null : stoneOrbId(g) ? { index: i, stone: stoneOrbId(g) } : { index: i, grade: g })).filter(Boolean);
     if (!slots.length) return;
 
     this._busy = true;
@@ -457,7 +553,7 @@ export class AlchemistWindow {
     this._render();
     this._sfx("spin");
     const feedback = api.feedback ?? null;
-    try { feedback?.attuning?.({ actorName: this._actor?.name, itemName: item.name, itemUuid: item.uuid, itemRarity: item.system?.props?.item_rarity, grades: slots.map((s) => s.grade) }); } catch {}
+    try { feedback?.attuning?.({ actorName: this._actor?.name, itemName: item.name, itemUuid: item.uuid, itemRarity: item.system?.props?.item_rarity, grades: slots.map((s) => (s.stone ? `${STONE_PREFIX}${s.stone}` : s.grade)) }); } catch {}
 
     const [res] = await Promise.all([api.attune({ itemUuid: item.uuid, slots, mode: "shop" }), wait(MIN_SPIN_MS)]);
     this._busy = false;
@@ -509,6 +605,7 @@ export class AlchemistWindow {
 
   _destroy() {
     if (this._onActorUpdate) Hooks.off("updateActor", this._onActorUpdate);
+    if (this._onStoneItem) for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.off(h, this._onStoneItem);
     const el = this._el;
     if (el) { el.classList.remove("is-open"); setTimeout(() => { releaseSprites(el); el.remove(); }, 240); }
     _instance = null;
@@ -610,6 +707,24 @@ export class AlchemistWindow {
 .fu-aw-stone-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fu-aw-stone-txt b { font-size: 14.5px; }
 .fu-aw-stone-txt span { font-size: 11.5px; color: #6b4a26; line-height: 1.3; }
+.fu-aw-right .fu-aw-stone { padding: 6px 10px; }
+.fu-aw-sublabel { margin-bottom: -4px; }
+.fu-aw-tight { margin-bottom: -4px; gap: 8px; }
+.fu-aw-nofee { font-size: 12px; color: #6b4a26; white-space: nowrap; }
+/* Orbment Stones (monster drops): the character's pouch */
+.fu-aw-pouch { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; max-height: 172px; overflow-y: auto; padding: 2px; margin: -2px; }
+.fu-aw-ostone { font: inherit; position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 6px; border-radius: 10px;
+  border: 2px solid #d6c49c; background: #faf6ee; cursor: grab; color: #3a1e06; min-height: 76px; width: 100%; height: auto; line-height: 1.15; }
+.fu-aw-ostone:hover:not(:disabled) { border-color: #c9a44a; }
+.fu-aw-ostone.is-on { border-color: var(--fu-aw-stone); box-shadow: 0 0 0 2px var(--fu-aw-stone); }
+.fu-aw-ostone:disabled { opacity: .38; cursor: not-allowed; }
+.fu-aw-cnt { position: absolute; top: 3px; right: 6px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: #6b4a26; }
+.fu-aw-gem { width: 36px; height: 36px; display: grid; place-items: center; background: var(--fu-aw-stone); clip-path: polygon(50% 0, 100% 27%, 100% 73%, 50% 100%, 0 73%, 0 27%); }
+.fu-aw-gem img { width: 24px; height: 24px; image-rendering: pixelated; }
+.fu-aw-oname { font-size: 11.5px; font-weight: 600; text-align: center; }
+.fu-aw-more { font-size: 11.5px; color: #6b4a26; margin-top: -4px; }
+.fu-aw-sock.has-stone { border-color: var(--fu-aw-stone); box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 0 0 3px var(--fu-aw-stone), 0 0 18px var(--fu-aw-stone); }
+.fu-aw-badge.is-typed { border-color: var(--fu-aw-stone); background: var(--fu-aw-stone); }
 .fu-aw-price { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fu-aw-pool { flex: 1; min-height: 0; overflow-y: auto; border-radius: 10px; background: rgba(255,255,255,.3); border: 1px solid rgba(122,78,32,.2); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .fu-aw-pool-hint { font-size: 11.5px; color: #6b4a26; margin-top: -4px; }
