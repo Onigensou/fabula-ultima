@@ -241,10 +241,11 @@
   function tokensNamed(scene, name) {
     const wanted = nameWithVars(name).trim().toLowerCase();
     if (!wanted) return [];
-    return (scene?.tokens?.contents ?? []).filter(t =>
+    const found = (scene?.tokens?.contents ?? []).filter(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
     );
+    return rowsToken()?.dropHiddenParty?.(found) ?? found;   // a spread member, not the hidden party token too
   }
 
   const pathLines = (raw) => (Array.isArray(raw) ? raw : String(raw ?? "").split(/\r?\n/))
@@ -345,9 +346,11 @@
     };
   }
 
-  // Show the real token again once test() holds (or give up waiting).
-  function revealWhen(mesh, test, ms = HOP.settleMs) {
-    const reveal = () => { if (!mesh.destroyed) mesh.renderable = true; };
+  // Show the real token again once test() holds (or give up waiting). The copy, when given,
+  // stays where it landed until then: dropping it first left nothing drawn while the landing
+  // update was on its way (Oni, port watch 3: the CS001 coachman blinked out after his jump).
+  function revealWhen(mesh, test, ms = HOP.settleMs, copy = null) {
+    const reveal = () => { if (!mesh.destroyed) mesh.renderable = true; if (copy && !copy.destroyed) copy.destroy(); };
     let ok = false;
     try { ok = test(); } catch (_) { ok = true; }
     if (ok) return reveal();
@@ -418,10 +421,10 @@
 
     const finish = () => {
       ticker.remove(tick);
-      if (!sprite.destroyed) sprite.destroy();
-      // Show the real token once it stands where the copy landed (or give up waiting).
+      // Show the real token once it stands where the copy landed (or give up waiting); the copy
+      // holds the landing pose until then, so the jumper is never missing for a frame.
       // A fading hop ends hidden: wait for that instead, so it never pops back.
-      const reveal = () => { if (!mesh.destroyed) mesh.renderable = true; };
+      const reveal = () => { if (!mesh.destroyed) mesh.renderable = true; if (!sprite.destroyed) sprite.destroy(); };
       const settled = data.fadeOut
         ? () => token.document?.hidden === true
         : () => Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2;
@@ -529,8 +532,7 @@
       if (done) return;
       done = true;
       ticker.remove(tick);
-      if (!sprite.destroyed) sprite.destroy();
-      revealWhen(mesh, () => token.document?.hidden === true);
+      revealWhen(mesh, () => token.document?.hidden === true, HOP.settleMs, sprite);
     };
     const tick = () => {
       try {
@@ -596,9 +598,8 @@
       if (done) return;
       done = true;
       ticker.remove(tick);
-      if (!sprite.destroyed) sprite.destroy();
       revealWhen(mesh, () => token.document?.hidden === false
-        && Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2);
+        && Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2, HOP.settleMs, sprite);
     };
     const tick = () => {
       try {
@@ -741,10 +742,9 @@
       if (done) return;
       done = true;
       ticker.remove(tick);
-      if (!sprite.destroyed) sprite.destroy();
       revealWhen(mesh, data.fadeOut
         ? () => token.document?.hidden === true
-        : () => Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2);
+        : () => Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2, HOP.settleMs, sprite);
     };
     const tick = () => {
       try {
@@ -1018,8 +1018,7 @@
     let landed = false;
     const finish = () => {
       ticker.remove(tick);
-      if (!sprite.destroyed) sprite.destroy();
-      revealWhen(mesh, () => Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2);
+      revealWhen(mesh, () => Math.hypot(token.center.x - data.to.x, token.center.y - data.to.y) < 2, HOP.settleMs, sprite);
     };
     const tick = () => {
       try {

@@ -215,7 +215,13 @@ export async function runBattleEndSequence(director) {
   endCtx.outcome = promptResult.outcome;
   endCtx.debug = !!promptResult.debug;
 
-  await runBattleEndFx(endCtx);
+  // An ending can skip the whole victory presentation (skipCinematic: no fanfare FX, no
+  // result screen, no rewards; e.g. Mistilteinn CS001's tutorial battle, won by its clock:
+  // the story goes straight on, as its approved mockup does). The transition still runs.
+  const skipCinematic = ending?.skipCinematic === true;
+  if (skipCinematic) log("[BattleEnd] Victory presentation skipped by the ending", { style: ending.style ?? null });
+
+  if (!skipCinematic) await runBattleEndFx(endCtx);
 
   // Debug mode returns to the scene with no rewards/summary cinematic.
   //
@@ -224,7 +230,7 @@ export async function runBattleEndSequence(director) {
   // prompt → FX → transition. (A dedicated party-wipe screen was scaffolded as a
   // stub here and removed 2026-07-28 — it was never implemented, and the branch
   // only existed to call it.)
-  if (endCtx.outcome === "victory" && !endCtx.debug) {
+  if (endCtx.outcome === "victory" && !endCtx.debug && !skipCinematic) {
     await runBattleEndSummaryLogic(endCtx);
     await runBattleEndRank(endCtx);
     // Battle Grade v2: move the Bonus Board, pay the MVP Prize on S. Before the
@@ -239,7 +245,7 @@ export async function runBattleEndSequence(director) {
       endCtx.cardDrops = await rollCardDrops(enemies, recipients);
     } catch (e) { warn("[BattleEnd] card drops threw", e); endCtx.cardDrops = []; }
     await runBattleEndSummaryUI(endCtx); // awaited: transition only starts after GM's animation finishes
-  } else if (!endCtx.debug) {
+  } else if (!endCtx.debug && endCtx.outcome !== "victory") {
     // A wipe or fleeing clears the Bonus Board.
     try { await clearBoardOnLoss(endCtx.outcome); } catch (e) { warn("[BattleEnd] clearBoardOnLoss threw", e); }
   }

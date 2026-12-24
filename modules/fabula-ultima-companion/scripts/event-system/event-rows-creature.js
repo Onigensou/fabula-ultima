@@ -83,7 +83,7 @@
       return doc?.documentName === "Token" ? (canvas.tokens?.get(doc.id) ?? null) : null;
     }
     const wanted = String(row?.name ?? "").trim().toLowerCase();
-    return wanted ? ((canvas.tokens?.placeables ?? []).find(t =>
+    return wanted ? ((window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
       String(t.document?.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
     ) ?? null) : null;

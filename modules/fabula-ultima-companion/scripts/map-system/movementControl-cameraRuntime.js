@@ -471,6 +471,13 @@
     state.curY = canvas.stage.pivot.y;
   }
 
+  // The zoom the walk follows at, set by an event (Camera Pan "Back to the party" with a zoom).
+  // The next scene apply outside an event takes the canvas zoom again, as before.
+  function setWalkZoom(scale) {
+    const z = Number(scale);
+    if (z > 0) state.lockedScale = z;
+  }
+
   // Where the follow would put the camera right now: { x, y, scale }, or null
   // when this client's camera is not being driven (the GM, a dungeon scene).
   function getFollowTarget() {
@@ -1934,6 +1941,7 @@
     holdCamera,
     releaseCamera,
     getFollowTarget,
+    setWalkZoom,
 
     pressDirection,
     // The last direction walked by keyboard, as a unit vector, or null.

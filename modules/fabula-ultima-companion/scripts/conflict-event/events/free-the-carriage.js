@@ -239,6 +239,8 @@ async function winIfFull(ctx, clock = ourClock()) {
   await showCard(ctx, "win");
   if (dc.ended) return true;
   dc.outcomeOverride = "victory";
+  // The story goes straight on (mockup section F/G): no GM prompt, no victory fanfare or result screen.
+  if (ctx.director?.ctx) ctx.director.ctx.battleEndStyle = { style: "story", label: "Free the Carriage", quiet: true, skipPrompt: true, skipCinematic: true };
   dc.end();
   ctx.log("clock full: victory");
   return true;
@@ -351,6 +353,12 @@ function register() {
 
     async onConflictEnd(ctx) {
       try { await ctx.scene?.unsetFlag?.(M, TUT_FLAG); } catch { /* scene gone */ }
+      // The clock goes with the battle, before the return transition: the combat-lifecycle sweep only
+      // runs after the cutscene has resumed (Oni, port watch 2: the bar sat over the coachman's line).
+      try {
+        const api = clocks(), clock = ourClock();
+        if (api && clock && clock.state !== api.CLOCK_STATE.DISCARDED) await api.discard(clock.id, { cause: "battle ended" });
+      } catch (e) { ctx.warn("clock discard failed", e); }
     },
   });
 }

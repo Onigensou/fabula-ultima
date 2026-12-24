@@ -96,7 +96,7 @@
 
     if (row.place === "token") {
       const wanted = row.name.toLowerCase();
-      const token = wanted ? (canvas.tokens?.placeables ?? []).find(t =>
+      const token = wanted ? (window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
         String(t.document?.name ?? "").trim().toLowerCase() === wanted
         || String(t.actor?.name ?? "").trim().toLowerCase() === wanted) : null;
       if (token) return { target: { kind: "token", id: token.id } };

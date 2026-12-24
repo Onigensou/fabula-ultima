@@ -72,10 +72,11 @@
 
   function tokensNamed(name) {
     const wanted = String(name ?? "").trim().toLowerCase();
-    return (canvas.tokens?.placeables ?? []).filter(t =>
+    const found = (canvas.tokens?.placeables ?? []).filter(t =>
       String(t.document?.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
     );
+    return window.oni.EventSystem.RowsToken?.dropHiddenParty?.(found) ?? found;   // a spread member, not the hidden party token too
   }
 
   async function makeCopies(lit) {

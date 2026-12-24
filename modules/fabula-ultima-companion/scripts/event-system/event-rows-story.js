@@ -17,7 +17,7 @@
  * - Change Scene   move the party to another scene, at a marker token or a
  *                  point, and carry on with the rest of this event there. A
  *                  theatre scene (no party token) is fine.
- * - Move Token     walk the party or a named token through markers / points,
+ * - Move Token     walk the party or a named token through markers / points (a spread party walks as its members, in formation),
  *                  animated, at a set speed, and wait until it arrives.
  * - Name Input     the main controller types a name in a JRPG name panel (or,
  *                  for one party member, that member's player types); it is
@@ -151,9 +151,10 @@
   function tokensNamed(scene, name) {
     const wanted = nameWithVars(name).trim().toLowerCase();
     if (!wanted) return [];
-    return (scene?.tokens?.contents ?? []).filter(t =>
+    const found = (scene?.tokens?.contents ?? []).filter(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted);
+    return window.oni.EventSystem.RowsToken?.dropHiddenParty?.(found) ?? found;   // a spread member, not the hidden party token too
   }
 
   function centerOf(doc, scene) {
@@ -526,12 +527,42 @@
     }
     if (!steps.length) return { ok: false, reason: "noPath" };
 
+    // The party while Spread Party has it out as its members: the members walk the path in their formation (each keeps
+    // its place around the party token), and the hidden party token goes with them, so a later gather finds them.
+    const crew = row.target === "party"
+      ? (scene.tokens?.contents ?? []).filter(t => t.getFlag?.(MODULE_ID, "spreadParty")?.party === doc.id)
+      : [];
+    const home = centerOf(doc, scene);
+    const crewOff = crew.map(t => { const c = centerOf(t, scene); return { t, dx: c.x - home.x, dy: c.y - home.y }; });
+
+    // A token with turn pictures (a coach: rear, three-quarter rear and side art) wears the one for each leg's heading,
+    // mirrored for the east, and keeps its wheels where they are when it turns. Path points are its centre at baseH.
+    const turn = crewOff.length ? null : turnArtOf(doc);
+    const baseLift = turn ? (turn.baseH * g) / 2 : 0;
+    let feet = turn ? { x: cur.x, y: doc.y + doc.height * g } : null;
+
     const run = async () => {
       for (const to of steps) {
         const dist = Math.hypot(to.x - cur.x, to.y - cur.y);
         const duration = Math.max(80, Math.round(dist / row.speed * 1000));
-        await doc.update({ x: Math.round(to.x - w / 2), y: Math.round(to.y - h / 2) },
-          { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false });
+        const opts = { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false };
+        if (turn) {
+          const goal = { x: to.x, y: to.y + baseLift };
+          const pose = turnPose(turn, goal.x - feet.x, goal.y - feet.y);
+          const pw = pose.w * g, ph = pose.h * g;
+          const sx = Math.abs(Number(doc.texture?.scaleX ?? 1)) || 1;
+          if (doc.texture?.src !== pose.src || Math.sign(Number(doc.texture?.scaleX ?? 1)) !== (pose.mirror ? -1 : 1) || doc.width !== pose.w) {
+            await doc.update({ "texture.src": pose.src, "texture.scaleX": pose.mirror ? -sx : sx, width: pose.w, height: pose.h,
+              x: Math.round(feet.x - pw / 2), y: Math.round(feet.y - ph) }, { animate: false, oniEventMove: true, pan: false });
+          }
+          await doc.update({ x: Math.round(goal.x - pw / 2), y: Math.round(goal.y - ph) }, opts);
+          feet = goal;
+        } else if (crewOff.length) {
+          await scene.updateEmbeddedDocuments("Token", [
+            { _id: doc.id, x: Math.round(to.x - w / 2), y: Math.round(to.y - h / 2) },
+            ...crewOff.map(({ t, dx, dy }) => ({ _id: t.id, x: Math.round(to.x + dx - (t.width * g) / 2), y: Math.round(to.y + dy - (t.height * g) / 2) }))
+          ], opts);
+        } else await doc.update({ x: Math.round(to.x - w / 2), y: Math.round(to.y - h / 2) }, opts);
         // The players' walk stands still during a freeze frame: the next leg waits for it.
         await (window.oni.EventSystem.RowsMedia?.sceneSleep?.(context?.tileId, duration + 40) ?? sleep(duration + 40));
         cur = to;
@@ -544,6 +575,23 @@
     };
     if (row.wait) await run(); else run().catch(e => console.warn(INSTALL_TAG, "Move Token failed.", e));
     return { ok: true, type: "moveToken", steps: steps.length };
+  }
+
+  // Turn pictures on a token (flag turnArt: { baseH, up, upLeft, left }, each { src, w, h } in grid units).
+  function turnArtOf(doc) {
+    const t = doc?.getFlag?.(MODULE_ID, "turnArt");
+    return t && t.up?.src ? t : null;
+  }
+  // The heading as the CS001 mockup reads it (faceFor): up / up-left / left, the east mirrored; heading down shows the rear.
+  function turnPose(turn, dx, dy) {
+    const a = Math.atan2(dy, dx) * 180 / Math.PI;
+    const pick = (k, mirror) => ({ ...(turn[k]?.src ? turn[k] : turn.up), mirror });
+    if (a > -112 && a < -68) return pick("up", false);
+    if (a >= -68 && a < -22) return pick("upLeft", true);
+    if (a <= -112 && a > -158) return pick("upLeft", false);
+    if (Math.abs(a) >= 158) return pick("left", false);
+    if (Math.abs(a) <= 22) return pick("left", true);
+    return pick("up", false);
   }
 
   EventRegistry.register({
@@ -594,7 +642,9 @@
   const KIND_NAME_OPEN = "story.name.open";
   const KIND_NAME_CLOSE = "story.name.close";
   const REQUEST_NAME = "story.name";
-  const STYLE_ID = "oni-story-name-style";
+  const STYLE_ID = "oni-story-name-style-v2";
+  const KIND_NAME_TYPE = "story.name.type";
+  const FORGE_SFX = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
   const pendingNames = new Map();   // sourceId -> { resolve, member, typerId }
   const NAME_TARGETS = [["party", "The party (the main controller types)"], ["member", "One party member (their player types)"]];
   const MAX_MEMBERS = 4;
@@ -603,27 +653,79 @@
     if (document.getElementById(STYLE_ID)) return;
     const s = document.createElement("style");
     s.id = STYLE_ID;
+    // The approved CS001 mockup's naming window (Oni 2026-12-24: "please use the mockup version"): a dimmed
+    // full-screen backdrop, the parchment panel of Character Creation's name screen, a big portrait (the
+    // character's cut-in art), the letter board and Default / Del / OK. Scaled to the window like a 1080p screen.
     s.textContent = `
-#oni-story-name { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100050;
-  width: min(560px, 92vw); background: linear-gradient(#1d2a4a, #121a33); border: 3px solid #d9c690; border-radius: 10px;
-  padding: 14px 16px; color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-family: "Signika", sans-serif; }
-#oni-story-name h4 { margin: 0 0 8px; font: 700 18px "Cinzel", serif; color: #f4e3a6; border: 0; }
-#oni-story-name .sub { margin: -4px 0 8px; font-size: 13px; color: #c9c3b0; }
-#oni-story-name .f { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.08); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
-#oni-story-name .f img { width: 56px; height: 56px; object-fit: cover; object-position: top; border-radius: 6px; border: 2px solid #d9c690; flex: 0 0 auto; }
-#oni-story-name input { flex: 1; background: transparent; border: 0; border-bottom: 2px solid #f4e3a6; color: #fff;
-  font: 700 22px "Cinzel", serif; letter-spacing: .08em; height: auto; box-shadow: none; }
-#oni-story-name .g { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; margin-bottom: 10px; }
-#oni-story-name .g button, #oni-story-name .r button { background: none; border: 0; color: #fff; padding: 3px 0; border-radius: 4px; font: 600 14px "Signika"; cursor: pointer; line-height: 1.2; }
-#oni-story-name .g button:hover { background: rgba(244,227,166,.25); }
-#oni-story-name .r { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #c9c3b0; align-items: center; }
-#oni-story-name .r button { background: #f4e3a6; color: #1d2a4a; padding: 6px 16px; font-weight: 700; }
-#oni-story-name.watch input, #oni-story-name.watch .g, #oni-story-name.watch .r button { pointer-events: none; opacity: .75; }
-#oni-story-name.watch .r button[data-take] { pointer-events: auto; opacity: 1; }`;
+#oni-story-name { position: fixed; inset: 0; z-index: 100050; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(20,14,8,.55), rgba(0,0,0,.82)); opacity: 0; transition: opacity .25s; }
+#oni-story-name.on { opacity: 1; }
+#oni-story-name * { box-sizing: border-box; }
+#oni-story-name .nw { width: 1180px; flex: 0 0 auto; transform-origin: 50% 50%; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden;
+  background: #efe4cd; border: 2px solid #6b543a; box-shadow: 0 18px 60px rgba(0,0,0,.55); font-family: Signika, sans-serif; color: #2f2618;
+  transform: scale(var(--s,1)) translateY(14px); transition: transform .3s cubic-bezier(.2,1.4,.4,1); }
+#oni-story-name.on .nw { transform: scale(var(--s,1)); }
+#oni-story-name .hd { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: linear-gradient(180deg,#5d4630,#4a371f); color: #f6ecd8; }
+#oni-story-name .hd .t { font-size: 21px; font-weight: 800; flex: 1 1 auto; }
+#oni-story-name .hd .s { font-size: 14px; opacity: .8; font-weight: 400; margin-left: 10px; }
+#oni-story-name .chip { padding: 4px 13px; border-radius: 12px; font-size: 14px; font-weight: 700; background: linear-gradient(180deg,#f0d99a,#e0c179);
+  color: #4b3517; border: 1px solid #8a6c45; white-space: nowrap; }
+#oni-story-name .bd { padding: 22px 24px 18px; display: flex; flex-direction: column; gap: 18px; }
+#oni-story-name .hero { display: flex; gap: 22px; align-items: center; padding: 18px 22px; border-radius: 10px;
+  background: linear-gradient(180deg,#f7f0df,#efe4cd); border: 1px solid #cbb890; }
+#oni-story-name .pt { width: 250px; height: 250px; flex: 0 0 auto; border-radius: 10px; border: 1px solid #b79c72; overflow: hidden; background: #e6dabd; position: relative; }
+#oni-story-name .pt img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+#oni-story-name .ask { flex: 1 1 auto; min-width: 0; }
+#oni-story-name .pr { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+#oni-story-name input { width: 100%; font-family: inherit; font-size: 40px; font-weight: 700; color: #2f2618; padding: 12px 18px; border-radius: 9px;
+  background: #fdf6e4; border: 2px solid #cbb890; letter-spacing: .03em; outline: none; }
+#oni-story-name input:focus { border-color: #8a6c45; box-shadow: 0 0 0 3px rgba(240,217,154,.55); }
+#oni-story-name .hint { font-size: 15px; color: #6b5a3e; margin-top: 10px; }
+#oni-story-name .g { display: grid; grid-template-columns: repeat(13, 1fr); gap: 6px; }
+#oni-story-name .g button { font-family: inherit; font-size: 22px; font-weight: 700; color: #3b2a17; padding: 10px 0; border-radius: 7px; cursor: pointer;
+  background: #f7f0df; border: 1px solid #cbb890; line-height: 1.1; }
+#oni-story-name .g button:hover, #oni-story-name .g button.hit { background: linear-gradient(180deg,#f0d99a,#e0c179); border-color: #8a6c45; }
+#oni-story-name .ft { display: flex; align-items: center; gap: 10px; padding: 11px 18px; background: #e6dabd; border-top: 2px solid #b79c72; }
+#oni-story-name .ft .who { font-size: 15px; opacity: .8; flex: 1 1 auto; }
+#oni-story-name .btn { padding: 8px 22px; border-radius: 7px; cursor: pointer; font-weight: 700; font-family: inherit; font-size: 16px;
+  border: 1px solid #8a6c45; background: linear-gradient(180deg,#f7edd5,#e6d6b0); color: #3b2a17; }
+#oni-story-name .btn:hover { background: linear-gradient(180deg,#f0d99a,#e0c179); }
+#oni-story-name .btn.ok { background: linear-gradient(180deg,#5f9e4a,#3f7a30); color: #fff; border-color: #2f6b2f; }
+#oni-story-name .btn.ok:hover { background: linear-gradient(180deg,#6cb154,#478a37); }
+#oni-story-name .btn:disabled { opacity: .35; cursor: default; }
+#oni-story-name.watch .g, #oni-story-name.watch .btn, #oni-story-name.watch input { pointer-events: none; }
+#oni-story-name.watch .g, #oni-story-name.watch .btn { opacity: .55; }
+#oni-story-name.watch .btn[data-take] { pointer-events: auto; opacity: 1; }
+#oni-story-name button { height: auto; min-height: 0; margin: 0; box-shadow: none; text-shadow: none; flex: 0 0 auto; }
+#oni-story-name .g button { width: 100%; }
+#oni-story-name .ft .btn { width: auto; }
+#oni-story-name input { height: auto; line-height: 1.2; box-shadow: none; }
+#oni-story-name .chip:empty { display: none; }`;
     document.head.appendChild(s);
   }
 
-  function closeNamePanel() { document.getElementById("oni-story-name")?.remove(); }
+  // The window's sounds: Character Creation's typewriter cues, the game's cursor / decide / bell.
+  const NAME_SFX = {
+    type: [FORGE_SFX + "Sound/CursorMove.mp3", 0.45],
+    erase: [FORGE_SFX + "Sound/Cursor_Cancel.mp3", 0.45],
+    decide: [FORGE_SFX + "Sound/Soundboard/Decision1.ogg", 0.45],
+    open: [FORGE_SFX + "Sound/Soundboard/Bell3.ogg", 0.3],
+    cursor: [FORGE_SFX + "Sound/Soundboard/Cursor1.ogg", 0.3]
+  };
+  function nameSfx(key) {
+    const [src, volume] = NAME_SFX[key] ?? [];
+    if (!src) return;
+    try { foundry.audio.AudioHelper.play({ src, volume, autoplay: true, loop: false }, false); } catch (_) {}
+  }
+
+  function closeNamePanel(fade = false) {
+    const el = document.getElementById("oni-story-name");
+    if (!el) return;
+    el.id = "";
+    if (!fade) { el.remove(); return; }
+    el.classList.remove("on");
+    setTimeout(() => el.remove(), 260);
+  }
 
   /**
    * Who types for one member: the user id of the online player who decides for
@@ -656,61 +758,110 @@
     return !!entry.typerId && userId === entry.typerId;
   }
 
+  // The typer's keystrokes, so everyone else watches the name fill in.
+  function nameTick(el, value, { echo = false, sourceId = "" } = {}) {
+    const inp = el.querySelector("input"), okB = el.querySelector("[data-ok]");
+    const prev = el.__prev ?? "";
+    if (value.length > prev.length) nameSfx("type"); else if (value.length < prev.length) nameSfx("erase");
+    el.__prev = value;
+    if (inp.value !== value) inp.value = value;
+    okB.disabled = !value.trim();
+    const b = value.length ? el.querySelector(`.g [data-l="${CSS.escape(value.slice(-1))}"]`) : null;
+    if (b) { b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 160); }
+    if (echo && sourceId) Client.run(sourceId, KIND_NAME_TYPE, { text: value, from: game.user?.id ?? "" });
+  }
+
   Client.register(KIND_NAME_OPEN, (data, info) => {
     injectNameStyle();
     closeNamePanel();
     const member = data.member && typeof data.member === "object" ? data.member : null;
     let mayType = mayTypeName(member, game.user, flow()?.isLocalUserInteractor?.());
+    const max = data.max ?? 16, initial = String(data.initial ?? "");
     const el = document.createElement("div");
     el.id = "oni-story-name";
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
-    el.innerHTML = `<h4></h4>${member ? `<div class="sub"></div>` : ""}
-      <div class="f">${member?.img ? `<img alt="" />` : ""}<input type="text" maxlength="${data.max ?? 16}" /></div>
-      <div class="g">${letters.map(l => `<button type="button" data-l="${l}">${l}</button>`).join("")}</div>
-      <div class="r"><span class="who"></span><span><button type="button" data-take hidden>Type for them</button> <button type="button" data-del>Del</button> <button type="button" data-ok>OK</button></span></div>`;
-    el.querySelector("h4").textContent = data.prompt || "Please enter a name";
-    if (member) {
-      el.querySelector(".sub").textContent = `Party member ${member.slot} of ${member.of} · ${member.name}`;
-      if (member.img) el.querySelector(".f img").src = member.img;
-    }
-    const who = el.querySelector(".who");
-    const take = el.querySelector("[data-take]");
-    const inp = el.querySelector("input");
-    inp.value = data.initial ?? "";
+    el.innerHTML = `<div class="nw">
+      <div class="hd"><div class="t">Name Entry<span class="s"></span></div><span class="chip"></span></div>
+      <div class="bd">
+        <div class="hero">${member?.img ? `<div class="pt"><img alt=""></div>` : ""}
+          <div class="ask"><div class="pr"></div><input type="text" maxlength="${max}" autocomplete="off" spellcheck="false"><div class="hint"></div></div></div>
+        <div class="g">${letters.map((l) => `<button type="button" data-l="${l}">${l}</button>`).join("")}</div>
+      </div>
+      <div class="ft"><span class="who"></span><button type="button" class="btn" data-take hidden>Type for them</button><button type="button" class="btn" data-def>Default</button><button type="button" class="btn" data-del>Del</button><button type="button" class="btn ok" data-ok>OK</button></div>
+    </div>`;
+    el.querySelector(".s").textContent = member ? `· ${member.name}'s player` : "";
+    el.querySelector(".chip").textContent = member ? `Party member ${member.slot} / ${member.of}` : "";
+    if (member?.img) el.querySelector(".pt img").src = member.img;
+    el.querySelector(".pr").textContent = member ? "Please enter your name." : (data.prompt || "Please enter a name.");
+    el.querySelector(".hint").textContent = initial ? `Default: ${initial}. Type with the keyboard or pick letters below.` : "Type with the keyboard or pick letters below.";
+    const who = el.querySelector(".who"), take = el.querySelector("[data-take]"), inp = el.querySelector("input");
+    const whoName = member ? member.name : "the main controller";
     const setMode = () => {
       el.classList.toggle("watch", !mayType);
       take.hidden = mayType || !(member && game.user?.isGM);
       if (mayType) {
         who.textContent = member && !member.typerId && game.user?.isGM
-          ? `${member.name}'s player is not online: type it for them`
-          : "Type with the keyboard or pick letters";
+          ? `${member.name}'s player is not online: type it for them.`
+          : (member ? `Only ${member.name}'s player can type here. Everyone else watches this window.` : "Only the main controller can type here. Everyone else watches this window.");
       } else {
-        who.textContent = member ? `${member.typerName || `${member.name}'s player`} is typing…` : "The main controller is typing…";
+        who.textContent = member ? `${member.name}'s player is choosing a name…` : `${whoName[0].toUpperCase()}${whoName.slice(1)} is choosing a name…`;
       }
     };
     setMode();
+    el.__prev = mayType ? initial : "";
+    inp.value = el.__prev;
+    el.querySelector("[data-ok]").disabled = !inp.value.trim();
+    // The mockup's size on a 1080p screen, never past 96% of the window (Oni, port watch 2: cropped in a 1600 x 917 window).
+    const fit = () => {
+      const nw = el.querySelector(".nw"); if (!nw) return;
+      const want = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) * 1.42;
+      const room = Math.min(window.innerWidth * 0.96 / (nw.offsetWidth || 1180), window.innerHeight * 0.96 / (nw.offsetHeight || 760));
+      nw.style.setProperty("--s", String(Math.min(want, room)));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    let sent = false;
     const send = () => {
-      if (!mayType) return;
-      const v = inp.value.trim() || String(data.initial ?? "").trim();
+      if (!mayType || sent) return;
+      const v = inp.value.trim();
       if (!v) return;
+      sent = true;
+      nameSfx("decide");
       flow()?.request?.(REQUEST_NAME, { sourceId: info.sourceId, name: v });
     };
     el.addEventListener("click", (ev) => {
-      const t = ev.target;
-      if (t.hasAttribute?.("data-take")) { mayType = true; setMode(); inp.focus(); return; }
+      ev.stopPropagation();
+      const b = ev.target.closest?.("button");
+      if (b?.hasAttribute("data-take")) { mayType = true; setMode(); inp.focus(); return; }
       if (!mayType) return;
-      if (t.dataset?.l && inp.value.length < (data.max ?? 16)) inp.value += t.dataset.l;
-      if (t.hasAttribute?.("data-del")) inp.value = inp.value.slice(0, -1);
-      if (t.hasAttribute?.("data-ok")) send();
+      if (!b) { inp.focus(); return; }
+      if (b.dataset.l && inp.value.length < max) nameTick(el, inp.value + b.dataset.l, { echo: true, sourceId: info.sourceId });
+      else if (b.hasAttribute("data-del")) nameTick(el, inp.value.slice(0, -1), { echo: true, sourceId: info.sourceId });
+      else if (b.hasAttribute("data-def")) { el.__prev = initial; inp.value = initial; nameSfx("cursor"); el.querySelector("[data-ok]").disabled = !initial.trim(); Client.run(info.sourceId, KIND_NAME_TYPE, { text: initial, from: game.user?.id ?? "", quiet: true }); }
+      else if (b.hasAttribute("data-ok")) send();
+      inp.focus();
     });
+    inp.addEventListener("input", () => { if (mayType) nameTick(el, inp.value, { echo: true, sourceId: info.sourceId }); else inp.value = el.__prev; });
     inp.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") send(); });
     document.body.appendChild(el);
-    if (mayType) setTimeout(() => inp.focus(), 50);
-    Client.addCleanup(info.sourceId, "story.name", () => closeNamePanel());
+    requestAnimationFrame(() => el.classList.add("on"));
+    nameSfx("open");
+    if (mayType) setTimeout(() => { inp.focus(); inp.select(); }, 80);
+    Client.addCleanup(info.sourceId, "story.name", () => { window.removeEventListener("resize", fit); closeNamePanel(); });
+  });
+
+  Client.register(KIND_NAME_TYPE, (data) => {
+    const el = document.getElementById("oni-story-name");
+    if (!el || data.from === game.user?.id) return;
+    const text = String(data.text ?? "");
+    if (data.quiet) { el.__prev = text; el.querySelector("input").value = text; el.querySelector("[data-ok]").disabled = !text.trim(); return; }
+    nameTick(el, text);
   });
 
   Client.register(KIND_NAME_CLOSE, (data, info) => {
-    closeNamePanel();
+    const el = document.getElementById("oni-story-name");
+    if (el?.classList.contains("watch")) nameSfx("decide");
+    closeNamePanel(true);
     Client.removeCleanup(info.sourceId, "story.name");
   });
 
@@ -767,7 +918,7 @@
       }
       const typerId = memberTyperId(member, game.users?.contents ?? []);
       memberInfo = {
-        slot: row.member, of: members.length, name: String(member.name ?? ""), img: String(member.img ?? ""),
+        slot: row.member, of: members.length, name: String(member.name ?? ""), img: String(member.system?.props?.cut_in_critical || member.img || ""),
         typerId, typerName: typerId ? String(game.users?.get(typerId)?.name ?? "") : ""
       };
     }

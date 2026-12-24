@@ -202,6 +202,9 @@
       // Pixel art scaled up with sharp edges (nearest-neighbour), e.g. a
       // monster's standard sprite stood on the Theatre stage.
       crisp: row?.crisp === true,
+      // Sized for a 1920 x 1080 frame: the scale is read on a 1920 x 1080 screen and follows the window (a cutscene
+      // mockup's stage). Off: the scale is of the picture's own pixels (its own size) or of the window (fill / whole).
+      frame: row?.frame === true,
       keep: row?.keep === true,
       wait: row?.wait !== false
     };
@@ -262,6 +265,7 @@
       vignette: !!show.vignette,
       grain: !!show.grain,
       crisp: !!show.crisp,
+      frame: !!show.frame,
       owner: String(owner ?? ""),
       keep: !!show.keep,
       rev: toNum(rev, 0)
@@ -466,9 +470,11 @@
         will-change: transform;
         backface-visibility: hidden;
       }
+      /* max-content, not auto: an absolute box at left 50% shrinks to the half window it has left, so a picture wider than
+         that was centred on a narrower box and sat off to the right (CS001 logo, 2026-12-24). */
       #${LAYER_ID} .oni-event-picture.native .oni-event-picture-box {
-        width: auto;
-        height: auto;
+        width: max-content;
+        height: max-content;
       }
       #${LAYER_ID} .oni-event-picture-media {
         display: block;
@@ -584,11 +590,11 @@
 
   // Each property to its value over ms. Starts from where it is now, even
   // mid-way through an earlier change.
-  function animateTo(el, to, ms, easing = "ease-in-out") {
+  function animateTo(el, to, ms, easing = "ease-in-out", fromOverride = null) {
     if (!el) return Promise.resolve();
     const now = getComputedStyle(el);
     const from = {};
-    for (const key of Object.keys(to)) from[key] = now[key];
+    for (const key of Object.keys(to)) from[key] = fromOverride?.[key] ?? now[key];
     for (const anim of el.getAnimations?.() ?? []) { try { anim.cancel(); } catch (_) {} }
     Object.assign(el.style, to);
 
@@ -611,7 +617,9 @@
   // (user, 2026-11-18). A transform moves in sub-pixels on its own layer.
   // The frame fills the viewport, so x/y % of the frame = vw/vh.
   const boxTransform = (p) =>
-    `translate(calc(-50% + ${p.x - 50}vw), calc(-50% + ${p.y - 50}vh)) rotate(${p.rotation}deg) scale(${p.scale / 100})`;
+    `translate(calc(-50% + ${p.x - 50}vw), calc(-50% + ${p.y - 50}vh)) rotate(${p.rotation}deg) scale(${(p.scale / 100) * (p.frame ? frameShare() : 1)})`;
+  // A 1920 x 1080 frame on this window (as the camera's zoomFrame, event-rows-camera.js).
+  const frameShare = () => Math.max(0.05, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
 
   function makeView(p) {
     const frame = document.createElement("div");
@@ -664,7 +672,14 @@
   }
 
   function setPlace(view, p, ms, easing) {
-    return animateTo(view.box, { transform: boxTransform(p) }, ms, easing);
+    // Start from the last placement as written (percent centring that resolves live), not the
+    // computed matrix: read before the picture has loaded, the box is 0 x 0 and its -50% centring
+    // freezes at 0 px for the whole move (CS001 logo drifted in from the lower right, 2026-12-24).
+    // Mid-move, the computed transform is where it is now, so that is kept.
+    const moving = (view.box.getAnimations?.() ?? []).some(a => a.playState === "running");
+    const from = !moving && view.place ? { transform: boxTransform(view.place) } : null;
+    view.place = { ...p };
+    return animateTo(view.box, { transform: boxTransform(p) }, ms, easing, from);
   }
 
   function setLook(view, p, ms, easing) {
@@ -704,9 +719,10 @@
     views.set(p.slot, view);
     startFollow();
 
-    // The new one comes up over the old, which goes once it is covered.
+    // The new one comes up over the old while the old fades out under it, both over the same time (the
+    // mockup's cross-dissolve, opening.js showPicture: CS001's poster faces fade off the paper this way).
     const fadeMs = hiddenTab() ? 0 : ms;
-    if (old) leaving.add(old.frame);
+    if (old) { leaving.add(old.frame); if (fadeMs > 0) animateTo(old.frame, { opacity: "0" }, fadeMs, "ease-in-out"); }
     animateTo(view.frame, { opacity: String(p.opacity / 100) }, fadeMs, "ease-in-out").then(() => {
       if (old) { leaving.delete(old.frame); removeFrame(old.frame); stopFollowIfIdle(); }
     });
@@ -821,6 +837,14 @@
   // client's own drawing, it outlives a scene change, so kept pictures come
   // back with their scene and a reloading player gets them.
   const authority = new Map();   // sceneId -> state
+
+  // A picture sized for a 1920 x 1080 frame keeps its share of a resized window.
+  window.addEventListener?.("resize", () => {
+    for (const [slot, view] of views) {
+      const p = local.pictures[slot];
+      if (p?.frame) view.box.style.transform = boxTransform(p);
+    }
+  });
 
   Client.register(KIND_PICTURE, (data, info) => {
     const sceneId = String(info?.sceneId || "");
@@ -1005,6 +1029,7 @@
       vignette: false,
       grain: false,
       crisp: false,
+      frame: false,
       keep: false,
       wait: true
     },
@@ -1068,6 +1093,11 @@
         ),
         kit.field(
           "",
+          `<label><input type="checkbox" class="oni-event-row-pic-frame" ${s.frame ? "checked" : ""} /> sized for a 1920 x 1080 frame</label>`,
+          "On: the scale is read on a 1920 x 1080 screen and the picture keeps its share of the window on any screen size (a cutscene mockup's stage)."
+        ),
+        kit.field(
+          "",
           `<label><input type="checkbox" class="oni-event-row-pic-keep" ${s.keep ? "checked" : ""} /> keep after the event</label>`,
           "Off: the picture goes when this event ends. On: it stays on this scene until an Erase Picture row takes it off."
         ),
@@ -1091,6 +1121,7 @@
         fadeSeconds: clamp(kit.readNumber(rowEl, ".oni-event-row-pic-fade", 0), 0, MAX_SECONDS, 0),
         ...t,
         crisp: !!kit.own(rowEl, ".oni-event-row-pic-crisp")?.checked,
+        frame: !!kit.own(rowEl, ".oni-event-row-pic-frame")?.checked,
         keep: !!kit.own(rowEl, ".oni-event-row-pic-keep")?.checked,
         wait: kit.readWait(rowEl, true)
       };

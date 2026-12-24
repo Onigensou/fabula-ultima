@@ -291,13 +291,29 @@
     return Logic.substituteVars(text, (n) => (read ? read(n) : ""));
   }
 
+  // While the party is spread, the party token stands hidden and carries Member 1's actor: a row naming
+  // that member means the member's copy, not the hidden party token too (Oni, port watch 3: Jump To
+  // drew a second jumping Hina in the CS001 chase when the random pick chose Member 1).
+  function dropHiddenParty(matches) {
+    if (!Array.isArray(matches) || matches.length < 2) return matches;
+    const shown = matches.filter((t) => !(t?.document ?? t)?.getFlag?.(MODULE_ID, "spreadPartyHome"));
+    return shown.length ? shown : matches;
+  }
+
+  // The same for a lookup that takes the first match: the hidden party token goes last.
+  function partyLast(list) {
+    const all = Array.from(list ?? []);
+    const home = (t) => !!(t?.document ?? t)?.getFlag?.(MODULE_ID, "spreadPartyHome");
+    return [...all.filter((t) => !home(t)), ...all.filter(home)];
+  }
+
   function tokensNamed(scene, name) {
     const wanted = nameWithVars(name).trim().toLowerCase();
     if (!wanted) return [];
-    return (scene?.tokens?.contents ?? []).filter(t =>
+    return dropHiddenParty((scene?.tokens?.contents ?? []).filter(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
-    );
+    ));
   }
 
   const mix = (a, b, t) => a + (b - a) * t;
@@ -1442,7 +1458,8 @@
   const SPREAD_MODES = [
     ["spread", "Spread out"],
     ["gather", "Gather back"],
-    ["seat", "Sit down on the scene's sit spots"]
+    ["seat", "Sit down on the scene's sit spots"],
+    ["hide", "Out of sight (the party token hides)"]
   ];
   const pickSpreadMode = (value) => (SPREAD_MODES.some(([key]) => key === value) ? value : "spread");
   const NAMED_FACINGS = ["up", "upRight", "right", "downRight", "down", "downLeft", "left", "upLeft"];
@@ -1454,6 +1471,23 @@
   }
 
   const spreadCopies = (scene) => (scene?.tokens?.contents ?? []).filter(t => t.getFlag?.(MODULE_ID, SPREAD_FLAG)?.party);
+
+  // A spread party whose party token is made anew on its scene (a battle's return point or a
+  // teleport: the old token is deleted, a fresh visible one made) would show its lead twice
+  // (Oni, CS001 port watch 2026-12-24: two Hinas on the bridge after the battle). The new
+  // party token takes the spread over: hidden like the old one, the copies point at it.
+  Hooks.on("createToken", async (doc, _opts, userId) => {
+    try {
+      if (userId !== game.user?.id || !game.user?.isGM) return;
+      const scene = doc.parent;
+      const partyId = window.oni.EventSystem.GameState?.partyActor?.()?.id;
+      if (!scene || !partyId || doc.actorId !== partyId) return;
+      const copies = spreadCopies(scene).filter(t => !scene.tokens.get(t.getFlag(MODULE_ID, SPREAD_FLAG).party));
+      if (!copies.length) return;
+      await doc.update({ alpha: 0, [`flags.${MODULE_ID}.${SPREAD_HOME_FLAG}`]: { alpha: Logic.toNumber(doc.alpha, 1) || 1 } }, { animate: false });
+      await scene.updateEmbeddedDocuments("Token", copies.map(t => ({ _id: t.id, [`flags.${MODULE_ID}.${SPREAD_FLAG}.party`]: doc.id })), { animate: false });
+    } catch (e) { console.warn(INSTALL_TAG, "Spread Party: adopting a new party token threw.", e); }
+  });
 
   async function fadeAlpha(scene, updates, ms) {
     if (!updates.length) return;
@@ -1565,7 +1599,10 @@
     const seats = opts.seat ? sitSpotsOf(scene) : [];
     const speed = opts.seat ? 0 : spreadWalkOf(row?.walkSpeed);
     const direction = NAMED_FACINGS.includes(row?.facing) ? row.facing : "up";
-    await gatherParty(scene, party, 0);
+    // Out of sight (mode "hide", e.g. the party still inside a carriage): the members come out
+    // without the party sprite showing first; its home alpha stays the one kept when it hid.
+    const outOfSight = !spreadCopies(scene).length && !!party.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG);
+    if (!outOfSight) await gatherParty(scene, party, 0);
     const members = window.oni.EventSystem.GameState?.partyMembers?.() ?? [];
     if (!members.length) return 0;
     const grid = scene.grid.size;
@@ -1606,7 +1643,12 @@
       t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id } } });
       data.push(t);
     }
-    await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
+    // An instant swap hides the party sprite at once, in the same update that keeps its alpha: making the
+    // copies takes a round trip or two, and the party sprite stood there meanwhile (Oni, port watch 3:
+    // a standing Hina showed for half a second before the seated rookies in CS001).
+    if (!outOfSight && !walk && ms <= 0) {
+      await party.update({ alpha: 0, [`flags.${MODULE_ID}.${SPREAD_HOME_FLAG}`]: { alpha: party.alpha ?? 1 } }, { animate: false });
+    } else if (!outOfSight) await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
     const made = await scene.createEmbeddedDocuments("Token", data);
     // Seated: each copy wears its spot's pose (sprite-facing-runtime draws sprite_sit), as if it had taken the seat.
     const seated = [];
@@ -1648,6 +1690,7 @@
     defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 0, facing: "up" },
     summary: (row) => {
       if (pickSpreadMode(row?.mode) === "seat") return "each member sits on a sit spot, left to right";
+      if (pickSpreadMode(row?.mode) === "hide") return "the party token goes out of sight";
       if (pickSpreadMode(row?.mode) !== "gather") return `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`;
       const speed = spreadWalkOf(row?.walkSpeed);
       return speed > 0 ? `walk back into member 1 at ${Math.max(GATHER.minSpeed, speed)} px a second` : "gather back into the party token";
@@ -1667,6 +1710,12 @@
         console.warn(INSTALL_TAG, "Spread Party: no party token on this scene; passed over.", row);
         return { ok: false, type: "spreadParty", reason: "notFound" };
       }
+      if (mode === "hide") {
+        // Kept like a spread's home alpha: the next Spread or Gather back brings the party token back.
+        if (!party.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG)) await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
+        await fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], spreadFadeOf(row?.fadeMs));
+        return { ok: true, type: "spreadParty", hidden: true };
+      }
       const n = await spreadParty(scene, party, row, context?.tileId, { seat: mode === "seat" });
       return { ok: n > 0, type: "spreadParty", spread: n, seated: mode === "seat" };
     },
@@ -1675,7 +1724,7 @@
         kit.field(
           "Do",
           `<select class="oni-event-row-spread-mode">${kit.options(SPREAD_MODES, pickSpreadMode(row.mode))}</select>`,
-          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Sit down: like Spread out, but member 1, 2, 3, 4 appear seated on the scene's sit spots (pose spot tiles), left to right; Gather back stands them up. Gather before the event ends or a battle starts."
+          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Sit down: like Spread out, but member 1, 2, 3, 4 appear seated on the scene's sit spots (pose spot tiles), left to right; Gather back stands them up. Out of sight: the party token hides (the party is inside a carriage, say); the next Spread out brings the members out without the party sprite showing first, and Gather back brings the party token back. Gather before the event ends or a battle starts."
         ),
         kit.field(
           "Walk (px a second)",
@@ -1720,6 +1769,8 @@
     mixColor,
     poseUpdate,
     nameWithVars,
+    dropHiddenParty,
+    partyLast,
     motionOf,
     motionPose,
     motionSteps,

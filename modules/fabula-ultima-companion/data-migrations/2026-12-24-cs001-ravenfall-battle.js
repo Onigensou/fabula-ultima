@@ -8,7 +8,9 @@
  *  2. Actor "??? — Writhing Appendage" (D20: no name, portrait, silhouette or voice):
  *     a Lv 5 soldier, HP 60, DEF 9 / MDEF 9. Lash (melee, vs DEF) and Gorge Spray
  *     (ranged, up to two creatures, Ice, vs MDEF), so neither defence alone shuts it out.
- *     Token = the battler on Forge, tinted near-black: a shape in the storm.
+ *     Token = the battler on Forge, its storm shroud (near-black) baked into the art, so every
+ *     battle effect that copies the sprite shows the shape too (a token tint was lost on attack:
+ *     Oni, port watch 2026-12-24); its lower half fades out, rising from the gorge.
  *  3. Battle scene "R00 Ravenfall Bridge (Battle)": Training Ground's settings, the
  *     bridge art (map A, approved r9), conflict mode, conflict event free-the-carriage.
  *     Its 3D stage preset + depth map are keyed by the art's file name
@@ -28,12 +30,12 @@ const FLAG = "cs001Battle";
 const FORGE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/";
 const MIST = FORGE + "Campaign/Mystery%20of%20Mistilteinn/";
 export const BATTLE_ART = MIST + "bg/battle/bg_ravenfall-bridge-battle_storm_01.webp";
-export const BATTLER_ART = MIST + "char/char_writhing-appendage_battler.webp";
+export const BATTLER_ART = MIST + "char/char_writhing-appendage_battler.webp?v=2";   // v2: shroud + fade baked in
 export const FOE_NAME = "??? — Writhing Appendage";
 export const SCENE_NAME = "R00 Ravenfall Bridge (Battle)";
 const SCENE_NAV = "Ravenfall Bridge";
 const BATTLE_TEMPLATE = "Training Ground";
-const TINT = "#2a3346";   // the mockup's storm shroud (opening-rows.js Set Token tint)
+const TINT = "#ffffff";   // the mockup's storm shroud (#2a3346) is baked into the v2 art
 
 // Donors shared with the Dragonslayer content (dragons-gate migration): a monster shell
 // and one melee / one active skill to copy the CSB item shape from.
@@ -231,6 +233,7 @@ function buildActor(folderId) {
 export const TOKEN = Object.freeze({ w: 1, h: 2, scale: 2.4, anchorX: 0.5, anchorY: 0.75 });
 function lookUpdate() {
   return {
+    "img": BATTLER_ART, "system.props.img": BATTLER_ART, "system.props.sprite_standard": BATTLER_ART, "system.props.sprite_battle": BATTLER_ART,
     "prototypeToken.width": TOKEN.w, "prototypeToken.height": TOKEN.h,
     "prototypeToken.texture.src": BATTLER_ART, "prototypeToken.texture.tint": TINT,
     "prototypeToken.texture.scaleX": TOKEN.scale, "prototypeToken.texture.scaleY": TOKEN.scale, "prototypeToken.texture.fit": "contain",

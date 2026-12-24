@@ -81,6 +81,8 @@
   // Keep following: how fast the camera catches the token (the mockup's
   // k = 1 - e^(-6 dt), dt in seconds and at most 0.05 a frame).
   const FOLLOW = { rate: 6, maxDtS: 0.05 };
+  // A cutscene mockup's screen.
+  const FRAME = { w: 1920, h: 1080 };
 
   const flow = () => window.oni.EventSystem.Flow;
   const gameState = () => window.oni.EventSystem.GameState ?? window.oni.GameState ?? null;
@@ -118,6 +120,39 @@
     }
   }
 
+  // "Zoom for a 1920 x 1080 frame" (a cutscene mockup's numbers): the share of
+  // that frame this player's visible area is (the chat sidebar left out), so a
+  // smaller window shows the same picture, smaller, not a tighter crop.
+  function visibleSize() {
+    let w = window.innerWidth || 1920, h = window.innerHeight || 1080, i = null;
+    try {
+      const vp = globalThis.FUCompanion?.api?.camera?.viewportOf?.();
+      if (vp) { w = vp.w; h = vp.h; i = vp.insets ?? null; }
+    } catch (_) {}
+    return { w: Math.max(1, w - (i?.left ?? 0) - (i?.right ?? 0)), h: Math.max(1, h - (i?.top ?? 0) - (i?.bottom ?? 0)) };
+  }
+
+  function frameShare(size = visibleSize()) {
+    return Math.max(0.05, Math.min(size.w / FRAME.w, size.h / FRAME.h));
+  }
+
+  // The row's zoom on this client: as given, or scaled to this window.
+  function zoomOf(data, fallback) {
+    const z = Logic.toNumber(data?.zoom, 0);
+    if (!(z > 0)) return fallback;
+    return data?.zoomFrame === true ? z * frameShare() : z;
+  }
+
+  // Plain helper, also for tests: keep a view's visible area on the map image,
+  // like the mockup's camera (an image smaller than the view is centred).
+  // v: { x, y, scale } (visible centre, world px); size: visible px; d: the
+  // scene's { sceneX, sceneY, sceneWidth, sceneHeight }.
+  function clampToImage(v, size, d) {
+    const hw = size.w / 2 / v.scale, hh = size.h / 2 / v.scale;
+    const axis = (c, start, len, half) => (len <= half * 2 ? start + len / 2 : Math.min(Math.max(c, start + half), start + len - half));
+    return { x: axis(v.x, d.sceneX, d.sceneWidth, hw), y: axis(v.y, d.sceneY, d.sceneHeight, hh), scale: v.scale };
+  }
+
   function centerOfDocument(doc) {
     if (!doc) return null;
     // A token's width/height are in grid units, a tile's are in pixels.
@@ -131,7 +166,7 @@
   function findTokenByName(name) {
     const wanted = String(name ?? "").trim().toLowerCase();
     if (!wanted) return null;
-    return (canvas.tokens?.placeables ?? []).find(t =>
+    return (window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
     ) ?? null;
@@ -211,7 +246,7 @@
     // up (it just joined, its window was covered) would otherwise end up
     // somewhere else than everyone else (seen live, 2026-10-13).
     const from = view?.target ?? homeView();
-    const scale = Logic.toNumber(data.zoom, 0) > 0 ? Logic.toNumber(data.zoom, from.scale) : from.scale;
+    const scale = zoomOf(data, from.scale);
 
     if (data.mode === "party") return homeView();
 
@@ -265,7 +300,15 @@
   }
 
   function applyView(v) {
-    try { canvas.pan({ x: v.x, y: v.y, scale: v.scale }); } catch (_) {}
+    try { canvas.pan(framed(v)); } catch (_) {}
+  }
+
+  // While a framed row has the camera, the view stays on the image.
+  function framed(v) {
+    if (!view?.framed || !canvas?.dimensions) return { x: v.x, y: v.y, scale: v.scale };
+    const shift = visibleShift(v.scale);
+    const c = clampToImage({ x: v.x - shift.x, y: v.y - shift.y, scale: v.scale }, visibleSize(), canvas.dimensions);
+    return { x: c.x + shift.x, y: c.y + shift.y, scale: v.scale };
   }
 
   function glideTo(target, durationMs, onDone = null, motion = "smooth") {
@@ -315,7 +358,7 @@
     const tokenId = token.id;
     const followDy = Logic.toNumber(data.followDy, 0);
     const from = currentView();
-    const toScale = Logic.toNumber(data.zoom, 0) > 0 ? Logic.toNumber(data.zoom, from.scale) : from.scale;
+    const toScale = zoomOf(data, from.scale);
     const startedAt = sceneNow();
 
     const live = () => {
@@ -393,6 +436,10 @@
     const durationMs = Math.max(0, Logic.toNumber(data.durationMs, DEFAULT_SECONDS * 1000));
 
     if (!away) {
+      // A zoom on "Back to the party" is the zoom the walk carries on at (the mockup's
+      // closing glide in on the party, CS001): the glide home ends at it and the follow keeps it.
+      const walkZoom = zoomOf(data, 0);
+      if (walkZoom > 0) followRuntime()?.setWalkZoom?.(walkZoom);
       // The undo stays registered: if the event ends mid-glide it finishes
       // the return, and with the camera already home it does nothing.
       if (view) giveCameraBack({ durationMs });
@@ -400,6 +447,7 @@
     }
 
     takeCamera(info.sourceId);
+    view.framed = data.zoomFrame === true;
     if (data.mode === "token" && data.follow === true) {
       followToken(data, durationMs);
       return;
@@ -433,6 +481,7 @@
       motion: "smooth",
       follow: false,
       followDy: 0,
+      zoomFrame: false,
       wait: true
     },
     summary: (row) => {
@@ -457,6 +506,7 @@
         y: Logic.toNumber(row?.y, 0),
         partyTokenId: context?.tokenId ?? null,
         zoom: Logic.toNumber(row?.zoom, 0),
+        ...(row?.zoomFrame === true ? { zoomFrame: true } : {}),
         durationMs,
         motion: pickMotion(row?.motion)
       });
@@ -510,7 +560,12 @@
         kit.field(
           "Zoom",
           kit.numberInput("oni-event-row-cam-zoom", Logic.toNumber(row.zoom, 0) > 0 ? row.zoom : "", { min: 0.1, max: 3, step: 0.05, placeholder: "keep" }),
-          "Leave empty to keep the current zoom. 1 = actual size."
+          "Leave empty to keep the current zoom. 1 = actual size. Back to the party: the walk carries on at this zoom."
+        ),
+        kit.field(
+          "Zoom for a 1920 x 1080 frame",
+          `<label><input type="checkbox" class="oni-event-row-cam-frame" ${row.zoomFrame === true ? "checked" : ""} /> each player's window shows the same framing (a cutscene mockup's zoom)</label>`,
+          "The zoom is scaled to each player's window, and the view stays on the map image like the mockup's camera."
         ),
         kit.field(
           "Duration (s)",
@@ -551,6 +606,7 @@
       motion: pickMotion(kit.readText(rowEl, ".oni-event-row-cam-motion", "smooth")),
       follow: !!kit.own(rowEl, ".oni-event-row-cam-follow")?.checked,
       followDy: kit.readNumber(rowEl, ".oni-event-row-cam-followdy", 0),
+      zoomFrame: !!kit.own(rowEl, ".oni-event-row-cam-frame")?.checked,
       wait: kit.readWait(rowEl, true)
     })
   });
@@ -600,7 +656,9 @@
     followPoint0,
     followShare,
     followStep,
-    withVariables
+    withVariables,
+    frameShare,
+    clampToImage
   };
 
   console.debug(INSTALL_TAG, "Installed.");

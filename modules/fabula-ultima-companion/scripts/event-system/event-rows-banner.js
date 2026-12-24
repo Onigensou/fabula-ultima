@@ -249,7 +249,7 @@
   function findTokenByName(name) {
     const wanted = String(name ?? "").trim().toLowerCase();
     if (!wanted) return null;
-    return (canvas.tokens?.placeables ?? []).find(t =>
+    return (window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
     ) ?? null;

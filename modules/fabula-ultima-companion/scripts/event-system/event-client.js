@@ -80,6 +80,7 @@
   function handle(payload) {
     const kind = String(payload?.kind || "");
     const sourceId = String(payload?.sourceId || "");
+    if (sourceId) lastSeen.set(sourceId, Date.now());
     const handler = handlers.get(kind);
     if (!handler) return;
 
@@ -127,9 +128,13 @@
   // Events moving the party to another scene with their screen kept (Change
   // Scene). Set on every client just before the move, by the GM (event-flow.js
   // travel); the next teardown spares those events' keepOnTravel undos once.
-  // If the event never ends (a lost GM), they are run after a minute anyway.
+  // If the event never ends (a lost GM), they are run once it has sent nothing for TRAVEL_IDLE_MS. (A fixed minute ran
+  // them in the middle of running events: the user, 2026-12-24, CS001, saw the hidden game HUD come back and the
+  // letterbox could drop, a minute into a scene reached by Change Scene.)
   const KIND_TRAVEL = "event.travel";
   const TRAVEL_FAILSAFE_MS = 60000;
+  const TRAVEL_IDLE_MS = 10 * 60000;
+  const lastSeen = new Map();   // sourceId -> when this client last heard from that event (any message, any scene)
   const travelling = new Set();
   register(KIND_TRAVEL, (data, info) => {
     if (!info.sourceId) return;
@@ -150,11 +155,14 @@
       }
       if (kept.size) {
         cleanups.set(id, kept);
-        setTimeout(() => {
+        lastSeen.set(id, Date.now());
+        const failsafe = () => setTimeout(() => {
           const now = cleanups.get(id);
           if (!now) return;
+          if (Date.now() - (lastSeen.get(id) ?? 0) < TRAVEL_IDLE_MS) { failsafe(); return; }   // the event still runs
           for (const [key, fn] of kept) if (now.get(key) === fn) { now.delete(key); try { fn({ sceneGone: false }); } catch (_) {} }
         }, TRAVEL_FAILSAFE_MS);
+        failsafe();
       } else cleanups.delete(id);
     }
   }

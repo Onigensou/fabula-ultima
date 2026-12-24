@@ -72,7 +72,17 @@
   function findToken(row, context) {
     const target = pick(TARGETS, row?.target, "party");
 
-    if (target === "party") return canvas.tokens?.get(context?.tokenId) ?? null;
+    if (target === "party") {
+      const party = canvas.tokens?.get(context?.tokenId) ?? null;
+      // A spread party (Spread Party: spread or seated) shows its emote over Member 1's copy, not over
+      // the hidden party sprite left where the spread began (CS001 port: it popped up between two seats).
+      const copies = (canvas.tokens?.placeables ?? []).filter(t => party && t.document?.getFlag?.(MODULE_ID, "spreadParty")?.party === party.id);
+      if (copies.length) {
+        const leadId = window.oni.EventSystem.GameState?.partyMembers?.()?.[0]?.id;
+        return copies.find(t => leadId && t.document.actorId === leadId) ?? copies[0];
+      }
+      return party;
+    }
 
     if (target === "source") {
       const doc = context?.sourceDoc;
@@ -81,7 +91,7 @@
 
     // A name may be a variable, {var:Dodge 1} (a member stored by Pick Party Members).
     const wanted = String(window.oni.EventSystem.RowsToken?.nameWithVars?.(row?.name) ?? row?.name ?? "").trim().toLowerCase();
-    return wanted ? ((canvas.tokens?.placeables ?? []).find(t =>
+    return wanted ? ((window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
       String(t.document?.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted
     ) ?? null) : null;

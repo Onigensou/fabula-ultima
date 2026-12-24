@@ -14,9 +14,9 @@ const ACCENT = "#b3261e";
 
 export const MISTILTEINN_TUTORIALS = {
   "skill-check": ["Skill Checks", [
-    "Sometimes the story asks you for a <em>Check</em>. Here: dodge the tentacle with <em>DEX + INS</em>.",
-    "Roll both dice. If the total reaches the <em>Difficulty Level (DL)</em>, you succeed.",
-    "Not good enough? Spend a <em>Fabula Point</em> to <em>Invoke</em> a Trait (reroll) or a Bond (add to the total), then <em>Confirm</em>.",
+    "Sometimes the story asks you for a **Check**. Here: dodge the tentacle with **DEX + INS**.",
+    "Roll both dice. If the total reaches the **Difficulty Level (DL)**, you succeed.",
+    "Not good enough? Spend a **Fabula Point** to **Invoke** a Trait (reroll) or a Bond (add to the total), then **Confirm**.",
   ]],
 };
 

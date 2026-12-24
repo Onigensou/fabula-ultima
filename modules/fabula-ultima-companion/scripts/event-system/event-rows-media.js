@@ -432,9 +432,11 @@
     const others = playingMusic().filter(s => s !== sound);
     await Promise.allSettled(others.map(s => s.parent.stopSound(s)));
 
-    // Whatever an earlier Play BGM moved aside is still what comes back after.
-    const moved = bgmNow?.moved?.length
-      ? bgmNow.moved
+    // Whatever the FIRST Play BGM moved aside is still what comes back after. An event track replaced by the next one is
+    // never "the music from before": the user (2026-12-24, CS001) heard the cutscene's earlier track come back under the
+    // battle's load, because a track that had moved nothing aside let the next one record its predecessor.
+    const moved = bgmNow
+      ? (bgmNow.moved ?? [])
       : others.map(s => ({ playlistId: s.parent.id, soundId: s.id }));
 
     bgmNow = { playlistId: sound.parent.id, soundId: sound.id, moved };
@@ -559,8 +561,45 @@
     ["letterboxOut", "Letterbox bars out"],
     ["clear", "Clear fade, dim, tint and letterbox"],
     ["freeze", "Freeze frame"],
-    ["unfreeze", "Unfreeze"]
+    ["unfreeze", "Unfreeze"],
+    ["hudOut", "Hide the game HUD"],
+    ["hudIn", "Show the game HUD"]
   ];
+
+  // Hide the game HUD (user 2026-12-24, CS001: "hide the game hud, controller and calendar, and action, during the
+  // cutscene, we'll show it when gameplay resume"): the exploration HUD on a player's screen, faded out for a cutscene
+  // and back when play resumes. Kept through Change Scene; the event's end brings it back. The battle HUD is not on the
+  // list (a battle inside the cutscene shows its own). A panel added later: oni.EventSystem.RowsMedia.hudSelectors.add().
+  const HUD = {
+    bodyClass: "oni-event-hud-off",
+    fadingClass: "oni-event-hud-fading",
+    styleId: "oni-event-hud-style",
+    selectors: new Set([
+      "#fu-time-hud", "#fu-time-cal", "#fu-time-fx",                  // calendar (time-system/time-hud.js)
+      "#oni-movement-control-badge-root",                              // controller badge + Pass
+      "#oni-dp-travel-btn", "#oni-dp-heal-btn", "#oni-dp-ritual-btn",  // the round mode buttons
+      "#as-btn", "#oni-cr-button-root",                                // Alter the Story feather, check request dice
+      "#ui-left", "#ui-right", "#ui-top", "#ui-bottom"                 // Foundry's own chrome (sidebar, hotbar, players)
+    ])
+  };
+  let hudFadeTimer = 0;
+  function hudStyle(ms) {
+    let el = document.getElementById(HUD.styleId);
+    if (!el) { el = document.createElement("style"); el.id = HUD.styleId; document.head.appendChild(el); }
+    const list = [...HUD.selectors].join(", ");
+    el.textContent = `body.${HUD.fadingClass} :is(${list}) { transition: opacity ${ms}ms ease !important; }
+body.${HUD.bodyClass} :is(${list}) { opacity: 0 !important; pointer-events: none !important; }`;
+  }
+  function hudSet(off, ms) {
+    if (typeof document === "undefined") return;
+    hudStyle(ms);
+    const b = document.body;
+    if (b.classList.contains(HUD.bodyClass) === off) return;
+    clearTimeout(hudFadeTimer);
+    if (ms > 0) { b.classList.add(HUD.fadingClass); hudFadeTimer = setTimeout(() => b.classList.remove(HUD.fadingClass), ms + 50); }
+    else b.classList.remove(HUD.fadingClass);
+    b.classList.toggle(HUD.bodyClass, off);
+  }
 
   const EFFECT_DEFAULT_COLOR = { fadeOut: "#000000", flash: "#ffffff", tint: "#000000" };
   const TINT_DEFAULT_STRENGTH = 0.35;
@@ -900,7 +939,7 @@
   function findTokenId(name) {
     const wanted = String(name ?? "").trim().toLowerCase();
     if (!wanted || !canvas?.ready) return null;
-    const token = (canvas.tokens?.placeables ?? []).find(t =>
+    const token = (window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
       String(t.name ?? "").trim().toLowerCase() === wanted
       || String(t.actor?.name ?? "").trim().toLowerCase() === wanted);
     return token?.id ?? null;
@@ -1074,6 +1113,8 @@
     if (effect === "fadeIn" || effect === "clear") Client.setMarker(info.sourceId, "fade", null);
     if (effect === "clear" || effect === "untint") Client.setMarker(info.sourceId, "tint", null);
     if (effect === "letterboxOut" || effect === "clear") Client.setMarker(info.sourceId, "letterbox", null);
+    if (effect === "hudOut") Client.setMarker(info.sourceId, "hud", "game HUD hidden");
+    if (effect === "hudIn") Client.setMarker(info.sourceId, "hud", null);
     if (effect === "freeze") {
       frozenEvents.add(info.sourceId);
       Client.setMarker(info.sourceId, "freeze", "frozen");
@@ -1132,6 +1173,13 @@
       case "unfreeze":
         freezeOff(FREEZE.outMs);
         break;
+      case "hudOut":
+        hudSet(true, ms);
+        Client.addCleanup(info.sourceId, "hud", ({ sceneGone } = {}) => hudSet(false, sceneGone ? 0 : END_FADE_MS), { keepOnTravel: true });
+        break;
+      case "hudIn":
+        hudSet(false, ms);
+        break;
       default:
         return;
     }
@@ -1185,7 +1233,7 @@
         kit.field(
           "Effect",
           `<select class="oni-event-row-fx-effect">${kit.options(EFFECTS, effect)}</select>`,
-          `A fade, dim, tint, letterbox or freeze frame stays until a later row lifts it, or the event ends. The GM is not shown screen effects.`
+          `A fade, dim, tint, letterbox, freeze frame or hidden game HUD stays until a later row lifts it, or the event ends (a hidden HUD also stays through Change Scene). The GM is not shown screen effects.`
         ),
         `<div class="oni-event-row-fx-target-wrap">${kit.field(
           "Mark token",
@@ -1306,7 +1354,7 @@
   function anchorFor(data, sourceId) {
     if (data.where === "token") {
       const wanted = String(data.name ?? "").trim().toLowerCase();
-      const token = (canvas.tokens?.placeables ?? []).find(t =>
+      const token = (window.oni.EventSystem.RowsToken?.partyLast?.(canvas.tokens?.placeables ?? []) ?? canvas.tokens?.placeables ?? []).find(t =>
         String(t.name ?? "").trim().toLowerCase() === wanted
         || String(t.actor?.name ?? "").trim().toLowerCase() === wanted);
       return token ? tokenPoint(token, data.at) : null;
@@ -1682,6 +1730,8 @@
 
   window.oni.EventSystem.RowsMedia = {
     installed: true,
+    // Hide the game HUD: the panels it hides; a panel added later adds its selector here.
+    hudSelectors: HUD.selectors,
     // Plain helper, also for tests: the name Stop Animation finds a hold by.
     holdKey,
     // Plain helpers, also for tests: Play Animation's speed and its wait.

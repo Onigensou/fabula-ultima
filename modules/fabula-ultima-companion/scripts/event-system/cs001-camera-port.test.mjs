@@ -423,5 +423,24 @@ const tB = realNow();
 await M.sceneSleep("ev10", 30, { stepMs: 5 });
 check("sceneSleep without a freeze is a plain sleep", realNow() - tB >= 28 && realNow() - tB < 200);
 
+// ---------------------------------------------------------------------------
+// Zoom for a 1920 x 1080 frame (Oni 12-24: the game must frame shots like the mockup)
+// ---------------------------------------------------------------------------
+check("frame share: a 1920 x 1080 window is 1", near(C.frameShare({ w: 1920, h: 1080 }), 1));
+check("frame share: a 1500 x 780 window uses the tighter side", near(C.frameShare({ w: 1500, h: 780 }), 780 / 1080));
+check("frame share: a 2560 x 1080 ultrawide keeps 1080p framing", near(C.frameShare({ w: 2560, h: 1080 }), 1));
+{
+  const d = { sceneX: 384, sceneY: 576, sceneWidth: 1536, sceneHeight: 2304 };
+  const v = C.clampToImage({ x: 0, y: 0, scale: 1.25 }, { w: 1920, h: 1080 }, d);
+  check("clamp: an image exactly as wide as the view is centred across", near(v.x, 384 + 768));
+  check("clamp: the top edge holds (half the view below the image top)", near(v.y, 576 + 1080 / 2 / 1.25));
+  const w = C.clampToImage({ x: 1152, y: 99999, scale: 1.25 }, { w: 1920, h: 1080 }, d);
+  check("clamp: the bottom edge holds", near(w.y, 576 + 2304 - 1080 / 2 / 1.25));
+  const m = C.clampToImage({ x: 1000, y: 1500, scale: 2 }, { w: 1920, h: 1080 }, d);
+  check("clamp: a point well inside is kept", near(m.x, 1000) && near(m.y, 1500));
+  const small = C.clampToImage({ x: 0, y: 0, scale: 0.3 }, { w: 1920, h: 1080 }, d);
+  check("clamp: an image smaller than the view is centred both ways", near(small.x, 384 + 768) && near(small.y, 576 + 1152));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log("SOME FAILED"); process.exitCode = 1; } else console.log("all passed");
