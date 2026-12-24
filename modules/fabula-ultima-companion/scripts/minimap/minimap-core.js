@@ -263,9 +263,16 @@ function drawAreaMap(g, m, o, box, now) {
     const fc = m.period === "night" ? PAL.fogNight : PAL.fog; gr.addColorStop(0, fc + "0)"); gr.addColorStop(1, fc + ".72)"); g.fillStyle = gr; g.fillRect(X, Y, W, H); }
   g.restore();
   g.save(); g.lineWidth = 2; g.strokeStyle = PAL.ink; g.beginPath(); g.roundRect(X, Y, W, H, 10); g.stroke(); g.restore();
-  const label = (t, x, y, { size = 15, col = PAL.inkDark, bold = true, bg = "rgba(246,234,208,.9)", align = "center", italic = false } = {}) => { size = Math.round(size * T);
+  // labels never sit on each other: a label that would overlap one already placed steps down, then up (real towns pack doors close to exits)
+  const placed = [], hits = (a) => placed.some((b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]);
+  const fit = (bx, y, w, h) => { for (const k of [0, 1, -1, 2, -2, 3]) { const r = [bx, y - h / 2 + k * (h + 3), w, h]; if (!hits(r) && r[1] >= Y + 2 && r[1] + h <= Y + H - 2) return r; } return [bx, y - h / 2, w, h]; };
+  const label = (t, x, y, { size = 15, col = PAL.inkDark, bold = true, bg = "rgba(246,234,208,.9)", align = "center", italic = false, at = null } = {}) => { size = Math.round(size * T);
     g.font = `${italic ? "italic " : ""}${bold ? 600 : 400} ${size}px Signika, sans-serif`; const w = g.measureText(t).width + 12, h = size + 8; const bx = Math.max(X + 3, Math.min(X + W - w - 3, align === "center" ? x - w / 2 : align === "left" ? x : x - w));
-    g.fillStyle = bg; g.beginPath(); g.roundRect(bx, y - h / 2, w, h, 6); g.fill(); g.fillStyle = col; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t, bx + 6, y + 1); };
+    const r = at || fit(bx, y, w, h); if (!at) placed.push(r); y = r[1] + h / 2;
+    g.fillStyle = bg; g.beginPath(); g.roundRect(r[0], y - h / 2, w, h, 6); g.fill(); g.fillStyle = col; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t, r[0] + 6, y + 1); };
+  // "You are here" claims its spot first, so the other labels step around it
+  const [px, py] = P(m.party.x, m.party.y); g.font = `600 ${Math.round(13 * T)}px Signika, sans-serif`;
+  const youW = g.measureText("You are here").width + 12, youH = Math.round(13 * T) + 8, youAt = [Math.max(X + 3, Math.min(X + W - youW - 3, px - youW / 2)), py + 34 - youH / 2, youW, youH]; placed.push(youAt, [px - 18, py - 18, 36, 36]);
   const hidden = (x, y) => m.reveal && !m.reveal.bits[Math.floor(y / m.reveal.c) * m.reveal.cols + Math.floor(x / m.reveal.c)];
   for (const f of map.features || []) { if (!f.label || hidden(f.x, f.y)) continue; const [x, y] = P(f.x, f.y); label(f.label, x, y + (f.labelDy || 0) * s, { size: 13, bold: false, italic: true, col: "#5a3c12", bg: "rgba(246,234,208,.78)" }); }
   for (const e of map.exits || []) { if (hidden(e.x, e.y)) continue; const [x, y] = P(e.x, e.y); chevron(g, x, y, e.face, 22, exitCol(e), e.kind === "region");
@@ -276,7 +283,7 @@ function drawAreaMap(g, m, o, box, now) {
   for (const p of shownPeople(m, o.people)) { const [x, y] = P(p.x, p.y); dot(g, x, y, 7, p.met ? PAL.people : PAL.unknown); if (p.met) label(p.name, x + 10, y - 18, { size: 13, bold: false, align: "left", col: "#1f4f86" }); }
   for (const x of shownMonsters(m, o.monsters)) { const [px, py] = P(x.x, x.y); dot(g, px, py, 7, PAL.monster, "#2a1208"); }
   for (const p of m.pings) { const [x, y] = P(p.x, p.y); pingRing(g, x, y, p, now, 1.3); }
-  const [px, py] = P(m.party.x, m.party.y); partyArrow(g, px, py, m.party.dir, 16); label("You are here", px, py + 34, { size: 13, col: "#5a3c12", bg: "rgba(255,213,110,.95)" });
+  partyArrow(g, px, py, m.party.dir, 16); label("You are here", px, py + 34, { size: 13, col: "#5a3c12", bg: "rgba(255,213,110,.95)", at: youAt });
   return { X, Y, s, toMap: (sx, sy) => [(sx - X) / s, (sy - Y) / s], inside: (sx, sy) => sx >= X && sy >= Y && sx <= X + W && sy <= Y + H };
 }
 
