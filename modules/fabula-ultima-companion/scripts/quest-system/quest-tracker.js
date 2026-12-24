@@ -72,13 +72,17 @@ function ensure() {
   return el;
 }
 
-/** Right edge: just left of Foundry's sidebar when it shows; top: below the minimap. */
+/** Right edge: just left of Foundry's sidebar when it shows. Top: 26 px below the
+ *  minimap when it publishes its bottom edge (--fu-minimap-bottom on :root, set by
+ *  the minimap engine; it also fires "fu.minimap.layout"), else the profile's
+ *  tracker.top, else 292 px (clears the small minimap). */
 function place() {
   if (!H.el) return;
   const sb = document.getElementById("sidebar");
   const r = sb?.getBoundingClientRect();
   const right = r && r.width && getComputedStyle(sb).display !== "none" ? Math.max(14, Math.round(window.innerWidth - r.left + 12)) : 14;
-  const top = Number(cfg().top ?? 292);
+  const mm = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fu-minimap-bottom"));
+  const top = Number.isFinite(mm) && mm > 0 ? Math.round(mm + 26) : Number(cfg().top ?? 292);
   H.el.style.setProperty("--qh-right", `${right}px`);
   H.el.style.setProperty("--qh-top", `${top}px`);
   const b = document.getElementById(`${ID}-banner`);
@@ -160,11 +164,11 @@ function banner(type, n) {
   const k = kindOf(n.kind);
   if (type === "new") {
     qplay(QSND.bell, 0.6);
-    host.innerHTML = `<div class="banner" style="--kc:${k.c}">${emblem(n.kind)}<div><div class="k"><i class="fas fa-scroll"></i> New ${esc(k.label.toLowerCase())}</div><div class="nm">${esc(n.title)}</div>${n.giver?.name || n.where ? `<div class="g">${esc(n.giver?.name ?? "")}${n.giver?.name && n.where ? " · " : ""}${esc(n.where ?? "")}</div>` : ""}</div></div>`;
+    host.innerHTML = `<div class="qhb" style="--kc:${k.c}">${emblem(n.kind)}<div><div class="k"><i class="fas fa-scroll"></i> New ${esc(k.label.toLowerCase())}</div><div class="nm">${esc(n.title)}</div>${n.giver?.name || n.where ? `<div class="g">${esc(n.giver?.name ?? "")}${n.giver?.name && n.where ? " · " : ""}${esc(n.where ?? "")}</div>` : ""}</div></div>`;
   } else {
     qplay(QSND.done, 0.6);
     const rw = (n.rewards ?? []).length ? n.rewards.map((r) => rewardView(r)) : [];
-    host.innerHTML = `<div class="banner" style="--kc:${k.c}">${emblem(n.kind)}<div><div class="k"><i class="fas fa-circle-check"></i> ${esc(k.label)} complete</div><div class="nm">${esc(n.title)}</div>${rw.length ? `<div class="rw">${rw.map((r, i) => `<span style="animation-delay:${450 + i * 260}ms">${r.icon}${esc(r.label)}</span>`).join("")}</div>` : ""}</div></div>`;
+    host.innerHTML = `<div class="qhb" style="--kc:${k.c}">${emblem(n.kind)}<div><div class="k"><i class="fas fa-circle-check"></i> ${esc(k.label)} complete</div><div class="nm">${esc(n.title)}</div>${rw.length ? `<div class="rw">${rw.map((r, i) => `<span style="animation-delay:${450 + i * 260}ms">${r.icon}${esc(r.label)}</span>`).join("")}</div>` : ""}</div></div>`;
     rw.forEach((_, i) => setTimeout(() => qplay(QSND.move, 0.45), 450 + i * 260));
   }
   H.bannerT = setTimeout(() => {
@@ -177,7 +181,7 @@ function toast(text, icon = "fa-scroll") {
   if (!fieldShown()) return;
   const host = ensure().querySelector(".qh-toasts");
   const t = document.createElement("div");
-  t.className = "toast";
+  t.className = "qhtoast";
   t.innerHTML = `<i class="fas ${icon}"></i><span>${esc(text)}</span>`;
   host.appendChild(t);
   while (host.children.length > 3) host.firstElementChild.remove();
@@ -262,13 +266,13 @@ body.oni-event-hud-off #${ID} { display: none; }
 #${ID} .trkfoot kbd { font: 600 11px "Signika", sans-serif; border: 1px solid rgba(255,240,200,.5); border-radius: 4px; padding: 0 5px; background: none; color: inherit; box-shadow: none; }
 #${ID} .qh-toasts { position: absolute; top: calc(var(--qh-top) + 44px); right: var(--qh-right); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; transition: right .3s cubic-bezier(.2,.8,.2,1); }
 #${ID}.is-open .qh-toasts { right: calc(var(--qh-right) + 460px); }
-#${ID} .toast { display: flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 10px; color: #fff4dc; font-size: 15px; background: rgba(18,11,5,.82); border: 1px solid rgba(244,212,136,.45); animation: qh-tin .35s ease both; }
-#${ID} .toast i { color: #f4d488; }
-#${ID} .toast.out { animation: qh-tout .35s ease both; }
+#${ID} .qhtoast { display: flex; align-items: center; gap: 10px; padding: 7px 15px; border-radius: 10px; color: #fff4dc; font-size: 15px; background: rgba(18,11,5,.82); border: 1px solid rgba(244,212,136,.45); animation: qh-tin .35s ease both; }
+#${ID} .qhtoast i { color: #f4d488; }
+#${ID} .qhtoast.out { animation: qh-tout .35s ease both; }
 #${ID}-banner { position: fixed; left: 0; right: 0; top: 200px; z-index: 61; pointer-events: none; font-family: "Signika", sans-serif; }
-#${ID}-banner .banner { display: flex; justify-content: center; align-items: center; gap: 24px; padding: 18px 0 20px; color: #fff; text-shadow: 0 2px 3px #000;
+#${ID}-banner .qhb { display: flex; justify-content: center; align-items: center; gap: 24px; padding: 18px 0 20px; color: #fff; text-shadow: 0 2px 3px #000;
   background: linear-gradient(90deg, rgba(14,8,3,0), rgba(14,8,3,.8) 25%, rgba(14,8,3,.8) 75%, rgba(14,8,3,0)); animation: qh-bin .45s cubic-bezier(.2,.8,.2,1) both; }
-#${ID}-banner .banner.out { animation: qh-bout .45s ease both; }
+#${ID}-banner .qhb.out { animation: qh-bout .45s ease both; }
 #${ID}-banner .emb { width: 64px; height: 64px; display: grid; place-items: center; font-size: 40px; color: var(--kc); filter: drop-shadow(0 0 8px rgba(255,200,90,.45)); }
 #${ID}-banner .emb svg { width: 64px; height: 64px; }
 #${ID}-banner .k { font-size: 19px; color: var(--kc); font-weight: 600; }
@@ -285,7 +289,7 @@ body.oni-event-hud-off #${ID} { display: none; }
 @keyframes qh-pop { from { opacity: 0; transform: scale(.6); } }
 @keyframes qh-qp { 30% { box-shadow: 0 0 0 3px rgba(255,220,130,.75), 0 0 16px rgba(255,220,130,.55); } }
 @keyframes qh-fl { 25% { filter: brightness(1.5) drop-shadow(0 0 6px rgba(255,220,130,.9)); } }
-@media (prefers-reduced-motion: reduce) { #${ID} .qh-trk, #${ID} .tq, #${ID}-banner .banner { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #${ID} .qh-trk, #${ID} .tq, #${ID}-banner .qhb { transition: none !important; animation: none !important; } }
 `;
   document.head.appendChild(s);
 }
@@ -322,6 +326,7 @@ Hooks.on("canvasReady", () => { if (QUESTS()?.enabled) { setOpen(false, true); s
 Hooks.on("updateScene", (s) => { if (s?.id === canvas?.scene?.id && QUESTS()?.enabled) draw(); });
 for (const h of ["createCombat", "updateCombat", "deleteCombat"]) Hooks.on(h, () => { if (QUESTS()?.enabled) draw(); });
 Hooks.on("collapseSidebar", () => setTimeout(place, 60));
+Hooks.on("fu.minimap.layout", () => place());
 window.addEventListener("resize", () => place());
 
 globalThis.FU = globalThis.FU ?? {};
