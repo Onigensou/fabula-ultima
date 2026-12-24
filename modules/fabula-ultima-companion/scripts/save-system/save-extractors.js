@@ -418,6 +418,11 @@
   }
 
   function restorableFromMaster(obj) {
+    // Orbment Stones are built from code (orbment-stone-items.js), so any copy
+    // can be rebuilt and a load rolls them back like the rest of the loot: a
+    // stone found after the save is gone again, one used after it comes back
+    // (its socket rolls back too: sockets are saved state).
+    if (obj?.flags?.["fabula-ultima-companion"]?.orbStone?.id) return true;
     const m = masterFor(obj);
     if (!m) return false;
     // `uniqueId` is stamped on create and INHERITED by a duplicate, so it is not

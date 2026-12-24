@@ -73,6 +73,8 @@ export class ShopSellApp {
 
   // Exclude key items; exclude zero-qty items
   static _isShowable(item) {
+    // Orbment Stones are worth 0 z and can't be bought back: never offered for sale.
+    if (item?.flags?.["fabula-ultima-companion"]?.orbStone) return false;
     const t = this._itemType(item);
     return t.length > 0 && t !== "key" && this._itemQty(item) > 0;
   }

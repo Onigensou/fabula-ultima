@@ -69,10 +69,11 @@ export function slotCountOf(item) {
   return slotCountForRarity(item?.system?.props?.item_rarity);
 }
 
-// How an installed augment got there (v3): "roll" (Alchemist), "field" (Camp
-// Forge), "upgrade" (the Upgrade heroic skill), "craft" (a GM install). Pre-v3
-// installs have none and read as "craft" (rulebook value).
-export const SLOT_SOURCES = Object.freeze(["roll", "field", "upgrade", "craft"]);
+// How an installed augment got there (v3): "roll" (Alchemist), "stone" (an
+// Orbment Stone at the Alchemist), "field" (Camp Forge), "upgrade" (the Upgrade
+// heroic skill), "craft" (a GM install). Pre-v3 installs have none and read as
+// "craft" (rulebook value).
+export const SLOT_SOURCES = Object.freeze(["roll", "stone", "field", "upgrade", "craft"]);
 
 // Normalize a stored slot to { id, param, value, source } | null. Legacy slots
 // were bare id strings (param-less) — coerce them so every shape reads the same.

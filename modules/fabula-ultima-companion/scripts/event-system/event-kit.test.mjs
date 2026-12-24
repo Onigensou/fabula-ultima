@@ -235,6 +235,9 @@ check("nameKey: spacing, case and underscores are one name",
   check("step in: leaving range rearms it", !stepIn({ inRange: false }).inside && !stepIn({ inRange: false }).start);
   check("step in: while busy the step waits and still counts as new", !stepIn({ busy: true }).start && !stepIn({ busy: true }).inside);
   check("step in: an unavailable event does not start, and its step is used up", !stepIn({ available: false }).start && stepIn({ available: false }).inside);
+  check("step in (eager): an unavailable event keeps the step for later", !stepIn({ available: false, eager: true }).start && !stepIn({ available: false, eager: true }).inside);
+  check("step in (eager): once available while standing there, the next scan starts it", stepIn({ eager: true }).start && stepIn({ eager: true }).inside);
+  check("step in (eager): standing in range after it started does not start it again", !stepIn({ wasInside: true, eager: true }).start);
 
   check("eventAvailable: once only hides an event that has run",
     !Logic.eventAvailable({ onceOnly: true }, reader) && Logic.eventAvailable({ onceOnly: true }, { ...reader, runs: () => 0 }));

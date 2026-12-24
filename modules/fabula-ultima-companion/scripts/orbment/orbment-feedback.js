@@ -26,6 +26,8 @@
 //   .announce(payload)                 — show locally AND on every other client
 // emit() never echoes to the sender, so the operator never sees their own card.
 
+import { stoneName, stoneIcon } from "./orbment-stone-items.js";
+
 const TAG = "[Orbment][Feedback]";
 const CHANNEL = "module.fabula-ultima-companion";
 const MSG = "orbment:feedback";
@@ -138,15 +140,23 @@ function ensureContainer() {
 function itemLink(p) {
   return `<button type="button" class="oni-ofb-link" data-uuid="${esc(p.itemUuid)}" style="--c:${rarityColor(p.itemRarity)}">${esc(p.itemName)}</button>`;
 }
+// `grades` = one entry per socket: "rough" | "polished" | "stone:<orbment id>"
+// (an Orbment Stone). "with a Polished Stone", "with 2 Hunter Stones",
+// "with Hunter and Rough Stones", "with 3 stones".
+const gradeName = (g) => (String(g).startsWith("stone:") ? stoneName(String(g).slice(6)) : g === "polished" ? "Polished Stone" : "Rough Stone");
 function stonePhrase(grades = []) {
-  const set = [...new Set(grades)];
-  if (set.length > 1) return "with Rough and Polished Stones";
-  const label = set[0] === "polished" ? "Polished" : "Rough";
-  return grades.length > 1 ? `with ${label} Stones` : `with a ${label} Stone`;
+  const names = [...new Set(grades.map(gradeName))];
+  if (names.length === 1) {
+    if (grades.length > 1) return `with ${grades.length} ${names[0]}s`;
+    return `with ${/^[AEIOU]/i.test(names[0]) ? "an" : "a"} ${names[0]}`;
+  }
+  if (names.length === 2) return `with ${names[0].replace(/ Stone$/, "")} and ${names[1]}s`;
+  return `with ${grades.length} stones`;
 }
 function attuningHtml(p) {
-  const g = (p.grades ?? [])[0] === "polished" ? "polished" : "rough";
-  return `<div class="oni-ofb-line"><img class="oni-ofb-stone" src="${STONE_IMG[g]}" alt="">
+  const first = String((p.grades ?? [])[0] ?? "rough");
+  const img = first.startsWith("stone:") ? stoneIcon(first.slice(6)) : STONE_IMG[first === "polished" ? "polished" : "rough"];
+  return `<div class="oni-ofb-line"><img class="oni-ofb-stone" src="${img}" alt="">
     <span><b>${esc(p.actorName)}</b> is attuning ${itemLink(p)} ${esc(stonePhrase(p.grades))}…</span></div>`;
 }
 function resultHtml(p) {

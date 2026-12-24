@@ -2,9 +2,11 @@
 //
 // ATTUNE — the random Orbment roll (Orbment v3), run on ONE GM client.
 //
-// Entry: FUCompanion.api.orbment.attune({ itemUuid, slots: [{ index, grade }], mode })
-//   mode "shop"  — the Alchemist: each slot carries the stone the player placed
-//                  (rough | polished); Zenit = sum of attunePrice per slot.
+// Entry: FUCompanion.api.orbment.attune({ itemUuid, slots: [{ index, grade } | { index, stone }], mode })
+//   mode "shop"  — the Alchemist: each slot carries the stone the player placed:
+//                  a grade (rough | polished; Zenit = sum of attunePrice), or one
+//                  of the character's Orbment Stones (`stone` = the Orbment id;
+//                  free, the stone is used up; orbment-stones-core.js).
 //   mode "field" — Camp Forge Field Attune: free; each slot's grade comes from
 //                  the attuner's hidden DEX + INS check (orbment-roll-tables
 //                  fieldGrade). The attuner is the item's owner (own gear only).
@@ -19,6 +21,8 @@ import { FLAG_NS, ORBMENT_FLAG, readOrbment, slotCountOf, itemKindOf } from "./o
 import { getAugment, resolveAugment, rollableAugments } from "./augment-registry.js";
 import { recompileOrbment } from "./orbment-compiler.js";
 import { STONES, attunePrice, rollAugment, slotStanding, verdictFor, leadVerdict, fieldGrade } from "./orbment-roll-tables.js";
+import { stoneFits, rollWithStone } from "./orbment-stones-core.js";
+import { stonesOf, takeStones, stoneName } from "./orbment-stone-items.js";
 
 const TAG = "[Orbment][Attune]";
 const CHANNEL = "module.fabula-ultima-companion";
@@ -71,11 +75,30 @@ export async function executeAttune({ itemUuid, slots, mode = "shop", requesterU
       const index = Number(s?.index);
       if (!Number.isInteger(index) || index < 0 || index >= count || seen.has(index)) return fail("bad_slot", { index: s?.index });
       seen.add(index);
-      if (mode === "shop" && !STONES[s?.grade]) return fail("bad_stone", { index });
-      plan.push({ index, grade: mode === "shop" ? s.grade : null });
+      const stone = mode === "shop" && s?.stone ? String(s.stone) : null;
+      if (stone) { if (!getAugment(stone)) return fail("bad_stone", { index }); }
+      else if (mode === "shop" && !STONES[s?.grade]) return fail("bad_stone", { index });
+      plan.push({ index, grade: mode === "shop" && !stone ? s.grade : null, stone });
     }
     if (!plan.length) return fail("no_slots");
     if (mode !== "shop" && mode !== "field") return fail("bad_mode");
+
+    // Orbment Stones: the character must carry them, and each must still have a
+    // result left on this item (what the other sockets keep, and other copies of
+    // the same stone in this batch).
+    const orbNow = readOrbment(item);
+    const attuningIdx = new Set(plan.map((p) => p.index));
+    const kept = orbNow.slots.map((s, i) => (s && !attuningIdx.has(i) ? `${s.id}|${s.param ?? ""}` : null)).filter(Boolean);
+    const needStones = {};
+    for (const p of plan) if (p.stone) needStones[p.stone] = (needStones[p.stone] ?? 0) + 1;
+    if (Object.keys(needStones).length) {
+      const have = stonesOf(actor);
+      for (const [id, n] of Object.entries(needStones)) {
+        if ((have[id] ?? 0) < n) return fail("not_enough_stones", { stone: id, need: n, have: have[id] ?? 0 });
+        if (!(getAugment(id)?.appliesTo ?? []).includes(kind)) return fail("stone_wrong_gear", { stone: id, kind });
+        if (!stoneFits(getAugment(id), kind, kept, n - 1)) return fail("stone_wont_fit", { stone: id });
+      }
+    }
 
     // Field grades: the attuner's hidden DEX + INS check, per slot.
     if (mode === "field") {
@@ -86,7 +109,7 @@ export async function executeAttune({ itemUuid, slots, mode = "shop", requesterU
     // Price + charge (shop only). Charged BEFORE the roll: the stone is spent
     // whatever comes out, like refinement.
     const rarity = item.system?.props?.item_rarity;
-    const cost = mode === "shop" ? plan.reduce((t, p) => t + attunePrice(rarity, p.grade), 0) : 0;
+    const cost = mode === "shop" ? plan.reduce((t, p) => t + (p.stone ? 0 : attunePrice(rarity, p.grade)), 0) : 0;
     if (cost > 0) {
       const have = readZenit(actor);
       if (have < cost) return fail("not_enough_zenit", { cost, have });
@@ -96,6 +119,18 @@ export async function executeAttune({ itemUuid, slots, mode = "shop", requesterU
         if (!r?.ok) return fail("charge_failed", { cost });
       } else {
         await actor.update({ "system.props.zenit": have - cost });
+      }
+    }
+    // Orbment Stones are used up whatever comes out. A failed take refunds the Zenit.
+    if (Object.keys(needStones).length) {
+      const took = await takeStones(actor, needStones);
+      if (!took?.ok) {
+        if (cost > 0) {
+          const tc = window["oni.ItemTransferCore"];
+          if (tc?.adjustZenit) await tc.adjustZenit({ actorUuid: actor.uuid, delta: cost, requestedByUserId: requester?.id ?? null });
+          else await actor.update({ "system.props.zenit": readZenit(actor) + cost });
+        }
+        return fail(took?.reason ?? "stone_take_failed", { stone: took?.id });
       }
     }
 
@@ -109,18 +144,22 @@ export async function executeAttune({ itemUuid, slots, mode = "shop", requesterU
       .filter(Boolean);
     const newSlots = orb.slots.slice();
     const results = [];
-    for (const p of plan) {
-      const rolled = rollAugment(pool, p.grade, { taken });
-      if (!rolled) { results.push({ index: p.index, grade: p.grade, was: slotView(orb.slots[p.index]), now: slotView(orb.slots[p.index]), verdict: "sidegrade", empty: true }); continue; }
+    // Orbment Stones roll first: their result was checked free above, and a
+    // grade roll that lands on something taken simply re-draws.
+    const order = [...plan.filter((p) => p.stone), ...plan.filter((p) => !p.stone)];
+    for (const p of order) {
+      const rolled = p.stone ? rollWithStone(getAugment(p.stone), { taken }) : rollAugment(pool, p.grade, { taken });
+      if (!rolled) { results.push({ index: p.index, grade: p.grade, stone: p.stone, was: slotView(orb.slots[p.index]), now: slotView(orb.slots[p.index]), verdict: "sidegrade", empty: true }); continue; }
       taken.push(`${rolled.id}|${rolled.param ?? ""}`);
       const was = orb.slots[p.index];
       const verdict = verdictFor(
         was ? slotStanding(getAugment(was.id), was.value) : null,
         { tier: rolled.tier, stepIndex: rolled.stepIndex, stepCount: rolled.stepCount });
-      const now = { id: rolled.id, param: rolled.param, value: rolled.value, source: mode === "field" ? "field" : "roll" };
+      const now = { id: rolled.id, param: rolled.param, value: rolled.value, source: mode === "field" ? "field" : p.stone ? "stone" : "roll" };
       newSlots[p.index] = now;
-      results.push({ index: p.index, grade: p.grade, was: slotView(was), now: slotView(now), verdict });
+      results.push({ index: p.index, grade: p.grade, stone: p.stone, was: slotView(was), now: slotView(now), verdict });
     }
+    results.sort((a, b) => a.index - b.index);
 
     // One write + one recompile for the whole batch (mirrors the link group).
     await item.update({ [`flags.${FLAG_NS}.${ORBMENT_FLAG}.slots`]: newSlots });
@@ -192,6 +231,9 @@ export function attuneFailText(r) {
     case "no_gm": return "The Alchemist needs a GM online to work.";
     case "timeout": return "The Alchemist didn't answer. Try again in a moment.";
     case "no_slots": return "Place a stone on at least one socket.";
+    case "not_enough_stones": return `You don't have enough ${stoneName(r.stone)}s.`;
+    case "stone_wrong_gear": return `A ${stoneName(r.stone)} doesn't go on ${r.kind === "weapon" ? "a weapon" : r.kind === "shield" ? "a shield" : "armor"}.`;
+    case "stone_wont_fit": return `This item already has every ${stoneName(r.stone).replace(/ Stone$/, "")} a ${stoneName(r.stone)} can make.`;
     case "not_equippable": return "Only weapons, armor and shields hold Orbments.";
     default: return `Attunement failed (${r?.reason ?? "unknown"}).`;
   }

@@ -10,8 +10,12 @@
  *     { enabled, pose: "sit" | "sleep", mirror, scale,
  *       place: { x, y },   token CENTRE the character takes on the spot
  *       exit:  { x, y },   token CENTRE they stand up at (optional)
- *       slot }             sleep only: the camp member spot (1-4) whose member
+ *       slot,              sleep only: the camp member spot (1-4) whose member
  *                          camp-walk.js lays here at bedtime (unset = nearest)
+ *       onSit }            optional: id of an event tile on the same scene that
+ *                          plays (as a preset, for whoever sat) once the seat is
+ *                          taken. The café tables use it: sit down, then order.
+ *                          Keep that tile hidden so it is never offered on its own.
  *   A seat (log, bench, crate) or a bedroll, on a camp or a walk map.
  * - Walk up to it and a button appears over it ("Sit" / "Sleep"); keyboard
  *   Confirm works too (window.oni.Interact). The character takes the spot and
@@ -94,7 +98,8 @@
       exit: pt(raw.exit),
       // Sleep spots only: which camp member spot's member it is the bed of
       // (1-4, the room's member spots in order). null = the nearest member.
-      slot: (raw.pose === "sleep" && Number.isInteger(slot) && slot >= 1 && slot <= 4) ? slot : null
+      slot: (raw.pose === "sleep" && Number.isInteger(slot) && slot >= 1 && slot <= 4) ? slot : null,
+      onSit: (typeof raw.onSit === "string" && raw.onSit) ? raw.onSit : null
     };
   }
 
@@ -238,6 +243,13 @@
         x: at.x, y: at.y,
         [`flags.${MODULE_ID}.${POSE_FLAG}`]: { spotId: tileId, pose: spot.pose, mirror: spot.mirror, scale: spot.scale }
       }, { animate: false, oniBypassGate: true });
+      // The seat's own event (onSit): not awaited, so the next seat request is not held up by a menu.
+      const onSit = spot.onSit ? scene.tiles.get(spot.onSit) : null;
+      const core = window.oni?.EventSystem?.Core;
+      if (onSit && typeof core?.runPreset === "function") {
+        core.runPreset({ sceneId, tileId: onSit.id, requesterId: userId })
+          .catch((e) => console.warn(INSTALL_TAG, "The seat's event failed.", e));
+      }
     } finally {
       gmClaims.delete(tileId);
     }

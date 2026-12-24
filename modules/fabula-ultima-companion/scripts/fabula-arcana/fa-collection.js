@@ -6,7 +6,8 @@
 import { MODULE_ID, TAG, FLAG_CARD, GEAR_TEMPLATE, Catalog, Engine, artUrl, esc } from "./fa-const.js";
 
 // Full CSB prop set of a plain key item (a partial set would leave template fields blank).
-const BASE_PROPS = {
+// Also the base of Orbment Stone items (scripts/orbment/orbment-stone-items.js).
+export const BASE_PROPS = {
   active_effect_config_table: {}, aquatic_ef: "100", automaton_ef: "100", avian_ef: "100", beast_ef: "100", category: "", celestial_ef: "100",
   check_bonus: "0", construct_ef: "100", damage_bonus: "0", demiHuman_ef: "100", demon_ef: "100", description: "", dragon_ef: "100",
   elemental_ef: "100", enforcer_ef: "100", fey_ef: "100", flavor_text: "", flora_ef: "100", fungus_ef: "100", golem_ef: "100", gorger_ef: "100",

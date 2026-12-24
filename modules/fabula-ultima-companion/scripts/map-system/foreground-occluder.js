@@ -56,8 +56,12 @@
  *     v: 1,
  *     src:  background image path the data was made from (stale-data guard),
  *     w, h: that image's pixel size,
- *     objects: [{ id, box: [x, y, w, h], b64 }]   // b64 = deflate(Uint16 ground line per box pixel, 0 = none)
+ *     objects: [{ id, box: [x, y, w, h], b64, only? }]   // b64 = deflate(Uint16 ground line per box pixel, 0 = none)
  *   }
+ *   only: optional list of art variants the object exists in (painted-look.js swaps the map art by time
+ *   of day / market day / storm; a market stall is only there on market days). No `only` = always.
+ *   The variant comes from api.setVariant(id); with none set, objects that carry `only` are skipped.
+ *   The art may be a different image than `src` (same size): the pixels are read from the texture shown.
  *
  * Globals:
  *   globalThis.__ONI_FOREGROUND_OCCLUDER__
@@ -111,7 +115,8 @@
     alphaCache: new Map(),
     standTex: new Map(),
     buildSeq: 0,
-    lastError: 0
+    lastError: 0,
+    variant: null            // art variant on show (painted-look.js), filters objects[].only
   };
 
   const safeGet = (obj, path, fallback) => {
@@ -189,6 +194,7 @@
 
     const objects = [];
     for (const o of data.objects) {
+      if (Array.isArray(o.only) && !o.only.includes(state.variant)) continue;
       try {
         const ground = await inflate(o.b64);
         const [x, y, w, h] = o.box;
@@ -543,6 +549,9 @@
       };
     },
     refresh: () => scheduleBuild("manual"),
+    /** Art variant now on the map (painted-look.js). Rebuilds: the overlays read the new art's pixels. */
+    setVariant(id) { state.variant = id ?? null; scheduleBuild(`variant ${id}`); },
+    get variant() { return state.variant; },
     /** Client-only off switch for comparing with/without (does not change the scene). */
     disableLocal: () => teardown("disabled locally"),
     /** Ground line at a SCENE point (debug). */
