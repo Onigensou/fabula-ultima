@@ -169,6 +169,7 @@
     followTokenActorName: null,
 
     lockedScale: null,
+    walkZoomSceneId: null,   // the map the walk zoom was last set up for (mapWalkZoom)
     lockX: null,
     lockY: null,
 
@@ -476,6 +477,18 @@
   function setWalkZoom(scale) {
     const z = Number(scale);
     if (z > 0) state.lockedScale = z;
+  }
+
+  // A map's own walk zoom: flags.fabula-ultima-companion.exploreZoom = { zoom, frame }. frame (default on) scales
+  // it to this window like an event's Camera Pan "each player's window shows the same framing", so the Mistilteinn
+  // streets keep the CS001 opening's closing zoom on every screen (Oni 12-25). The canvas scale, or 0 = none.
+  function mapWalkZoom(scene) {
+    const f = scene?.flags?.[MODULE_ID]?.exploreZoom;
+    const z = Number(f?.zoom);
+    if (!(z > 0)) return 0;
+    if (f?.frame === false) return z;
+    const share = Number(window.oni?.EventSystem?.RowsCamera?.frameShare?.());
+    return share > 0 ? z * share : z;
   }
 
   // Where the follow would put the camera right now: { x, y, scale }, or null
@@ -932,7 +945,13 @@
       // Not while another system holds the camera: its zoom is not the walk zoom.
       // An event's zoom saved here left the party at it after the event ended.
       if (state.cameraHolds.size === 0) {
-        state.lockedScale = canvas.stage.scale.x;
+        // A map with its own walk zoom takes it the first time the walk sets up there and keeps it on later
+        // re-applies (they would read back whatever the canvas shows); other maps take the canvas zoom, as before.
+        const mapZoom = mapWalkZoom(scene);
+        const newMap = state.walkZoomSceneId !== scene.id;
+        if (mapZoom > 0 && newMap) state.lockedScale = mapZoom;
+        else if (!(mapZoom > 0)) state.lockedScale = canvas.stage.scale.x;
+        state.walkZoomSceneId = scene.id;
         state.lockX = canvas.stage.pivot.x;
         state.lockY = canvas.stage.pivot.y;
       }
