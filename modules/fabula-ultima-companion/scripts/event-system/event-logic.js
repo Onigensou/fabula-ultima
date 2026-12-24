@@ -442,10 +442,14 @@
   // One scan of a step-in event. It fires on the step in, not on standing
   // there, so an event that can repeat does not loop under the party. While
   // another event is busy the step does not count yet: it fires once that ends.
-  function stepInStep({ inRange, wasInside, busy, available }) {
+  // eager (opt-in, tile flag stepInEager): a step while the event is not yet
+  // available does not count either, so an event that becomes available while
+  // the party stands in it (the clock moved on) starts at the next scan.
+  function stepInStep({ inRange, wasInside, busy, available, eager = false }) {
     if (!inRange) return { inside: false, start: false };
     if (wasInside) return { inside: true, start: false };
     if (busy) return { inside: false, start: false };
+    if (eager && !available) return { inside: false, start: false };
     return { inside: true, start: !!available };
   }
 

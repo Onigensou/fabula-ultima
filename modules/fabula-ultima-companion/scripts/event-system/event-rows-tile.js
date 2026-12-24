@@ -304,6 +304,20 @@
 
   Hooks.on("drawTile", (tile) => applySliceMask(tile));
   Hooks.on("refreshTile", (tile) => applySliceMask(tile));
+
+  // Quiet outline (opt-in, event flag quietOutline): a picture-less trigger
+  // tile (a whole-street step-in area) gets no see-through square on GM
+  // screens. Foundry fills a tile with no picture with a pale square for the
+  // GM, which veils a whole map when the trigger covers it.
+  function applyQuietOutline(tile) {
+    try {
+      if (!tile?.bg || !tile.document?.flags?.["oni-event-system"]?.quietOutline) return;
+      if (tile.document.texture?.src) return;
+      tile.bg.visible = false;
+    } catch (_e) { /* a tile mid-redraw: the next refresh sets it */ }
+  }
+  Hooks.on("drawTile", applyQuietOutline);
+  Hooks.on("refreshTile", applyQuietOutline);
   Hooks.on("updateTile", (doc, changes) => {
     if (changes?.flags?.[MODULE_ID] === undefined) return;
     if (doc?.parent?.id !== canvas?.scene?.id) return;

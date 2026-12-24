@@ -230,6 +230,7 @@
       onceOnly: normalizeBoolean(data?.onceOnly, false),
       availableWhen: data?.availableWhen ?? null,
       startMode: Logic ? Logic.normalizeStartMode(data?.startMode) : "button",
+      stepInEager: normalizeBoolean(data?.stepInEager, false),
       _scope: found?.scope ?? null,
       _raw: data
     };
@@ -888,7 +889,8 @@
               inRange: proximity.ok,
               wasInside: this._steppedIn.has(tile.id),
               busy: !!stepInStart || isTileRunningAnywhere(tile.id) || (flow?.state?.active?.size ?? 0) > 0,
-              available: isEventAvailable(tile, data)
+              available: isEventAvailable(tile, data),
+              eager: data.stepInEager
             });
             if (step.inside) this._steppedIn.add(tile.id);
             else this._steppedIn.delete(tile.id);

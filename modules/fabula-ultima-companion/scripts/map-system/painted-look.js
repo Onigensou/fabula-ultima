@@ -25,6 +25,8 @@
 //  4. Night: characters get the page's night filter (slightly darker and greyer).
 // Market stalls and Day-1 storm pieces are in the variant art; their examine spots and NPCs use the time
 // system's own conditions (event tiles' "available when", NPC routines).
+//  5. Market walls: walls flagged marketWall (the stalls' footprint) block movement only while the market
+//     art shows. One GM (the primary) writes them, for every painted map, whenever the clock moves.
 // ============================================================================
 
 const MOD = "fabula-ultima-companion";
@@ -224,10 +226,35 @@ function refresh(why) {
   showArt(want).catch((e) => console.warn(TAG, `refresh (${why}) failed`, e));
 }
 
+// ── 5. market walls (primary GM, all painted maps; the only document writes here) ─
+const isPrimary = () => (globalThis.FUCompanion?.isPrimaryGM ? FUCompanion.isPrimaryGM() : game.user.isGM && game.users.activeGM?.id === game.user.id);
+let marketSyncing = false;
+async function syncMarketWalls(why) {
+  if (marketSyncing || !isPrimary()) return;
+  const Time = T();
+  if (!Time?.enabled) return;
+  marketSyncing = true;
+  try {
+    const ctx = Time.context();
+    for (const scene of game.scenes ?? []) {
+      const look = lookOf(scene);
+      if (!look?.market) continue;
+      const market = pick(look, ctx, (cond) => Time.matches(cond)).variant.startsWith("m-");
+      const want = market ? 20 : 0;   // CONST.WALL_SENSE_TYPES.NORMAL : NONE
+      const fix = scene.walls.filter((w) => w.flags?.[MOD]?.marketWall && w.move !== want).map((w) => ({ _id: w.id, move: want }));
+      if (fix.length) await scene.updateEmbeddedDocuments("Wall", fix);
+    }
+  } catch (e) {
+    console.warn(TAG, `market walls (${why}) failed`, e);
+  } finally {
+    marketSyncing = false;
+  }
+}
+
 Hooks.on("canvasReady", () => { teardown(); refresh("canvasReady"); });
 Hooks.on("canvasTearDown", () => teardown());
-Hooks.on("fuTimeChanged", () => refresh("time"));
-Hooks.once("fuTimeReady", () => refresh("timeReady"));
+Hooks.on("fuTimeChanged", () => { refresh("time"); syncMarketWalls("time"); });
+Hooks.once("fuTimeReady", () => { refresh("timeReady"); syncMarketWalls("timeReady"); });
 Hooks.on("updateScene", (scene, change) => {
   if (scene.id === canvas?.scene?.id && foundry.utils.hasProperty(change, `flags.${MOD}`)) { teardown(); refresh("scene"); }
 });
@@ -237,6 +264,7 @@ addEventListener("resize", () => { if (state.layers?.want) applyGrade(state.laye
 globalThis.FUCompanion ??= {};
 globalThis.FUCompanion.api ??= {};
 globalThis.FUCompanion.api.PaintedLook = {
+  syncMarketWalls: () => syncMarketWalls("api"),
   status: () => ({ scene: canvas?.scene?.name ?? null, active: !!state.look, shown: state.shown, layers: state.layers?.els.length ?? 0, lamps: !!state.lamp, nightTokens: state.filtered.size }),
   refresh: () => refresh("manual"),
   pick, lookOf,
