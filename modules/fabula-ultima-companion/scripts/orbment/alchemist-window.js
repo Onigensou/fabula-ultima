@@ -447,7 +447,7 @@ export class AlchemistWindow {
     const pouchBlock = `
       <div class="fu-aw-row fu-aw-tight"><span class="fu-aw-label">Your Orbment Stones · pick the Orbment</span><span class="fu-aw-nofee">no fee · used up</span></div>
       ${pouch ? `<div class="fu-aw-pouch">${pouch}</div>` : `<div class="fu-aw-more">${ids.length ? "None fit this gear." : "None yet. Monsters drop them."}</div>`}
-      ${elsewhere > 0 ? `<div class="fu-aw-more">${elsewhere} more stone${elsewhere === 1 ? "" : "s"} fit other gear.</div>` : ""}`;
+      ${elsewhere > 0 ? `<div class="fu-aw-more">${elsewhere} ${elsewhere === 1 ? "more stone fits" : "more stones fit"} other gear.</div>` : ""}`;
 
     // What can come out: the whole pool, or one Orbment when the selected
     // socket holds an Orbment Stone (one row per result still open on this item).
