@@ -58,6 +58,7 @@
         evidenceJournal: true,
         symbolEncounters: true,
         questLog: true,
+        minimap: true,
       },
       // Per-system settings blocks, read with config(key).
       config: {
@@ -71,6 +72,19 @@
           },
           heard: true,
           tracker: { pins: 3 },
+        },
+        // Minimap (scripts/minimap, D58). Look = Oni's approved config (sepia painting, round, small, ribbon,
+        // indoors shown); town = public districts (named from the start); graph = the area map's street diagram
+        // (positions in the area map's right column; places outside town join once visited).
+        minimap: {
+          look: { look: "sepia", shape: "round", cap: true, indoor: "show", people: "met", monsters: "near" },
+          title: "St. Mistilteinn",
+          town: ["R-SOUTH", "T01", "T03-EXT", "T09", "T12"],
+          graph: {
+            title: "St. Mistilteinn",
+            nodes: { R05: [80, 300], T09: [80, 170], T01: [210, 170], T12: [340, 170], "T03-EXT": [210, 50], "R-SOUTH": [210, 290] },
+            edges: [["T01", "T03-EXT"], ["T01", "T09"], ["T01", "T12"], ["T01", "R-SOUTH"], ["T03-EXT", "T09"], ["T03-EXT", "T12"], ["T12", "R-SOUTH"], ["T09", "R05"]],
+          },
         },
       },
     },

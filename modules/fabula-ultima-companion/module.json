@@ -698,7 +698,9 @@
     "scripts/quest-system/quest-tracker.js",
     "scripts/time-system/field-monsters.js",
     "scripts/time-system/time-sky.js",
-    "scripts/map-system/painted-look.js"
+    "scripts/map-system/painted-look.js",
+    "scripts/minimap/minimap.js",
+    "scripts/minimap/minimap-ui.js"
   ],
   "styles": [
     "styles/style.css",

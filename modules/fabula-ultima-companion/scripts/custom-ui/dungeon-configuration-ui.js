@@ -685,6 +685,19 @@
             </p>
           </div>
 
+          ${globalThis.FU?.GameProfile?.feature?.("minimap") ? `
+          <div class="form-group oni-minimap-group">
+            <label>Minimap</label>
+            <div class="form-fields">
+              <select name="flags.${MODULE_ID}.${FABULA_ROOT_KEY}.${GENERAL_KEY}.minimap">
+                <option value="auto">Auto (on for Exploration / Dungeon / Stealth, map known)</option>
+                <option value="known">On: the whole map is known (towns)</option>
+                <option value="explore">On: revealed as the party walks (dungeons, saved)</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <p class="notes">The corner minimap and the M area map, built from this scene's painting, walls and door/exit event tiles. A tile can override its icon or label with the flag <code>fabula-ultima-companion.minimap</code>.</p>
+          </div>` : ""}
           <div class="form-group oni-conflict-event-group">
             <label>Conflict Event</label>
             <div class="form-fields">
@@ -1316,6 +1329,8 @@
         }
         sel.value = mode;
       }
+      const mmSel = generalPanel?.querySelector(`select[name="flags.${MODULE_ID}.${FABULA_ROOT_KEY}.${GENERAL_KEY}.minimap"]`);
+      if (mmSel) { const v = safeGet(fabulaData, `${GENERAL_KEY}.minimap`, "auto"); mmSel.value = ["auto", "known", "explore", "off"].includes(v) ? v : "auto"; }
 
       // Conflict Event prefill — options come from the runtime registry.
       //
