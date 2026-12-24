@@ -16,6 +16,8 @@ import { feedback, installFeedback } from "./orbment-feedback.js";
 import { runCampForge, installCampForgeSocket } from "./camp-forge.js";
 import { installUpgrade, requestUpgrade } from "./orbment-upgrade.js";
 import { UpgradeWindow, initUpgradeButton } from "./upgrade-window.js";
+import { registerStoneDropSetting, installStoneDropFeedback, rollStoneDrops } from "./orbment-stone-drops.js";
+import { stonesOf, grantStones, takeStones } from "./orbment-stone-items.js";
 import "./orbment-dr.js";   // registers globalThis.FUOrbment for the classic damage path
 
 const TAG = "[Orbment]";
@@ -90,6 +92,11 @@ export function initOrbment() {
   installUpgrade();
   try { initUpgradeButton(); } catch (e) { console.warn(TAG, "initUpgradeButton failed", e); }
   try { initAlchemist(); } catch (e) { console.warn(TAG, "initAlchemist failed", e); }
+  // Orbment Stones (monster drops): world on/off setting, the "obtained" line,
+  // and GM helpers (stones.grant / take for a reward or a fix by hand).
+  try { registerStoneDropSetting(); } catch (e) { console.warn(TAG, "stone drop setting failed", e); }
+  installStoneDropFeedback();
+  api.stones = { of: stonesOf, grant: grantStones, take: takeStones, rollDrops: rollStoneDrops };
   // Cover both classic + V2 sheet hooks; CSB's item sheet may fire either.
   Hooks.on("getItemSheetHeaderButtons", onGetItemHeaderButtons);
   Hooks.on("renderItemSheet",   onRenderItemSheet);

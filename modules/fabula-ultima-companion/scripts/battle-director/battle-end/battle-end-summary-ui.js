@@ -72,9 +72,13 @@ export async function runBattleEndSummaryUI(endCtx) {
     totalHealing: Math.max(Number(combatTotals?.totalHealing ?? 0) || 0, Math.floor(tallyHealing)) || (combatTotals?.totalHealing ?? null),
     grade:        gradeUi,
     // Drops page (the screen's last beat): [{ actorId, kind, name, img, qty, el? }].
-    // Fabula Arcana monster cards today; item drops can join this list later.
-    drops: (Array.isArray(endCtx.cardDrops) ? endCtx.cardDrops : [])
-      .map(d => ({ actorId: d.actorId, kind: "card", name: `${d.name} Card`, img: d.img, qty: 1, el: d.el })),
+    // Fabula Arcana monster cards, then Orbment Stones.
+    drops: [
+      ...(Array.isArray(endCtx.cardDrops) ? endCtx.cardDrops : [])
+        .map(d => ({ actorId: d.actorId, kind: "card", name: `${d.name} Card`, img: d.img, qty: 1, el: d.el })),
+      ...(Array.isArray(endCtx.stoneDrops) ? endCtx.stoneDrops : [])
+        .map(d => ({ actorId: d.actorId, kind: "stone", name: d.name, img: d.img, qty: d.qty })),
+    ],
     rank: {
       letter: rank?.letter ?? "S",
       score:  rank?.score  ?? null,

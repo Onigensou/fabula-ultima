@@ -238,6 +238,14 @@ export async function runBattleEndSequence(director) {
       const recipients = endCtx.partyActorIds.map(id => game.actors.get(id)).filter(Boolean);
       endCtx.cardDrops = await rollCardDrops(enemies, recipients);
     } catch (e) { warn("[BattleEnd] card drops threw", e); endCtx.cardDrops = []; }
+    // Orbment Stones: soldiers sometimes, elites and bosses always (orbment-stone-drops.js).
+    try {
+      const { rollStoneDrops } = await import("../../orbment/orbment-stone-drops.js");
+      const { rewardEnemyCombatants } = await import("./battle-end-rewards.js");
+      const enemies = rewardEnemyCombatants(endCtx.director?.dCombat).map(c => ({ actor: c.actorDoc }));
+      const recipients = endCtx.partyActorIds.map(id => game.actors.get(id)).filter(Boolean);
+      endCtx.stoneDrops = await rollStoneDrops(enemies, recipients);
+    } catch (e) { warn("[BattleEnd] stone drops threw", e); endCtx.stoneDrops = []; }
     await runBattleEndSummaryUI(endCtx); // awaited: transition only starts after GM's animation finishes
   } else if (!endCtx.debug) {
     // A wipe or fleeing clears the Bonus Board.
