@@ -95,6 +95,7 @@ export async function executeAttune({ itemUuid, slots, mode = "shop", requesterU
       const have = stonesOf(actor);
       for (const [id, n] of Object.entries(needStones)) {
         if ((have[id] ?? 0) < n) return fail("not_enough_stones", { stone: id, need: n, have: have[id] ?? 0 });
+        if (!(getAugment(id)?.appliesTo ?? []).includes(kind)) return fail("stone_wrong_gear", { stone: id, kind });
         if (!stoneFits(getAugment(id), kind, kept, n - 1)) return fail("stone_wont_fit", { stone: id });
       }
     }
@@ -231,6 +232,7 @@ export function attuneFailText(r) {
     case "timeout": return "The Alchemist didn't answer. Try again in a moment.";
     case "no_slots": return "Place a stone on at least one socket.";
     case "not_enough_stones": return `You don't have enough ${stoneName(r.stone)}s.`;
+    case "stone_wrong_gear": return `A ${stoneName(r.stone)} doesn't go on ${r.kind === "weapon" ? "a weapon" : r.kind === "shield" ? "a shield" : "armor"}.`;
     case "stone_wont_fit": return `This item already has every ${stoneName(r.stone).replace(/ Stone$/, "")} a ${stoneName(r.stone)} can make.`;
     case "not_equippable": return "Only weapons, armor and shields hold Orbments.";
     default: return `Attunement failed (${r?.reason ?? "unknown"}).`;
