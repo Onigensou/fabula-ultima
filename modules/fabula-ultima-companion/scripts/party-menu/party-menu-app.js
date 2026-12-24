@@ -38,6 +38,7 @@ import { bestiaryView, BESTIARY_CSS, pickBestiaryEntry } from "./party-menu-view
 import { configView, CONFIG_CSS } from "./party-menu-view-config.js";
 import { classView } from "./party-menu-view-class.js";
 import { leadsView, LEADS_CSS } from "./party-menu-view-leads.js";
+import { journalView, JOURNAL_CSS } from "./party-menu-view-journal.js";
 import { ITEMLINK_CSS } from "./party-menu-itemlink.js";
 import { attachScrollbars } from "./party-menu-scrollbar.js";
 import { wireStatTips } from "./party-menu-stats.js";
@@ -59,7 +60,7 @@ const FOR_COMPANIONS = new Set(["ability", "status"]);
 // · hover(ctx, action, index) → bool · input?(ctx, ev).
 const VIEWS = {
   item: itemView, equip: equipView, status: statusView, bonds: bondsView, bestiary: bestiaryView, config: configView, setup: setupView, class: classView,
-  leads: leadsView,
+  leads: leadsView, journal: journalView, quests: journalView,
 };
 
 /** The command column for THIS user: what Setup granted them, plus Close. */
@@ -1867,6 +1868,7 @@ ${BONDS_CSS}
 ${BESTIARY_CSS}
 ${CONFIG_CSS(ROOT_ID)}
 ${LEADS_CSS(ROOT_ID)}
+${JOURNAL_CSS(ROOT_ID)}
 ${ITEMLINK_CSS(ROOT_ID)}
 @media (max-width: 760px) {
   #${ROOT_ID} .pm-main { grid-template-columns: 1fr; height: auto; max-height: calc(100vh - 90px); }

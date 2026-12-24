@@ -46,11 +46,60 @@ export const leadsView = {
   render(ctx) {
     const v = ctx.S.v;
     const page = PAGES[v.page].id;
+    const tabs = PAGES.map((p, k) => `<span class="pm-cfval pm-hit ${k === v.page ? "is-on" : ""}" data-action="ld-page" data-index="${k}"><i class="fas ${p.icon}"></i> ${p.label}</span>`).join("");
+    const { rows, detail } = leadsParts(v);
+    return `
+      <div class="pm-ability">
+        ${ctx.nav()}
+        <div class="pm-ability-top">
+          <div class="pm-win pm-title"><span class="pm-pill">Leads</span></div>
+          <div class="pm-win pm-who pm-who-plain"><div class="pm-who-body">
+            <div class="pm-member-top"><span class="pm-cfvals" style="margin:0">${tabs}</span></div>
+            <div class="pm-sub">${page === "leads" ? "What people told you. Go there at that time to meet them." : "What you have seen for yourselves."}</div>
+          </div></div>
+        </div>
+        <div class="pm-ability-body">
+          <div class="pm-win pm-skills"><div class="pm-label">${PAGES[v.page].label}</div><div class="pm-skill-list pm-onecol pm-sulist">${rows}</div></div>
+          <div class="pm-win pm-detail"><div class="pm-scroll pm-sulist">${detail}</div></div>
+        </div>
+      </div>`;
+  },
+
+  key(ctx, k) {
+    const v = ctx.S.v;
+    if (k === "Escape") return ctx.back();
+    if (k === "ArrowLeft" || k === "ArrowRight") { v.page = (v.page + 1) % PAGES.length; v.i = 0; play(SND.move, 0.4); return ctx.render(); }
+    leadsKey(ctx, v, k);
+  },
+
+  click(ctx, a, el) {
+    const v = ctx.S.v; const i = Number(el.dataset.index);
+    if (a === "ld-page" && v.page !== i) { v.page = i; v.i = 0; play(SND.ok); ctx.render(); }
+    if (a === "ld-pick") { v.i = i; play(SND.move, 0.4); ctx.render(); }
+  },
+
+  hover(ctx, a, i) {
+    const v = ctx.S.v;
+    if (a === "ld-pick" && v.i !== i) { v.i = i; return true; }
+    return false;
+  },
+};
+
+/** Up / Down through the list of the page `v.page` (0 = Leads, 1 = Evidence). The Journal uses it too. */
+export function leadsKey(ctx, v, k) {
+  const n = entries(PAGES[v.page].id).length;
+  if (!n) return;
+  if (k === "ArrowUp") { v.i = (v.i - 1 + n) % n; play(SND.move, 0.4); ctx.render(); }
+  else if (k === "ArrowDown") { v.i = (v.i + 1) % n; play(SND.move, 0.4); ctx.render(); }
+}
+
+/** The list rows and the detail pane of one page; `v` = { page, i }. The Journal uses it too. */
+export function leadsParts(v) {
+    const page = PAGES[v.page].id;
     const list = entries(page);
     if (v.i >= list.length) v.i = Math.max(0, list.length - 1);
     const sel = list[v.i];
     const inv = INV();
-    const tabs = PAGES.map((p, k) => `<span class="pm-cfval pm-hit ${k === v.page ? "is-on" : ""}" data-action="ld-page" data-index="${k}"><i class="fas ${p.icon}"></i> ${p.label}</span>`).join("");
     const rows = list.map((e, k) => `
       <div class="pm-surow pm-hit ld-row ${k === v.i ? "is-cursor" : ""}" data-action="ld-pick" data-index="${k}">
         <span class="pm-suname">${esc(e.title)}</span>${page === "leads" && e.rec.met ? `<span class="ld-met">Met</span>` : ""}
@@ -73,45 +122,8 @@ export const leadsView = {
         <div class="ld-text">${esc(sel.text ?? "")}</div>
         <div class="ld-grid">${sel.where ? `<span>Where</span><b>${esc(sel.where)}</b>` : ""}<span>Found</span><b>${stamp(sel.rec)}</b></div>`;
     }
-    return `
-      <div class="pm-ability">
-        ${ctx.nav()}
-        <div class="pm-ability-top">
-          <div class="pm-win pm-title"><span class="pm-pill">Leads</span></div>
-          <div class="pm-win pm-who pm-who-plain"><div class="pm-who-body">
-            <div class="pm-member-top"><span class="pm-cfvals" style="margin:0">${tabs}</span></div>
-            <div class="pm-sub">${page === "leads" ? "What people told you. Go there at that time to meet them." : "What you have seen for yourselves."}</div>
-          </div></div>
-        </div>
-        <div class="pm-ability-body">
-          <div class="pm-win pm-skills"><div class="pm-label">${PAGES[v.page].label}</div><div class="pm-skill-list pm-onecol pm-sulist">${rows}</div></div>
-          <div class="pm-win pm-detail"><div class="pm-scroll pm-sulist">${detail}</div></div>
-        </div>
-      </div>`;
-  },
-
-  key(ctx, k) {
-    const v = ctx.S.v;
-    const n = entries(PAGES[v.page].id).length;
-    if (k === "Escape") return ctx.back();
-    if (k === "ArrowLeft" || k === "ArrowRight") { v.page = (v.page + 1) % PAGES.length; v.i = 0; play(SND.move, 0.4); return ctx.render(); }
-    if (!n) return;
-    if (k === "ArrowUp") { v.i = (v.i - 1 + n) % n; play(SND.move, 0.4); ctx.render(); }
-    else if (k === "ArrowDown") { v.i = (v.i + 1) % n; play(SND.move, 0.4); ctx.render(); }
-  },
-
-  click(ctx, a, el) {
-    const v = ctx.S.v; const i = Number(el.dataset.index);
-    if (a === "ld-page" && v.page !== i) { v.page = i; v.i = 0; play(SND.ok); ctx.render(); }
-    if (a === "ld-pick") { v.i = i; play(SND.move, 0.4); ctx.render(); }
-  },
-
-  hover(ctx, a, i) {
-    const v = ctx.S.v;
-    if (a === "ld-pick" && v.i !== i) { v.i = i; return true; }
-    return false;
-  },
-};
+    return { rows, detail };
+}
 
 export const LEADS_CSS = (ROOT_ID) => `
 #${ROOT_ID} .ld-row { display: flex; align-items: center; gap: 8px; }

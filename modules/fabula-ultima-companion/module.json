@@ -693,6 +693,7 @@
     "scripts/time-system/time-npc-routines.js",
     "scripts/time-system/investigation.js",
     "scripts/quest-system/quest-system.js",
+    "scripts/quest-system/quest-editor.js",
     "scripts/time-system/field-monsters.js",
     "scripts/time-system/time-sky.js",
     "scripts/map-system/painted-look.js"
