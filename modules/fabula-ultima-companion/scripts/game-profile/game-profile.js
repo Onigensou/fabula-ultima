@@ -24,6 +24,8 @@
  *   .is(id)                  -> boolean
  *   .asset(key, fallback)    -> profile asset path, else fallback
  *   .feature(key, fallback)  -> profile feature flag, else fallback
+ *   .config(key, fallback)   -> one system's settings block (plain object,
+ *                               e.g. "questLog"), else fallback
  */
 (() => {
   const MODULE_ID = "fabula-ultima-companion";
@@ -55,6 +57,21 @@
         npcSchedules: true,
         evidenceJournal: true,
         symbolEncounters: true,
+        questLog: true,
+      },
+      // Per-system settings blocks, read with config(key).
+      config: {
+        // Quest log (scripts/quest-system). Per kind: label, colour (c), dark
+        // ink for the journal (d), bright tint for the field tracker (t), and
+        // icon ("crest" = the guild crest, else a Font Awesome class).
+        questLog: {
+          kinds: {
+            main: { label: "Main Quest", plural: "Main Quest", c: "#e6b450", d: "#8a5a00", t: "#ffd56e", icon: "crest" },
+            side: { label: "Side Quest", plural: "Side Quests", c: "#8fc7d8", d: "#1f5a6e", t: "#b4e6f8", icon: "fa-hand-holding-heart" },
+          },
+          heard: true,
+          tracker: { pins: 3 },
+        },
       },
     },
   });
@@ -88,6 +105,10 @@
     feature(key, fallback = false) {
       const v = get().features?.[key];
       return typeof v === "boolean" ? v : fallback;
+    },
+    config(key, fallback = null) {
+      const v = get().config?.[key];
+      return (v && typeof v === "object") ? v : fallback;
     },
     profiles: PROFILES,
     DEFAULT_ID,
