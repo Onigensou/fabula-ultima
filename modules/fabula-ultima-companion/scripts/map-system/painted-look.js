@@ -100,7 +100,7 @@ const INT_MAP = [
 ];
 const INT_CHAR = [[226, 236, 255], null, [255, 214, 182], null];
 const INT_LEVEL = [0.7, 0.7, 1, 1.2];
-const LIT_SHADE = [150, 132, 158], LIT_WARM = [255, 222, 184];
+const LIT_SHADE = [178, 164, 188], LIT_WARM = [255, 222, 184];
 const interiorOf = () => !!state.look?.interior;
 
 function mulMatrix(rgb) { const [r, g, b] = rgb.map((v) => v / 255); return [r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]; }
