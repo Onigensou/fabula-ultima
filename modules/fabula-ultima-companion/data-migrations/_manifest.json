@@ -1332,6 +1332,10 @@
       "key": "2026-12-24-cs001-appendage-shroud",
       "path": "data-migrations/2026-12-24-cs001-appendage-shroud.js",
       "idempotent": true, "campaign": "mistilteinn"
+    },
+    {
+      "key": "2026-12-25-elemental-talismans",
+      "path": "data-migrations/2026-12-25-elemental-talismans.js"
     }
   ]
 }
