@@ -209,6 +209,16 @@ ok("map line plural", out.info.mapLines[2] === "{w:Hina} obtained 2 {it:Actor.x.
   ok("banner: two kinds", /Hunter and Multi/.test(texts[3]), texts[3]);
 }
 
+// ── Shop Sell window never lists a stone (0 z, can't be bought back) ──────────
+{
+  const { ShopSellApp } = await import(`/modules/${NS}/scripts/shop-system/shopSell-app.js`);
+  await api.stones.grant(pc, "hunter", 1);
+  const st = stoneRows("hunter")[0];
+  const herb = pc.items.find((i) => !i.flags?.[NS]?.orbStone && ["consumable", "material"].includes(String(i.system?.props?.item_type)) && Number(i.system?.props?.item_quantity) > 0);
+  ok("sell window hides stones", ShopSellApp._isShowable(st) === false);
+  ok("sell window still lists other items", !herb || ShopSellApp._isShowable(herb) === true, herb?.name);
+}
+
 // ── Save / load rolls stones back (partyData extractor, as a slot load runs it) ──
 {
   const SS = globalThis.SaveSystem;
