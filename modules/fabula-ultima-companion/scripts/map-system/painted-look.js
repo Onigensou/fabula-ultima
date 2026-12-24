@@ -27,12 +27,21 @@
 // system's own conditions (event tiles' "available when", NPC routines).
 //  5. Market walls: walls flagged marketWall (the stalls' footprint) block movement only while the market
 //     art shows. One GM (the primary) writes them, for every painted map, whenever the clock moves.
+//  6. Cutscene look: on a map that also has its own screen morning (flags ambience.screenMorning, the CS001
+//     opening's town arrival), the grade and lamps step aside while an event has the game HUD hidden, so the
+//     cutscene shows its approved mockup look alone (Oni 12-24). They fade back in (2 s) when the HUD returns.
 // ============================================================================
 
 const MOD = "fabula-ultima-companion";
 const TAG = "[FU.PaintedLook]";
 const T = () => globalThis.FU?.Time;
 const occluder = () => globalThis.__ONI_FOREGROUND_OCCLUDER__ ?? globalThis.FUCompanion?.api?.ForegroundOccluder ?? null;
+// 6. the event system's "game HUD hidden" body class (event-rows-media.js HUD.bodyClass)
+const HUD_OFF_CLASS = "oni-event-hud-off";
+const YIELD_FADE_MS = 2000;
+/** True while a cutscene owns the screen on a map with its own screen morning: grade and lamps hide. */
+export const cutsceneOwnsLook = (hudOff, scene) => !!hudOff && !!scene?.flags?.[MOD]?.ambience?.screenMorning;
+const yieldNow = () => cutsceneOwnsLook(document.body?.classList.contains(HUD_OFF_CLASS), canvas?.scene);
 
 // ── constants from the page (grade(), lampLight(), drawPC()) ─────────────────
 const LIGHT = { warm: 0.2, cool: 0.2, vig: 0.3 };
@@ -112,7 +121,7 @@ function applyGrade(want) {
   const els = gradeLayers(want).map(([mode, bg], i) => {
     const el = document.createElement("div");
     el.className = "fu-painted-grade";
-    el.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:${z};mix-blend-mode:${mode};background:${bg.includes("gradient") ? bg : bg};`;
+    el.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:${z};mix-blend-mode:${mode};background:${bg.includes("gradient") ? bg : bg};transition:opacity ${YIELD_FADE_MS}ms ease;opacity:${yieldNow() ? 0 : 1};`;
     if (!bg.includes("gradient")) el.style.background = bg;
     return el;
   });
@@ -134,7 +143,7 @@ function ensureLamp(after, z) {
   if (!state.lamp) {
     const c = document.createElement("canvas");
     c.className = "fu-painted-lamps";
-    c.style.cssText = `position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:${z};mix-blend-mode:plus-lighter;`;
+    c.style.cssText = `position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:${z};mix-blend-mode:plus-lighter;transition:opacity ${YIELD_FADE_MS}ms ease;opacity:${yieldNow() ? 0 : 1};`;
     state.lamp = { el: c, ctx: c.getContext("2d") };
   }
   after.after(state.lamp.el);
@@ -260,12 +269,25 @@ Hooks.on("updateScene", (scene, change) => {
 });
 Hooks.on("refreshToken", (token) => { if (state.shown?.tod === 3 && !state.filtered.has(token.id)) filterToken(token, true); });
 addEventListener("resize", () => { if (state.layers?.want) applyGrade(state.layers.want); });
+// 6. follow the event system's HUD class: grade + lamps fade out / back in (CSS transition on each layer)
+let yielded = null;
+function syncYield() {
+  const y = yieldNow();
+  if (y === yielded) return;
+  yielded = y;
+  for (const el of [...(state.layers?.els ?? []), state.lamp?.el]) if (el) el.style.opacity = y ? "0" : "1";
+}
+Hooks.once("ready", () => {
+  try { new MutationObserver(syncYield).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+  catch (e) { console.warn(TAG, "HUD watch failed", e); }
+});
+Hooks.on("canvasReady", () => { yielded = null; syncYield(); });
 
 globalThis.FUCompanion ??= {};
 globalThis.FUCompanion.api ??= {};
 globalThis.FUCompanion.api.PaintedLook = {
   syncMarketWalls: () => syncMarketWalls("api"),
-  status: () => ({ scene: canvas?.scene?.name ?? null, active: !!state.look, shown: state.shown, layers: state.layers?.els.length ?? 0, lamps: !!state.lamp, nightTokens: state.filtered.size }),
+  status: () => ({ scene: canvas?.scene?.name ?? null, active: !!state.look, shown: state.shown, layers: state.layers?.els.length ?? 0, lamps: !!state.lamp, nightTokens: state.filtered.size, yieldedToCutscene: yieldNow() }),
   refresh: () => refresh("manual"),
   pick, lookOf,
 };

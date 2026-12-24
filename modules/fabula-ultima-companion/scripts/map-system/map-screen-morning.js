@@ -21,6 +21,10 @@
 // under every event and UI layer), following the canvas camera each frame.
 // Each client draws its own; nothing is synced. A hidden tab draws nothing.
 //
+// On a painted street (flags paintedLook, painted-look.js) the tint is the CUTSCENE's: it shows while an event
+// has the game HUD hidden and fades out (2 s) when the HUD returns, as the street's own grade fades back in
+// (Oni 12-24: the town arrival looks like the mockup, free walk like the street). The leaves stay.
+//
 //   screenMorning: true                 the mockup's morning as is
 //   screenMorning: { tint, leaves }     false turns that part off
 // ============================================================================
@@ -46,7 +50,15 @@ export function leafCap(vw, vh) {
   return Math.max(5, Math.round(26 * vw * vh / (1920 * 1080)));
 }
 
-const state = { cfg: null, el: null, ctx: null, raf: 0, last: 0, leaves: [] };
+const HUD_OFF_CLASS = "oni-event-hud-off";       // event-rows-media.js HUD.bodyClass
+const TINT_FADE_S = 2;
+
+/** Whether the tint shows: always on a plain map; on a painted street only while the HUD is hidden. Plain, for tests. */
+export function tintWanted(hudOff, scene) {
+  return !!hudOff || !scene?.flags?.[MODULE_ID]?.paintedLook;
+}
+
+const state = { cfg: null, el: null, ctx: null, raf: 0, last: 0, leaves: [], tintA: null };
 
 function frame(t) {
   state.raf = requestAnimationFrame(frame);
@@ -57,13 +69,18 @@ function frame(t) {
   const W = window.innerWidth, H = window.innerHeight;
   if (el.width !== W || el.height !== H) { el.width = W; el.height = H; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-  if (cfg.tint) {
+  const want = tintWanted(document.body?.classList.contains(HUD_OFF_CLASS), canvas?.scene) ? 1 : 0;
+  if (state.tintA === null) state.tintA = want;
+  else state.tintA = want > state.tintA ? Math.min(want, state.tintA + dt / TINT_FADE_S) : Math.max(want, state.tintA - dt / TINT_FADE_S);
+  if (cfg.tint && state.tintA > 0) {
+    ctx.globalAlpha = state.tintA;
     // the mockup's 1920 x 1080 stage, covering the window
     const k = Math.max(W / STAGE.w, H / STAGE.h), sw = W / k, sh = H / k;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     const gr = ctx.createLinearGradient(0, 0, STAGE.w, STAGE.h);
     gr.addColorStop(0, "rgba(255,226,160,.16)"); gr.addColorStop(1, "rgba(255,200,140,0)");
     ctx.fillStyle = gr; ctx.fillRect(0, 0, sw, sh);
+    ctx.globalAlpha = 1;
   }
   if (!cfg.leaves) return;
   const stage = canvas?.stage;
@@ -89,7 +106,7 @@ function frame(t) {
 function teardown() {
   if (state.raf) cancelAnimationFrame(state.raf);
   state.el?.remove();
-  Object.assign(state, { cfg: null, el: null, ctx: null, raf: 0, last: 0, leaves: [] });
+  Object.assign(state, { cfg: null, el: null, ctx: null, raf: 0, last: 0, leaves: [], tintA: null });
 }
 
 function build() {
