@@ -71,6 +71,11 @@
   // Game profile (scripts/game-profile): the default profile keeps LOGO and the old alt text.
   const logoSrc = () => globalThis.FU?.GameProfile?.asset?.("loadingLogo", LOGO) ?? LOGO;
   const logoAlt = () => globalThis.FU?.GameProfile?.get?.()?.name ?? "The Legend of Dragonslayer";
+  // A profile's logo may be wider than the default 220 px (config "loadingScreen".logoWidth); none = the CSS width.
+  const logoStyle = () => {
+    const w = Number(globalThis.FU?.GameProfile?.config?.("loadingScreen")?.logoWidth);
+    return w > 0 ? ` style="width:${w}px"` : "";
+  };
   // The loading mascots, picked at random per load (Momonga is the one on the Loading Screen scene).
   // No bestiary gate: a mascot is not a spoiler. flip = the sprite faces left; mirror it.
   const MASCOTS = [
@@ -324,13 +329,15 @@
       : "Still loading — no need to refresh.");
   }
 
-  const MARKUP = `
+  // Built when the indicator is first put on screen, never when this file loads: at load time
+  // the world is not known yet, so the game profile would still be the default (Dragonslayer).
+  const markup = () => `
     <div class="fu-nl-dither"></div>
     <div class="fu-nl-corner">
       <div class="fu-nl-calm" hidden>Still loading — no need to refresh.</div>
       <div class="fu-nl-row">
         <button type="button" class="fu-nl-mascot"><span class="fu-nl-fx"></span><img alt="" draggable="false"></button>
-        <img class="fu-nl-logo" alt="${logoAlt()}" draggable="false" src="${logoSrc()}">
+        <img class="fu-nl-logo" alt="${logoAlt()}" draggable="false" src="${logoSrc()}"${logoStyle()}>
       </div>
       <div class="fu-nl-status">
         <span><span class="fu-nl-label"></span><span class="fu-nl-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span>
@@ -349,7 +356,7 @@
     const root = document.createElement("div");
     root.id = ROOT_ID;
     root.hidden = true;
-    root.innerHTML = MARKUP;
+    root.innerHTML = markup();
     cover.appendChild(root);
     const q = sel => root.querySelector(sel);
     Object.assign(ui, {
