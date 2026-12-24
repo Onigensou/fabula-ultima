@@ -13,7 +13,10 @@
 //                                look wins over the time of day (Day 1 is the storm aftermath all day)
 //     w, h:   the art's pixel size;  lights / lightsMarket: [{ kind: "lamp"|"lantern"|"candle", x, y, foot?, sx?, sy?, u? }] art px
 //   }
-// Maps without the flag are never touched (Dragonslayer, battle maps, interiors).
+//     interior: true             an interior (binder tech/interiors), lit as the interiors page (qa/mockups/interiors-r1)
+//                                draws it: see "interiors" below.
+//     charLights: [[x, y, r, "c" | "f" | "w"]]  an interior's lamps (art px): at night they light the characters
+// Maps without the flag are never touched (Dragonslayer, battle maps, interiors built before the flag).
 //
 // What each client does, locally (no document writes):
 //  1. Art: swaps the map picture for the variant of this time of day (the baked page art: ground, shadows,
@@ -88,11 +91,92 @@ async function showArt(want) {
   }
   state.shown = want;
   applyGrade(want);
-  applyNight(want);
+  if (interiorOf()) applyInterior(want); else applyNight(want);
 }
 
 // ── 2. grade: screen-space layers (page grade(), same order, same blend modes) ─
+// ── interiors (look.interior): the interiors page's light, split as the page draws it ──────────────────
+// The page tints the MAP (mapCanvas: morning screen wash, evening multiply, night = the painted night art untouched,
+// or a tint + vignette where a room has none) and the CHARACTERS on their own (TOKTINT: lighter tints; at night
+// litDraw: each lit by the lamps near their feet). So interiors use no screen-space layers: a colour matrix on the
+// map picture and on the walk-behind overlays (foreground-occluder.js paints the map back over tokens; its pixels
+// must match), and one per token. Lamp glows, motes and the rose window follow the time of day (map-ambience.js).
+const INT_MAP = [
+  { screen: [150, 180, 255, 0.14] },     // morning
+  null,                                  // afternoon
+  { mul: [255, 196, 150] },              // evening
+  { mul: [98, 106, 160] },               // night, only where the room has no painted night art
+];
+const INT_CHAR = [[226, 236, 255], null, [255, 214, 182], null];
+const INT_LEVEL = [0.7, 0.7, 1, 1.2];
+const LIT_SHADE = [178, 164, 188], LIT_WARM = [255, 222, 184];
+const interiorOf = () => !!state.look?.interior;
+
+function mulMatrix(rgb) { const [r, g, b] = rgb.map((v) => v / 255); return [r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]; }
+function screenMatrix([r, g, b, a]) { const c = [r, g, b].map((v) => (v / 255) * a); return [1 - c[0], 0, 0, 0, c[0], 0, 1 - c[1], 0, 0, c[1], 0, 0, 1 - c[2], 0, c[2], 0, 0, 0, 1, 0]; }
+function mapMatrix(want) {
+  const m = want.tod === 3 && want.variant === "night" ? null : INT_MAP[want.tod];
+  return m ? (m.screen ? screenMatrix(m.screen) : mulMatrix(m.mul)) : null;
+}
+// page lightAt(): how much lamp light falls on a point (art px), 0..1
+function lightAt(x, y) {
+  let w = 0;
+  for (const [lx, ly, r1, kind] of state.look?.charLights ?? []) {
+    const r0 = r1 * 1.3, r = kind === "f" ? r0 * 2.4 : kind === "c" ? r0 * 4.6 : r0 * 3.6, k = kind === "f" ? 1.25 : kind === "c" ? 0.75 : 0.45;
+    w += Math.max(0, 1 - Math.hypot(lx - x, ly - y) / r) ** 1.4 * k;
+  }
+  return Math.min(1, w);
+}
+function charMatrix(token, want) {
+  if (want.tod !== 3) return INT_CHAR[want.tod] ? mulMatrix(INT_CHAR[want.tod]) : null;
+  const d = token.document, R = canvas.dimensions.sceneRect, look = state.look, g = canvas.grid.size;
+  const kx = (look.w || R.width) / R.width, ky = (look.h || R.height) / R.height;
+  const fx = (d.x + (d.width * g) / 2 - R.x) * kx, fy = (d.y + d.height * g - R.y) * ky;   // feet, art px
+  const w = lightAt(fx, fy - 70);
+  return mulMatrix(LIT_SHADE.map((v, i) => Math.round(v + (LIT_WARM[i] - v) * w)));
+}
+const intState = { mapFilter: null, tokFilters: new Map(), ticker: null };
+function setFilter(obj, f, on) {
+  if (!obj || obj.destroyed) return;
+  const list = obj.filters ?? [];
+  if (on && !list.includes(f)) obj.filters = [...list, f];
+  if (!on && list.includes(f)) { const n = list.filter((x) => x !== f); obj.filters = n.length ? n : null; }
+}
+function overlays() { return (canvas?.primary?.children ?? []).filter((c) => String(c.name ?? "").startsWith("oniOccluderOverlay:")); }
+function applyInterior(want) {
+  const mm = mapMatrix(want);
+  if (mm) { intState.mapFilter ??= new PIXI.ColorMatrixFilter(); intState.mapFilter.matrix = mm; }
+  const bg = canvas?.primary?.background;
+  if (intState.mapFilter) { setFilter(bg, intState.mapFilter, !!mm); for (const o of overlays()) setFilter(o, intState.mapFilter, !!mm); }
+  for (const t of canvas?.tokens?.placeables ?? []) interiorToken(t, want);
+  // the walk-behind overlays come and go with the tokens: keep them in step
+  if (!intState.ticker) { intState.ticker = () => { try { const on = !!(intState.mapFilter && state.shown && mapMatrix(state.shown)); for (const o of overlays()) setFilter(o, intState.mapFilter, on); } catch (e) { /* never throw in a ticker */ } }; canvas.app.ticker.add(intState.ticker); }
+  const night = want.tod === 3, art = want.variant === "night";
+  try { globalThis.oni?.MapAmbience?.setInteriorLook?.({ level: INT_LEVEL[want.tod] * (night && art ? 0.5 : 1), radius: night ? 1.3 : 1, moteAlpha: night ? 0.35 : 1, rose: !night }); } catch (e) { console.warn(TAG, "interior ambience", e); }
+}
+function interiorToken(token, want) {
+  const mesh = token?.mesh; if (!mesh) return;
+  const m = want ? charMatrix(token, want) : null;
+  let f = intState.tokFilters.get(token.id);
+  if (!m) { if (f) setFilter(mesh, f, false); return; }
+  if (!f) { f = new PIXI.ColorMatrixFilter(); intState.tokFilters.set(token.id, f); }
+  f.matrix = m; setFilter(mesh, f, true);
+}
+function dropInterior() {
+  if (intState.ticker) { try { canvas?.app?.ticker?.remove(intState.ticker); } catch {} intState.ticker = null; }
+  if (intState.mapFilter) { setFilter(canvas?.primary?.background, intState.mapFilter, false); for (const o of overlays()) setFilter(o, intState.mapFilter, false); }
+  for (const [id, f] of intState.tokFilters) setFilter(canvas?.tokens?.get?.(id)?.mesh, f, false);
+  intState.tokFilters.clear();
+}
+function interiorGrade(want) {
+  // the page's night vignette sits on the map only where a room has no painted night art; it stays a screen layer
+  if (want.tod !== 3 || want.variant === "night") return [];
+  const W = innerWidth, H = innerHeight;
+  return [["multiply", `radial-gradient(circle at 50% 55%, rgba(20,14,30,0) ${Math.min(W, H) * 0.35}px, rgba(20,14,30,.32) ${Math.max(W, H) * 0.7}px)`]];
+}
+
 function gradeLayers(want) {
+  if (state.look?.interior) return interiorGrade(want);
   const W = innerWidth, H = innerHeight;
   // canvas createLinearGradient(0,0,W,H): stops along the diagonal; CSS gets the same line from its angle
   const ang = 90 + (Math.atan2(H, W) * 180) / Math.PI;
@@ -218,7 +302,7 @@ function applyNight(want) {
 // ── lifecycle ─────────────────────────────────────────────────────────────────
 function teardown() {
   state.seq++;
-  dropGrade(); dropLamp();
+  dropGrade(); dropLamp(); dropInterior();
   for (const id of [...state.filtered]) filterToken(canvas?.tokens?.get?.(id), false);
   state.filtered.clear();
   state.look = null; state.shown = null; state.want = null; state.sceneId = null;
@@ -267,7 +351,10 @@ Hooks.once("fuTimeReady", () => { refresh("timeReady"); syncMarketWalls("timeRea
 Hooks.on("updateScene", (scene, change) => {
   if (scene.id === canvas?.scene?.id && foundry.utils.hasProperty(change, `flags.${MOD}`)) { teardown(); refresh("scene"); }
 });
-Hooks.on("refreshToken", (token) => { if (state.shown?.tod === 3 && !state.filtered.has(token.id)) filterToken(token, true); });
+Hooks.on("refreshToken", (token) => {
+  if (interiorOf()) { if (state.shown) interiorToken(token, state.shown); return; }   // night light follows the feet
+  if (state.shown?.tod === 3 && !state.filtered.has(token.id)) filterToken(token, true);
+});
 addEventListener("resize", () => { if (state.layers?.want) applyGrade(state.layers.want); });
 // 6. follow the event system's HUD class: grade + lamps fade out / back in (CSS transition on each layer)
 let yielded = null;
