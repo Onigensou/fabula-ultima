@@ -13,7 +13,9 @@
 //                                look wins over the time of day (Day 1 is the storm aftermath all day)
 //     w, h:   the art's pixel size;  lights / lightsMarket: [{ kind: "lamp"|"lantern"|"candle", x, y, foot?, sx?, sy?, u? }] art px
 //   }
-// Maps without the flag are never touched (Dragonslayer, battle maps, interiors).
+//     interior: true             an interior (binder tech/interiors): its own flat wash per time of day, and
+//                                at night a painted "night" variant shows untouched (see interiorGrade)
+// Maps without the flag are never touched (Dragonslayer, battle maps, interiors built before the flag).
 //
 // What each client does, locally (no document writes):
 //  1. Art: swaps the map picture for the variant of this time of day (the baked page art: ground, shadows,
@@ -83,7 +85,24 @@ async function showArt(want) {
 }
 
 // ── 2. grade: screen-space layers (page grade(), same order, same blend modes) ─
+// Interiors (look.interior, binder tech/interiors/build-interiors.mjs) use the interiors page's own look
+// (qa/mockups/interiors-r1 TOD + mapCanvas): a flat wash per time of day, no street gradients. At night a room
+// with its own painted night art shows that art untouched (the painting already holds the dark and the lamp light);
+// a room without one gets the page's night tint + vignette.
+function interiorGrade(want) {
+  const td = want.tod, out = [];
+  if (td === 0) out.push(["screen", "rgba(150,180,255,.14)"]);
+  if (td === 2) out.push(["multiply", "rgb(255,196,150)"]);
+  if (td === 3 && want.variant !== "night") {
+    out.push(["multiply", "rgb(98,106,160)"]);
+    const W = innerWidth, H = innerHeight;
+    out.push(["multiply", `radial-gradient(circle at 50% 55%, rgba(20,14,30,0) ${Math.min(W, H) * 0.35}px, rgba(20,14,30,.32) ${Math.max(W, H) * 0.7}px)`]);
+  }
+  return out;
+}
+
 function gradeLayers(want) {
+  if (state.look?.interior) return interiorGrade(want);
   const W = innerWidth, H = innerHeight;
   // canvas createLinearGradient(0,0,W,H): stops along the diagonal; CSS gets the same line from its angle
   const ang = 90 + (Math.atan2(H, W) * 180) / Math.PI;
