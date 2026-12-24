@@ -48,7 +48,8 @@
       name: "Mystery of Mistilteinn",
       theme: "autumn-mystery",
       assets: {
-        loadingLogo: `${MOD}/assets/game-profiles/mistilteinn/loading-logo.webp`,
+        // The title-screen logo (title-stage.js logoSvg) as a picture; master in the binder, assets/ui/logo/.
+        loadingLogo: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Campaign/Mystery%20of%20Mistilteinn/ui/logo/ui_mistilteinn-logo_01.webp",
         creditsData: `${MOD}/data/credits/mistilteinn-credits.json`,
       },
       features: {
@@ -62,6 +63,9 @@
       },
       // Per-system settings blocks, read with config(key).
       config: {
+        // "Now Loading" screen (scripts/screen-transition/load-indicator.js): the logo is wide and
+        // flat, so it shows wider than Dragonslayer's 220 px to keep "Mystery of" readable.
+        loadingScreen: { logoWidth: 280 },
         // Quest log (scripts/quest-system). Per kind: label, colour (c), dark
         // ink for the journal (d), bright tint for the field tracker (t), and
         // icon ("crest" = the guild crest, else a Font Awesome class).
