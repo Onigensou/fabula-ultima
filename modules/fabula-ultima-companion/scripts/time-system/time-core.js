@@ -266,11 +266,14 @@ export function resolveRoutine(routine, ctx) {
 
 // ── sky: how a map looks at this time ────────────────────────────────────────
 // mode "outdoor" = streets/fields (weather effect + day/night darkness),
-// "indoor" = rooms (no weather, lamps keep it brighter at night). Anything
-// else = the map is left alone.
+// "indoor" = rooms (no weather, lamps keep it brighter at night),
+// "painted" = a painted street with its own day/night art and grade
+// (map-system/painted-look.js): the weather effect only, no darkness.
+// Anything else = the map is left alone.
 const DARK = Object.freeze({
   outdoor: { morning: 0, afternoon: 0.05, evening: 0.45, night: 0.8 },
   indoor:  { morning: 0, afternoon: 0, evening: 0.15, night: 0.35 },
+  painted: { morning: 0, afternoon: 0, evening: 0, night: 0 },
 });
 const FX = Object.freeze({ rain: "rain", storm: "rainStorm", snow: "snow", fog: "fog" });
 
@@ -283,7 +286,7 @@ export function skyLook(ctx, mode) {
     else if (ctx.weather === "rain" || ctx.weather === "fog") darkness += 0.1;
     else if (ctx.weather === "cloudy") darkness += 0.05;
   }
-  return { weatherFx: mode === "outdoor" ? (FX[ctx.weather] ?? "") : "", darkness: Math.round(Math.min(0.9, darkness) * 100) / 100 };
+  return { weatherFx: mode === "outdoor" || mode === "painted" ? (FX[ctx.weather] ?? "") : "", darkness: Math.round(Math.min(0.9, darkness) * 100) / 100 };
 }
 
 /**

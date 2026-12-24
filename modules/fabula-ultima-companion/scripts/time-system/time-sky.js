@@ -2,7 +2,7 @@
 // Time System — the sky on the map (games with the time system only).
 //
 // A map opts in with a scene flag:
-//   flags.fabula-ultima-companion.sky = "outdoor" | "indoor"
+//   flags.fabula-ultima-companion.sky = "outdoor" | "indoor" | "painted"
 // Outdoor maps get Foundry's weather effect for the day's weather (rain,
 // storm, snow, fog) and darken through evening and night; indoor maps only
 // dim a little at night. Maps without the flag are never touched, so
@@ -19,7 +19,7 @@ const isPrimary = () => (globalThis.FUCompanion?.isPrimaryGM ? FUCompanion.isPri
 
 export const skyMode = (scene) => {
   const m = String(scene?.flags?.[MOD]?.sky ?? "").trim();
-  return m === "outdoor" || m === "indoor" ? m : null;
+  return m === "outdoor" || m === "indoor" || m === "painted" ? m : null;
 };
 
 async function applyScene(scene, ctx) {
@@ -59,7 +59,7 @@ Hooks.once("fuTimeReady", () => {
     if (!game.user.isGM) return false;
     const s = typeof scene === "string" ? (game.scenes.get(scene) ?? game.scenes.getName(scene)) : scene;
     if (!s) return false;
-    if (mode === "outdoor" || mode === "indoor") await s.update({ [`flags.${MOD}.sky`]: mode });
+    if (mode === "outdoor" || mode === "indoor" || mode === "painted") await s.update({ [`flags.${MOD}.sky`]: mode });
     else await s.update({ [`flags.${MOD}.-=sky`]: null });
     return true;
   };

@@ -164,6 +164,8 @@ eq("sky: outdoor clear morning", T.skyLook({ period: "morning", weather: "clear"
 eq("sky: outdoor rainy evening", T.skyLook({ period: "evening", weather: "rain" }, "outdoor"), { weatherFx: "rain", darkness: 0.55 });
 eq("sky: outdoor storm night is capped", T.skyLook({ period: "night", weather: "storm" }, "outdoor"), { weatherFx: "rainStorm", darkness: 0.9 });
 eq("sky: outdoor fog", T.skyLook({ period: "afternoon", weather: "fog" }, "outdoor").weatherFx, "fog");
+eq("sky: painted night stays undarkened (the art is the night)", T.skyLook({ period: "night", weather: "storm" }, "painted"), { weatherFx: "rainStorm", darkness: 0 });
+eq("sky: painted fog shows the fog effect", T.skyLook({ period: "evening", weather: "fog" }, "painted"), { weatherFx: "fog", darkness: 0 });
 eq("sky: indoor never rains", T.skyLook({ period: "night", weather: "storm" }, "indoor"), { weatherFx: "", darkness: 0.35 });
 
 console.log(`\n${pass} passed, ${fail} failed`);
