@@ -171,6 +171,12 @@ Knight 11), and only when those base actors are edited.
   after Set Out. Primary GM, idempotent, serialised per scene.
 - **Ownership:** only tokens flagged `campMember` are ever removed; a member
   token placed by hand is left alone (and counts as present).
+- **Party token (2026-12-25):** an inn Rest or any teleport into camp brings
+  the party (database) token along, and it showed beside the spawned members as
+  a double of the leader. `ensure()` hides it (`hidden: true`); members walk
+  instead. Set Out's teleport creates a fresh, visible party token at the
+  destination, so nothing un-hides it. A dungeon camp tile leaves the party
+  token on the dungeon map, so there is nothing to hide there.
 - **Bars:** spawned tokens clear Bar Brawl bars AND core bar1/bar2/displayBars —
   Bar Brawl falls back to core bars, which the camp UI hider does not reach.
 - **Authoring:** place member tokens in a room, then

@@ -85,9 +85,32 @@
     return d;
   }
 
+  // The party token is the database actor's token (same rule as camp-set-out's
+  // _partyActorIds, DP's resolvePartyToken and camera-authority's findPartyToken).
+  async function _partyActorIds() {
+    try {
+      const res = await globalThis.FUCompanion?.api?.getCurrentGameDb?.();
+      return [res?.db?.id, res?.source?.id].filter(Boolean);
+    } catch { return []; }
+  }
+
   async function _reconcile(scene) {
     const members = (await CAMP.RestAPI?.getPartyActors?.()) ?? [];
     const memberIds = new Set(members.map(a => a.id));
+
+    // The party token stands for the whole party on a map. At camp every member
+    // has their own token, so a party token here (an inn Rest or any teleport
+    // into camp brings one) would be a double of the leader. Hide it; members
+    // walk instead. Set Out's teleport makes a fresh, visible party token at
+    // the destination, so nothing has to un-hide it. (A dungeon camp tile
+    // leaves the party token on the dungeon map: nothing to hide.)
+    const partyIds = new Set(await _partyActorIds());
+    const doubles = scene.tokens.filter(t => partyIds.has(t.actorId) && !memberIds.has(t.actorId)
+      && !t.getFlag(MOD, FLAG_MEMBER) && !t.hidden);
+    if (doubles.length) {
+      await scene.updateEmbeddedDocuments("Token", doubles.map(t => ({ _id: t.id, hidden: true })));
+      console.debug(TAG, `${scene.name}: hid the party token (members stand in for it at camp).`);
+    }
 
     // Spawned tokens of anyone no longer in the active party go.
     const stale = scene.tokens.filter(t => t.getFlag(MOD, FLAG_MEMBER) && !memberIds.has(t.actorId)).map(t => t.id);
