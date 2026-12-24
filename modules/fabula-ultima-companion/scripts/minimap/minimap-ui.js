@@ -49,9 +49,12 @@ function ensure() {
 function busy() {
   if (game.combat?.started) return true;
   try { if (globalThis.FUCompanion?.api?.experimental?.battleDirector?.isRunning?.()) return true; } catch {}
-  const act = window.oni?.EventSystem?.Flow?.state?.active; if (act && Object.values(act).some((a) => a?.locked)) return true;
+  // The player cannot move (Oni 12-25): hidden for the whole event, never per text box. The walk runtime's lock class is
+  // the signal; Flow.state.active (a Map) is read too, for a client whose walk runtime is not running.
+  if (document.body.classList.contains("oni-move-locked")) return true;
+  const act = window.oni?.EventSystem?.Flow?.state?.active; if (act?.size) for (const a of act.values()) if (a?.locked) return true;
   if (document.body.classList.contains("oni-event-hud-off") || document.body.classList.contains("fud-pm-open") || document.getElementById("fud-party-menu")) return true;
-  if (document.querySelector("#fu-dialog-speech-layer .fu-bubble, #fu-dialog-speech-layer .fu-mbox")) return true;
+  // No speech-bubble test: a bubble in a free-walk event (or a townsfolk bark) is not a reason to hide; hiding per bubble is the blink.
   if (document.querySelector("#oni-pause-screen.is-shown")) return true;
   return false;
 }

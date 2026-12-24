@@ -570,8 +570,17 @@
   // cutscene, we'll show it when gameplay resume"): the exploration HUD on a player's screen, faded out for a cutscene
   // and back when play resumes. Kept through Change Scene; the event's end brings it back. The battle HUD is not on the
   // list (a battle inside the cutscene shows its own). A panel added later: oni.EventSystem.RowsMedia.hudSelectors.add().
+  //
+  // The same panels, minus Foundry's own chrome, also hide on their own whenever the player cannot move (Oni 12-25:
+  // "if player cannot move > hide hud"): the walk runtime puts LOCK_CLASS on the body while any movement lock is on
+  // (an event, a camp phase, a menu), so they stay hidden for the whole event, never toggled per text box. The chat
+  // and sidebar stay readable during a plain NPC talk, and so do the roleplay tools (check dice, Alter the Story
+  // feather), which a held event's free roleplay may need; a cutscene hides them all with the Hide the game HUD row.
   const HUD = {
     bodyClass: "oni-event-hud-off",
+    lockClass: "oni-move-locked",
+    lockFadeMs: 200,
+    keepWhenLocked: new Set(["#ui-left", "#ui-right", "#ui-top", "#ui-bottom", "#as-btn", "#oni-cr-button-root"]),
     fadingClass: "oni-event-hud-fading",
     styleId: "oni-event-hud-style",
     selectors: new Set([
@@ -579,6 +588,7 @@
       "#oni-movement-control-badge-root",                              // controller badge + Pass
       "#oni-dp-travel-btn", "#oni-dp-heal-btn", "#oni-dp-ritual-btn",  // the round mode buttons
       "#as-btn", "#oni-cr-button-root",                                // Alter the Story feather, check request dice
+      "#fu-quest-hud",                                                 // quest tracker (quest-system/quest-tracker.js)
       "#ui-left", "#ui-right", "#ui-top", "#ui-bottom"                 // Foundry's own chrome (sidebar, hotbar, players)
     ])
   };
@@ -587,9 +597,20 @@
     let el = document.getElementById(HUD.styleId);
     if (!el) { el = document.createElement("style"); el.id = HUD.styleId; document.head.appendChild(el); }
     const list = [...HUD.selectors].join(", ");
+    const explore = [...HUD.selectors].filter((s) => !HUD.keepWhenLocked.has(s)).join(", ");
     el.textContent = `body.${HUD.fadingClass} :is(${list}) { transition: opacity ${ms}ms ease !important; }
-body.${HUD.bodyClass} :is(${list}) { opacity: 0 !important; pointer-events: none !important; }`;
+body.${HUD.bodyClass} :is(${list}), body.${HUD.lockClass} :is(${explore}) { opacity: 0 !important; pointer-events: none !important; }`;
   }
+  // The walk runtime turned the movement lock on or off: write the rule (a panel may have joined the list since) and fade.
+  function hudLockChanged() {
+    if (typeof document === "undefined") return;
+    hudStyle(HUD.lockFadeMs);
+    const b = document.body;
+    clearTimeout(hudFadeTimer);
+    b.classList.add(HUD.fadingClass);
+    hudFadeTimer = setTimeout(() => b.classList.remove(HUD.fadingClass), HUD.lockFadeMs + 50);
+  }
+  try { Hooks.on("oniMovementLock", hudLockChanged); } catch { /* no Hooks in tests */ }
   function hudSet(off, ms) {
     if (typeof document === "undefined") return;
     hudStyle(ms);
@@ -1732,6 +1753,7 @@ body.${HUD.bodyClass} :is(${list}) { opacity: 0 !important; pointer-events: none
     installed: true,
     // Hide the game HUD: the panels it hides; a panel added later adds its selector here.
     hudSelectors: HUD.selectors,
+    hudLockClass: HUD.lockClass,
     // Plain helper, also for tests: the name Stop Animation finds a hold by.
     holdKey,
     // Plain helpers, also for tests: Play Animation's speed and its wait.

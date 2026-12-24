@@ -401,8 +401,22 @@
     }
   }
 
+  // The player cannot move: every exploration HUD piece hides for as long as
+  // any lock is on (Oni 12-25: "if player cannot move > hide hud", the whole
+  // event, never per text box). One body class on this client, plus a hook;
+  // the panel list and the fade live in event-rows-media.js.
+  const LOCK_BODY_CLASS = "oni-move-locked";
+  function syncLockClass() {
+    if (typeof document === "undefined" || !document.body) return;
+    const on = state.movementLockIds.size > 0;
+    if (document.body.classList.contains(LOCK_BODY_CLASS) === on) return;
+    document.body.classList.toggle(LOCK_BODY_CLASS, on);
+    try { Hooks.callAll("oniMovementLock", { locked: on }); } catch { /* ignore */ }
+  }
+
   function lockMovement(lockId = "default") {
     state.movementLockIds.add(String(lockId));
+    syncLockClass();
     state.inputLocked = true;
     clearPendingMove();
     // A key still held when the lock lifts must be pressed again, or the party
@@ -420,6 +434,7 @@
     if (state.movementLockIds.size === 0) {
       state.inputLocked = false;
     }
+    syncLockClass();
 
     DBG.verbose("CameraRuntime", "Movement unlocked", {
       lockId: String(lockId),
