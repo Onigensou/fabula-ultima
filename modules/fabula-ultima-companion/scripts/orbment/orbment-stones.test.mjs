@@ -1,5 +1,5 @@
 // node scripts/orbment/orbment-stones.test.mjs
-import { STONE_DROP, dropChance, pickStone, decideStoneDrops, foldDrops, stoneResults, freeResults, stoneFits, rollWithStone } from "./orbment-stones-core.js";
+import { STONE_DROP, normRank, dropChance, pickStone, decideStoneDrops, foldDrops, stoneResults, freeResults, stoneFits, rollWithStone } from "./orbment-stones-core.js";
 import { rollableAugments, getAugment } from "./augment-registry.js";
 
 let fails = 0;
@@ -77,6 +77,10 @@ const dr = rollWithStone(dual, { rng: seq(0.5, 0.1) });
 ok(/^[a-z]+\+[a-z]+$/.test(dr.param) && dr.param.split("+")[0] !== dr.param.split("+")[1], "Dual Hunter rolls two different species");
 const plain = rollWithStone(getAugment("magical"), { rng });
 ok(plain.param === null && plain.value === null && plain.stepCount === 1, "no choice, no value: plain result");
+
+// Short rank values some sheets hold.
+ok(normRank("cha") === "champion" && normRank("sol") === "soldier" && normRank("Elite") === "elite", "short ranks read");
+ok(normRank("") === "soldier" && normRank(null) === "soldier" && normRank("boss") === "soldier", "unknown rank = soldier");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

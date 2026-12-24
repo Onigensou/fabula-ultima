@@ -40,8 +40,9 @@ export const STONE_VALS = STONES.polished.vals;
 
 const RANKS = ["soldier", "elite", "champion"];
 export const normRank = (r) => {
-  const k = String(r ?? "").toLowerCase().trim();
-  return RANKS.includes(k) ? k : "soldier";
+  // Some sheets hold a short value ("sol", "cha"): match on the first 3 letters.
+  const k = String(r ?? "").toLowerCase().trim().slice(0, 3);
+  return (k && RANKS.find((x) => x.startsWith(k))) || "soldier";
 };
 
 /** Chance a fallen enemy of `rank` drops a stone (`rate` = its RATE_FLAG, soldiers only). */
