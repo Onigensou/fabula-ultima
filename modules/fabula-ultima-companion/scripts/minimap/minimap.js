@@ -124,7 +124,9 @@ function rowsOf(list, out = []) {
   return out;
 }
 const findScene = (ref) => (ref ? game.scenes.get(ref) ?? game.scenes.getName(ref) ?? null : null);
-const cleanSceneName = (s) => String(s?.navName || s?.name || "").replace(/^[A-Z]\d+[A-Za-z0-9-]*\s+/, "").trim();
+// "T01-TEA Tea House" / "R-SOUTH Southern Approach" -> the name players read (a code has a digit or a hyphen)
+const stripCode = (n) => String(n ?? "").replace(/^(?=[A-Z0-9-]*[\d-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*\s+(?=\S)/, "").trim();
+const cleanSceneName = (s) => stripCode(s?.navName || s?.name || "");
 function placesAndExits(scene, R, map) {
   const places = [], exits = [], townCodes = new Set(cfg().town ?? []);
   for (const t of scene.tiles) {
@@ -133,13 +135,21 @@ function placesAndExits(scene, R, map) {
     const cs = ev?.isEventTile || ev?.eventRows ? rowsOf(ev.eventRows).find((r) => r.type === "changeScene") : null;
     const tp = t.flags?.[MOD]?.teleporter, tpTo = tp && (tp.enabled === true || tp.enabled === "true") ? game.scenes.get(tp.destination?.sceneId) : null;
     const to = cs ? findScene(cs.scene) : tpTo;
-    const isDoor = /^door\b/i.test(tn) || (!!to && !!lookOf(to)?.interior) || mm.icon;
-    const isExit = !isDoor && (mm.exit || /^exit\b/i.test(tn) || (!!to && !lookOf(to)?.interior));
+    const isDoor = /^door\b/i.test(tn) || (!!to && isIndoor(to)) || mm.icon;
+    const isExit = !isDoor && (mm.exit || /^exit\b/i.test(tn) || (!!to && !isIndoor(to)));
     if (!isDoor && !isExit) continue;
     const x = t.x + (t.width || 0) / 2 - R.x, y = t.y + (t.height || 0) / 2 - R.y;
-    const label = mm.label ?? (tn.includes("→") ? tn.split("→").pop().trim() : cleanSceneName(to)) ?? "";
+    let label = mm.label ?? stripCode(tn.includes("→") ? tn.split("→").pop().trim() : cleanSceneName(to)) ?? "";
+    if (map.indoor && to && !mm.icon && !mm.exit) {
+      // inside a building every way out is a door on the floor plan: another floor = stairs, the street = the door out
+      const toIndoor = isIndoor(to), f = (sc) => Number(String(sc?.name).match(/\b(\d+)F\b/i)?.[1] ?? 1);
+      if (!mm.label) label = toIndoor ? (f(to) > f(scene) ? "Stairs up" : f(to) < f(scene) ? "Stairs down" : cleanSceneName(to)) : `Out to the ${cleanSceneName(to)}`;
+      places.push({ id: t.id, x, y, icon: toIndoor ? "stairs" : "door", label, shop: false, locked: false, toId: to.id, known: true });
+      continue;
+    }
     if (isDoor) {
       const icon = mm.icon ?? GLYPH_BY_WORD.find(([re]) => re.test(label) || re.test(to?.name ?? ""))?.[1] ?? null;
+      if (!icon && !to) continue; // an unmarked shut door: nothing to show
       const locked = mm.locked ?? (!!icon && !to && /^door\b/i.test(tn));
       places.push({ id: t.id, x, y, icon, label, shop: mm.shop ?? SHOPS.has(icon), locked, toId: to?.id ?? null,
         get known() { return !!icon || (to && visitedHas(to)); } });
@@ -157,6 +167,13 @@ function placesAndExits(scene, R, map) {
 }
 function visitedHas(scene) { const v = readState().visited; return v.includes(sceneCode(scene) ?? scene.id) || v.includes(scene.id); }
 
+// A room: the scene flag says so, else the painted look, else the map is room-sized (12 squares or less across).
+function isIndoor(sc) {
+  if (!sc) return false; const f = sc.getFlag?.(MOD, "minimapIndoor"); if (f != null) return !!f;
+  const lk = lookOf(sc); if (lk?.interior != null) return !!lk.interior;
+  const d = sc.dimensions, sq = d?.size || sc.grid?.size || 100; return Math.max(d?.sceneWidth ?? sc.width, d?.sceneHeight ?? sc.height) / sq <= 12;
+}
+
 // ── MAP for a scene (cached per scene + picture) ─────────────────────────────
 function mapFor(scene, partyPos) {
   const R = canvas.dimensions?.sceneRect ?? { x: 0, y: 0, width: scene.width, height: scene.height };
@@ -166,10 +183,13 @@ function mapFor(scene, partyPos) {
   if (m && m.id === id) return m;
   let grid = S.walk.get(scene.id); if (!grid) { grid = walkGrid(scene, R, sq, partyPos ?? { x: R.x + R.width / 2, y: R.y + R.height / 2 }); S.walk.set(scene.id, grid); }
   const free = (x, y) => { const X = Math.floor(x / grid.cs), Y = Math.floor(y / grid.cs); return X >= 0 && Y >= 0 && X < grid.cols && Y < grid.rows && !!grid.free[Y * grid.cols + X]; };
-  const indoor = !!look?.interior;
+  const indoor = isIndoor(scene);
   m = { id, sceneId: scene.id, name: cleanSceneName(scene) || scene.name, sub: cfg().title ?? "", w: R.width, h: R.height, sq, k: 30 / sq, free, art,
     terrain: [], water: [], trees: [], roofs: [], lights: [], features: [], sight: [], places: [], exits: [], indoor,
     floor: (String(scene.name).match(/\b(\d+)F\b/i)?.[1] ?? (indoor ? "1" : "")) + (indoor ? "F" : ""), R };
+  // building footprints that block sight on streets (town builder: flags[MOD].minimap.layout.roofs = [[x,y,w,h]] in scene px)
+  const lay = scene.getFlag?.(MOD, "minimap")?.layout;
+  if (!indoor && Array.isArray(lay?.roofs)) m.sight = lay.roofs.filter((r) => r?.length === 4).map((r) => [r[0] - R.x, r[1] - R.y, r[2], r[3]]);
   if (grid.open) m.mask = false;
   Object.assign(m, placesAndExits(scene, R, m));
   S.maps.set(scene.id, m); Core.clearCache();
@@ -197,7 +217,7 @@ function people(m, party) {
     const d = t.document; if (!d || d.hidden) continue; const tag = tokenTag(d); if (!tag) continue;
     const c = centre(t), p = toMap(m, c.x, c.y);
     out.push({ id: tag.npcId, name: d.name, x: p.x, y: p.y, met: met.has(tag.npcId), ambient: false,
-      hidden: hidden.has(tag.npcId) || !!d.flags?.[MOD]?.minimapHidden || (party && blockedSight(party, c)) });
+      hidden: hidden.has(tag.npcId) || !!d.flags?.[MOD]?.minimapHidden || (party && !m.indoor && blockedSight(party, c)) });
   }
   return out;
 }
@@ -210,7 +230,7 @@ function monsters(m, party) {
     const s = shared.get(d.id), b = brains.get(d.id); if (s?.fading) continue;
     const c = centre(t), p = toMap(m, c.x, c.y);
     const alert = s ? !!s.alert : b ? ["notice", "chase", "tired"].includes(b.state) : false;
-    out.push({ id: d.id, x: p.x, y: p.y, alert, hidden: !!(s?.hidden || groups[f.group]?.hidden) || (party && blockedSight(party, c)) });
+    out.push({ id: d.id, x: p.x, y: p.y, alert, hidden: !!(s?.hidden || groups[f.group]?.hidden) || (party && !m.indoor && blockedSight(party, c)) });
   }
   return out;
 }
@@ -228,7 +248,8 @@ function model() {
   if (!S.enabled || !canvas?.ready) return null;
   const scene = canvas.scene, mode = modeOf(scene); if (mode === "off") return null;
   const t = partyToken(), c = t ? centre(t) : null;
-  const m = mapFor(scene, c); const party = c ? toMap(m, c.x, c.y) : { x: m.w / 2, y: m.h / 2 };
+  if (!c) return null; // no party on this map (a GM looking around): nothing to orient on
+  const m = mapFor(scene, c); const party = toMap(m, c.x, c.y);
   const now = performance.now(); S.pings = S.pings.filter((p) => p.sceneId === scene.id && now - p.t0 < Core.TUNE.pingMs);
   const T = globalThis.FU?.Time, ctx = T?.enabled ? T.context() : null;
   let reveal = null;
@@ -261,7 +282,7 @@ function onSocket(msg) {
 function graph() {
   const G = cfg().graph; if (!G?.nodes) return null;
   const st = readState(), town = new Set(cfg().town ?? []), here = sceneCode(canvas.scene) ?? S.lastStreet;
-  const nameOf = (code) => { const sc = game.scenes.find((s) => sceneCode(s) === code && !lookOf(s)?.interior); return G.names?.[code] ?? (sc ? cleanSceneName(sc) : code); };
+  const nameOf = (code) => { const sc = game.scenes.find((s) => sceneCode(s) === code && !isIndoor(s)); return G.names?.[code] ?? (sc ? cleanSceneName(sc) : code); };
   const shown = (code) => town.has(code) || st.visited.includes(code);
   return { title: G.title ?? cfg().title ?? "", here: G.nodes[here] ? here : S.lastStreet,
     nodes: Object.entries(G.nodes).filter(([c]) => shown(c)).map(([code, at]) => ({ code, at, name: nameOf(code), visited: st.visited.includes(code) })),
@@ -271,7 +292,7 @@ function graph() {
 function floors() {
   const m = S.maps.get(canvas.scene?.id); if (!m?.indoor) return null;
   const seen = new Map(), st = readState(), stack = [canvas.scene];
-  while (stack.length) { const s = stack.pop(); if (!s || seen.has(s.id) || seen.size > 8) continue; if (!lookOf(s)?.interior) continue; seen.set(s.id, s);
+  while (stack.length) { const s = stack.pop(); if (!s || seen.has(s.id) || seen.size > 8) continue; if (!isIndoor(s)) continue; seen.set(s.id, s);
     for (const t of s.tiles) { const cs = rowsOf(t.flags?.["oni-event-system"]?.eventRows).find((r) => r.type === "changeScene"); const to = cs && findScene(cs.scene); if (to && !seen.has(to.id)) stack.push(to); } }
   const list = [...seen.values()].map((s) => ({ id: s.id, f: (String(s.name).match(/\b(\d+)F\b/i)?.[1] ?? "1") + "F", label: cleanSceneName(s).replace(/\s*\b\d+F\b\s*/i, " ").trim(),
     here: s.id === canvas.scene.id, been: s.id === canvas.scene.id || st.visited.includes(s.id) || st.visited.includes(sceneCode(s) ?? "-"), secret: !!s.flags?.[MOD]?.minimapSecret }))
@@ -284,9 +305,9 @@ function onCanvasReady() {
   S.walk.delete(canvas.scene?.id); S.maps.delete(canvas.scene?.id); lastPos = null;
   const sc = canvas.scene; if (!sc || modeOf(sc) === "off") return;
   const code = sceneCode(sc), id = code ?? sc.id;
-  if (!lookOf(sc)?.interior && cfg().graph?.nodes?.[code]) S.lastStreet = code;
+  if (!isIndoor(sc) && cfg().graph?.nodes?.[code]) S.lastStreet = code;
   if (game.user.isGM && !readState().visited.includes(id)) send({ kind: "visit", id });
-  if (lookOf(sc)?.interior && game.user.isGM && !readState().visited.includes(sc.id)) send({ kind: "visit", id: sc.id });
+  if (isIndoor(sc) && game.user.isGM && !readState().visited.includes(sc.id)) send({ kind: "visit", id: sc.id });
 }
 
 // ── event row: a story beat takes someone off (or back onto) the map ─────────

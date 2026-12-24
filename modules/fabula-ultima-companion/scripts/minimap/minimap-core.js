@@ -42,7 +42,7 @@ export const PAL = {
 export const GLYPH = { inn: "\uf236", bakery: "\uf7ec", item: "\uf290", jewel: "\uf3a5", smithy: "\uf6e3", church: "\uf51d", guild: "\uf51e",
   hall: "\uf19c", library: "\uf02d", clinic: "\uf479", barracks: "\uf3ed", warehouse: "\uf494", tea: "\uf7b6", flower: "\uf4d8",
   stairs: "\ue289", door: "\uf52b", home: "\uf015", lock: "\uf023", closed: "\uf186" };
-const FA = '900 {s}px "Font Awesome 6 Free"';
+const FA = '900 {s}px "Font Awesome 6 Pro", "Font Awesome 6 Free"'; // Foundry v12 ships the Pro face
 const DIR = { Right: 0, DownRight: 45, Down: 90, DownLeft: 135, Left: 180, UpLeft: 225, Up: 270, UpRight: 315 };
 
 // ── rules ──
@@ -207,16 +207,20 @@ const exitCol = (e) => (e.kind === "region" ? PAL.region : e.kind === "closed" ?
 
 // ── the corner minimap ──
 // o: { look, shape:"round"|"square", size:"S"|"L", people, monsters }
+// Window half-width in map px. Streets: TUNE radius in squares. Rooms are smaller than a street window,
+// so a room zooms in until it fills the disc (never past the street scale, never under 3 squares).
+const half = (map, Z) => (map.indoor ? Math.min(Z.r * map.sq, Math.max(3 * map.sq, Math.max(map.w, map.h) * 0.55)) : Z.r * map.sq);
 function drawMinimap(g, m, o, now) {
-  const Z = TUNE.sizes[o.size] || TUNE.sizes.S, d = Z.d, map = m.map, sq = map.sq, half = Z.r * sq, s = d / (2 * half); // screen px per map px
-  const ox = m.party.x - half, oy = m.party.y - half, P = (x, y) => [(x - ox) * s, (y - oy) * s];
+  const Z = TUNE.sizes[o.size] || TUNE.sizes.S, d = Z.d, map = m.map, sq = map.sq, s = d / (2 * half(map, Z)); // screen px per map px
+  const hw = half(map, Z);
+  const ox = m.party.x - hw, oy = m.party.y - hw, P = (x, y) => [(x - ox) * s, (y - oy) * s];
   g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.save(); g.translate(8, 8);
   const clip = () => { g.beginPath(); if (o.shape === "square") { const r = 22; g.roundRect(0, 0, d, d, r); } else g.arc(d / 2, d / 2, d / 2, 0, 7); };
   g.save(); clip(); g.clip();
   g.fillStyle = PAL.blocked; g.fillRect(0, 0, d, d);
   const look = lookFor(map, o), sh = sheet(map, look, variantFor(m.period)), k = map.k;
-  g.imageSmoothingEnabled = true; g.drawImage(sh, ox * k, oy * k, 2 * half * k, 2 * half * k, 0, 0, d, d);
-  if (m.reveal) g.drawImage(revealCanvas(m.reveal), ox / m.reveal.c, oy / m.reveal.c, (2 * half) / m.reveal.c, (2 * half) / m.reveal.c, 0, 0, d, d);
+  g.imageSmoothingEnabled = true; g.drawImage(sh, ox * k, oy * k, 2 * hw * k, 2 * hw * k, 0, 0, d, d);
+  if (m.reveal) g.drawImage(revealCanvas(m.reveal), ox / m.reveal.c, oy / m.reveal.c, (2 * hw) / m.reveal.c, (2 * hw) / m.reveal.c, 0, 0, d, d);
   if (m.period === "night" && look === "drawn") { g.fillStyle = PAL.night; g.fillRect(0, 0, d, d);
     for (const [lx, ly] of map.lights || []) { const [x, y] = P(lx, ly); if (x < -20 || y < -20 || x > d + 20 || y > d + 20) continue;
       const gr = g.createRadialGradient(x, y, 0, x, y, 1.6 * sq * s); gr.addColorStop(0, PAL.lamp + ".55)"); gr.addColorStop(1, PAL.lamp + "0)"); g.fillStyle = gr; g.fillRect(x - 2 * sq * s, y - 2 * sq * s, 4 * sq * s, 4 * sq * s); } }
