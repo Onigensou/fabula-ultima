@@ -698,6 +698,7 @@
     "scripts/quest-system/quest-tracker.js",
     "scripts/time-system/field-monsters.js",
     "scripts/time-system/time-sky.js",
+    "scripts/scene-music/scene-music.js",
     "scripts/map-system/painted-look.js",
     "scripts/map-system/arrival-layout.js",
     "scripts/minimap/minimap.js",

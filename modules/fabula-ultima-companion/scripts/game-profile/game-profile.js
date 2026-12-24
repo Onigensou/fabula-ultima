@@ -60,6 +60,8 @@
         symbolEncounters: true,
         questLog: true,
         minimap: true,
+        // Scene music by place + time of day (scripts/scene-music, world content/music.json).
+        sceneMusic: true,
       },
       // Per-system settings blocks, read with config(key).
       config: {
