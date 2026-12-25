@@ -325,8 +325,14 @@
       return controlled;
     }
 
+    // The GM's fallback takes only a party token: the party (database) actor's
+    // or one of its members'. An NPC the GM selects is never the party: on an
+    // inn floor with no party token, selecting Mary started the inn welcome
+    // with her as the party and spread four hero copies around her
+    // (2026-12-25). No party token on the map = no step-in, no talk button.
     const { db, source } = await resolveCurrentDbContext();
-    if (!db) return controlled;
+    const gmPick = controlled && isPartyLikeToken(controlled, db, source) ? controlled : null;
+    if (!db) return gmPick;
 
     const tokens = canvas.tokens?.placeables ?? [];
     const dbToken =
@@ -343,7 +349,21 @@
       });
     }
 
-    return dbToken ?? controlled;
+    return dbToken ?? gmPick;
+  }
+
+  /** True for the party (database) actor's token and its members' tokens (spread copies, camp, a GM testing with a hero). */
+  function isPartyLikeToken(token, db, source) {
+    const id = token?.actor?.id ?? token?.document?.actorId ?? null;
+    if (!id) return false;
+    if (id === db?.id || id === source?.id) return true;
+    const gs = window.oni?.EventSystem?.GameState;
+    try {
+      if (id === gs?.partyActor?.()?.id) return true;
+      if ((gs?.partyMembers?.() ?? []).some(a => a?.id === id)) return true;
+    } catch { /* GameState not ready: fall through */ }
+    const ids = globalThis.FUCompanion?.api?.Spectator?.partyActorIds?.() ?? [];
+    return ids.includes(id);
   }
 
   async function checkProximityForTile(tileLike, partyToken, overrideXY = null) {
