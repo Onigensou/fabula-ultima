@@ -7,6 +7,7 @@
 // storm, snow, fog) and darken through evening and night; indoor maps only
 // dim a little at night. Maps without the flag are never touched, so
 // Dragonslayer scenes and battle maps keep their own lighting.
+// flags.fabula-ultima-companion.skyFogFree = true: the map shows the natural weather under the fog (core.skyContext).
 //
 // The primary GM writes the scene look (weather + darkness) whenever the clock
 // moves, once at load, and when a map's sky flag changes. Global light stays
@@ -23,7 +24,7 @@ export const skyMode = (scene) => {
 };
 
 async function applyScene(scene, ctx) {
-  const look = T().core.skyLook(ctx, skyMode(scene));
+  const look = T().core.skyLook(T().core.skyContext(ctx, scene?.flags?.[MOD]?.skyFogFree === true), skyMode(scene));
   if (!look) return false;
   const env = scene.environment ?? {};
   const change = {};

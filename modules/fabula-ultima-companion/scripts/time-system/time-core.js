@@ -316,6 +316,16 @@ const DARK = Object.freeze({
 const FX = Object.freeze({ rain: "rain", storm: "rainStorm", snow: "snow", fog: "fog" });
 
 /** { weatherFx, darkness } for a map in this context, or null when the map has no sky mode. */
+/**
+ * The context a map's sky is drawn from. A map flagged fog-free (scene flag skyFogFree: places outside the town the
+ * story says the man-made fog never reaches, like the lake and the watchtower) shows the natural weather under the
+ * fog (ctx.sky). Everything else (routines, events, the HUD) keeps the real fog.
+ */
+export function skyContext(ctx, fogFree = false) {
+  if (!fogFree || !ctx || ctx.weather !== "fog") return ctx;
+  return { ...ctx, weather: ctx.sky ?? "clear", fog: false };
+}
+
 export function skyLook(ctx, mode) {
   const d = DARK[mode]; if (!d || !ctx) return null;
   let darkness = d[ctx.period] ?? 0;
