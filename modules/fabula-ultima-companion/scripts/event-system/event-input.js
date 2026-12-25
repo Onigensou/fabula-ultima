@@ -218,6 +218,8 @@
     dispatch,
     hasListeners: () => listeners.length > 0,
     setWalker,
+    // A module-owned key (Tab target cycling) marks the player as on the keyboard.
+    setKeyMode: () => setMode("key"),
     mode
   };
 

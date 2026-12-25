@@ -12,6 +12,9 @@
  * - Confirm on a target with one command runs it. A target with two or more
  *   (an NPC with Talk and Shop) opens a small command menu instead: Up / Down
  *   to choose, Confirm to pick, Cancel to close. The menu takes the mouse too.
+ * - Tab / Shift+Tab move the glow to the next / previous target in reach
+ *   (clockwise from up); the pick holds until the party walks away. On a walk
+ *   map Tab never does the browser's own focus jump.
  *
  * The mouse buttons are untouched; this only reads what they offer.
  *
@@ -249,8 +252,62 @@
     return group.target.startsWith("token:") ? Infinity : distance * BEHIND_PENALTY;
   }
 
+  // ------------------------------------------------------------
+  // Tab: cycle the focus through every target in reach
+  // ------------------------------------------------------------
+  // Several "!" can sit in reach at once (a guest room's window seat, plant,
+  // rug). Tab steps the glow to the next one, clockwise from straight up
+  // around the party; Shift+Tab steps back. The pick holds until the party
+  // walks MANUAL_RELEASE_PX away, then the usual facing pick takes over again.
+  const MANUAL_RELEASE_PX = 40;
+  let manualTarget = null;
+  let manualFrom = null;
+
+  function manualPick(groups) {
+    if (!manualTarget) return null;
+    const here = partyCenter();
+    const group = groups.find(g => g.target === manualTarget);
+    if (!group || !here || !manualFrom || Math.hypot(here.x - manualFrom.x, here.y - manualFrom.y) > MANUAL_RELEASE_PX) {
+      manualTarget = null;
+      manualFrom = null;
+      return null;
+    }
+    return group;
+  }
+
+  function cycleOrder(groups, here) {
+    const angle = (g) => {
+      const a = Math.atan2(g.anchor.x - here.x, -(g.anchor.y - here.y));   // 0 = up, clockwise
+      return a < 0 ? a + (Math.PI * 2) : a;
+    };
+    return groups.filter(g => g.anchor).sort((a, b) => angle(a) - angle(b));
+  }
+
+  // Returns true whenever the player is on a walk map, so the browser never
+  // moves its own Tab focus while you play; elsewhere Tab does what it did.
+  function onCycle(step) {
+    if (!isActive()) return false;
+    if (menu) return true;
+    const here = partyCenter();
+    if (!here) return true;
+    const order = cycleOrder(collectTargets(), here);
+    if (!order.length) return true;
+    window.oni.Input?.setKeyMode?.();
+    const current = pickTarget(order);
+    const at = order.findIndex(g => g.target === (current?.target ?? focusedTarget));
+    const next = order[at < 0 ? 0 : (at + step + order.length) % order.length];
+    manualTarget = next.target;
+    manualFrom = here;
+    focusedTarget = next.target;
+    paint(next);
+    try { AudioHelper.play({ src: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/CursorMove.mp3", volume: 0.4, autoplay: true, loop: false }, false); } catch { /* sound is optional */ }
+    return true;
+  }
+
   function pickTarget(groups) {
     if (!groups.length) return null;
+    const manual = manualPick(groups);
+    if (manual) return manual;
     const here = partyCenter();
     if (!here) return groups[0];
 
@@ -777,6 +834,24 @@
     closeMenu: () => closeMenu({ immediate: true })
   };
 
+  // Tab / Shift+Tab cycle the interaction focus. Foundry's keybinding manager
+  // skips presses typed into a text field, and a handled press is kept from the
+  // browser, so Tab no longer jumps focus around the page while you walk.
+  Hooks.once("init", () => {
+    try {
+      game.keybindings.register(MODULE_ID, "oniCycleTarget", {
+        name: "Next Interaction Point",
+        hint: "On a walk map, move the highlight to the next examine point or NPC in reach (Shift: previous). Confirm acts on the highlighted one.",
+        editable: [{ key: "Tab" }],
+        onDown: (ctx) => onCycle(ctx?.isShift ? -1 : 1),
+        restricted: false,
+        precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
+      });
+    } catch (e) {
+      console.error(INSTALL_TAG, "Failed to register the Tab keybinding.", e);
+    }
+  });
+
   Hooks.once("ready", () => {
     // The overhead row is for everyone who sees the buttons, the GM included.
     attachRowTicker();
@@ -796,6 +871,8 @@
       closeMenu({ immediate: true });
       clearPaint();
       focusedTarget = null;
+      manualTarget = null;
+      manualFrom = null;
     });
     syncRefresh();
   });
