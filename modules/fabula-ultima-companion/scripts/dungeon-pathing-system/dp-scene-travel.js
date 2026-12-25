@@ -1316,6 +1316,14 @@
 
     const gSize = destScene.grid?.size ?? 100;
 
+    // Remember WHICH token leaves, before anything moves: a second trip started
+    // within the 2 s below (door pressed twice, back through the same door) puts
+    // a NEW party token on the source scene, and a cleanup that looked the token
+    // up by actor would delete that one (party gone, no control). The id stays
+    // right if the second trip goes elsewhere: the stale token still goes.
+    const leavingTokenId = (fromSceneId && actorId && fromSceneId !== destScene.id)
+      ? (game.scenes.get(fromSceneId)?.tokens?.find?.(t => t.actorId === actorId)?.id ?? null) : null;
+
     // Token setup — wrapped so any unexpected throw never prevents scene activation.
     try {
       if (actorId) {
@@ -1356,7 +1364,7 @@
     // Background cleanup: delete party token from source scene after we've already switched
     if (fromSceneId && actorId && fromSceneId !== destScene.id) {
       const fromScene = game.scenes.get(fromSceneId);
-      const oldToken  = fromScene?.tokens?.find?.(t => t.actorId === actorId);
+      const oldToken  = leavingTokenId ? fromScene?.tokens?.get?.(leavingTokenId) : null;
       if (oldToken) {
         oldToken.delete().catch(e => console.warn(TAG, "cleanup source token:", e));
       }
