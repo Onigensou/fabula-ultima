@@ -162,14 +162,36 @@ export function watchTargets(state, calendar, maxAhead = 4) {
   for (let k = 1; k <= maxAhead; k++) {
     const t = fromStamp(now + k);
     out.push({ ...t, ahead: k, tomorrow: t.day > s.day, label: `${t.day > s.day ? "Tomorrow " : ""}${PERIOD_LABEL[t.period]}`, weather: weatherAt(s, calendar, t.day, t.period) });
+    if (fogArrivesAt(s, calendar, now + k)) break; // waiting stops when the fog rolls in
   }
   return out;
 }
 
-/** Sleep target: the next morning. */
-export function sleepTarget(state) {
+/** True when the period at stamp `n` is foggy and the one before it is not (the fog rolls in). */
+function fogArrivesAt(state, calendar, n) {
+  if (n < 1) return false;
+  const t = fromStamp(n), p = fromStamp(n - 1);
+  return weatherAt(state, calendar, t.day, t.period) === "fog" && weatherAt(state, calendar, p.day, p.period) !== "fog";
+}
+
+/**
+ * The first period in (now, target] where the fog rolls in, or null.
+ * The Pocket Watch and sleep stop there, so a story fog can't be skipped
+ * (fog events are step-in tiles that need the party standing in the fog).
+ * A fog that is already out when the wait starts doesn't stop it.
+ */
+export function fogStop(state, calendar, target) {
   const s = normalize(state);
-  return { day: s.day + 1, period: "morning" };
+  const from = stamp(s.day, s.period), to = stamp(Math.max(1, target.day), target.period);
+  for (let n = from + 1; n <= to; n++) if (fogArrivesAt(s, calendar, n)) return fromStamp(n);
+  return null;
+}
+
+/** Sleep target: the next morning, or earlier if the fog rolls in before it (pass the calendar). */
+export function sleepTarget(state, calendar = null) {
+  const s = normalize(state);
+  const morning = { day: s.day + 1, period: "morning" };
+  return (calendar && fogStop(s, calendar, morning)) || morning;
 }
 
 /**

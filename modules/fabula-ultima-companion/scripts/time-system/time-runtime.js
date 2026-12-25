@@ -130,7 +130,7 @@ async function handle(payload = {}) {
     }
     case "sleep": {
       if (!(await isMainController(userId))) return { ok: false, reason: "Only the party leader can decide to sleep." };
-      const { state, steps } = Core.advanceTo(st, Core.sleepTarget(st));
+      const { state, steps } = Core.advanceTo(st, Core.sleepTarget(st, S.content.calendar));
       return write(state, "sleep", steps);
     }
     case "advanceBy": {
