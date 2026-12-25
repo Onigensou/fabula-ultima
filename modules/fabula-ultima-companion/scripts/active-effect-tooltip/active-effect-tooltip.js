@@ -181,6 +181,11 @@ function createState() {
 
     for (const token of canvas?.tokens?.placeables ?? []) {
       if (!token?.visible || !token?.actor || !token?.effects) continue;
+      // Hidden icon layer (camp-ui-hider sets token.effects.visible = false in inns/camps;
+      // an alpha-0 party token while the party is spread) = no tooltip. The children keep
+      // visible = true, so their own flag is not enough: check the whole chain.
+      if (token.effects.visible === false || token.effects.worldVisible === false) continue;
+      if ((token.worldAlpha ?? 1) < 0.05 || (token.document?.alpha ?? 1) < 0.05) continue;
 
       const actorEffects = (token.actor.effects?.contents ?? []).map(e => ({
         effect: e,
@@ -192,6 +197,7 @@ function createState() {
       for (const { obj, depth } of nodes) {
         if (obj === token.effects) continue;
         if (obj.visible === false) continue;
+        if (obj.worldVisible === false || (obj.worldAlpha ?? 1) < 0.05) continue;
         if (typeof obj.getBounds !== "function") continue;
 
         let b;
