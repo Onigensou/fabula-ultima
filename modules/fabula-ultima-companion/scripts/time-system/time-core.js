@@ -155,14 +155,15 @@ export function label(state, calendar) {
  * Pocket Watch choices: every period up to one full day ahead (spec §1.2).
  * From Day 3 Evening → Night, Day 4 Morning, Day 4 Afternoon, Day 4 Evening.
  */
-export function watchTargets(state, calendar, maxAhead = 4) {
+export function watchTargets(state, calendar, maxAhead = 4, flags = null) {
   const s = normalize(state);
   const now = stamp(s.day, s.period);
+  const stopOn = fogStopActive(s, calendar, flags);
   const out = [];
   for (let k = 1; k <= maxAhead; k++) {
     const t = fromStamp(now + k);
     out.push({ ...t, ahead: k, tomorrow: t.day > s.day, label: `${t.day > s.day ? "Tomorrow " : ""}${PERIOD_LABEL[t.period]}`, weather: weatherAt(s, calendar, t.day, t.period) });
-    if (fogArrivesAt(s, calendar, now + k)) break; // waiting stops when the fog rolls in
+    if (stopOn && fogArrivesAt(s, calendar, now + k)) break; // waiting stops when the fog rolls in
   }
   return out;
 }
@@ -175,23 +176,38 @@ function fogArrivesAt(state, calendar, n) {
 }
 
 /**
+ * Opt-in, from the calendar content: `fogStop: true` (every fog) or
+ * `fogStop: { untilSwitch: "firstFogSeen" }` (only until that switch/time flag is on).
+ * Absent = waits and sleep run through fog as before.
+ */
+function fogStopActive(state, calendar, flags) {
+  const cfg = calendar?.fogStop;
+  if (!cfg) return false;
+  if (cfg === true) return true;
+  const sw = cfg.untilSwitch;
+  return !(sw && (flags?.[sw] || state?.flags?.[sw]));
+}
+
+/**
  * The first period in (now, target] where the fog rolls in, or null.
- * The Pocket Watch and sleep stop there, so a story fog can't be skipped
- * (fog events are step-in tiles that need the party standing in the fog).
+ * When the calendar opts in (fogStop), the Pocket Watch and sleep stop there, so
+ * a story fog isn't skipped: the skip pauses and hands control back (SPINE
+ * §Calendar skips; fog events are step-in tiles that need the party in the fog).
  * A fog that is already out when the wait starts doesn't stop it.
  */
-export function fogStop(state, calendar, target) {
+export function fogStop(state, calendar, target, flags = null) {
   const s = normalize(state);
+  if (!fogStopActive(s, calendar, flags)) return null;
   const from = stamp(s.day, s.period), to = stamp(Math.max(1, target.day), target.period);
   for (let n = from + 1; n <= to; n++) if (fogArrivesAt(s, calendar, n)) return fromStamp(n);
   return null;
 }
 
-/** Sleep target: the next morning, or earlier if the fog rolls in before it (pass the calendar). */
-export function sleepTarget(state, calendar = null) {
+/** Sleep target: the next morning, or the fog's arrival when the calendar's fogStop applies. */
+export function sleepTarget(state, calendar = null, flags = null) {
   const s = normalize(state);
   const morning = { day: s.day + 1, period: "morning" };
-  return (calendar && fogStop(s, calendar, morning)) || morning;
+  return (calendar && fogStop(s, calendar, morning, flags)) || morning;
 }
 
 /**

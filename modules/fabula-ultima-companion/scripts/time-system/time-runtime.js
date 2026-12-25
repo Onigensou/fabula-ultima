@@ -123,14 +123,14 @@ async function handle(payload = {}) {
       const why = watchBlock(userId);
       if (why && !isGM) return { ok: false, reason: why };
       const t = payload.target;
-      const legal = Core.watchTargets(st, S.content.calendar).some((w) => w.day === t?.day && w.period === t?.period);
+      const legal = Core.watchTargets(st, S.content.calendar, 4, switchMap()).some((w) => w.day === t?.day && w.period === t?.period);
       if (!legal && !isGM) return { ok: false, reason: "That time is out of reach." };
       const { state, steps } = Core.advanceTo(st, t);
       return write(state, "watch", steps);
     }
     case "sleep": {
       if (!(await isMainController(userId))) return { ok: false, reason: "Only the party leader can decide to sleep." };
-      const { state, steps } = Core.advanceTo(st, Core.sleepTarget(st, S.content.calendar));
+      const { state, steps } = Core.advanceTo(st, Core.sleepTarget(st, S.content.calendar, switchMap()));
       return write(state, "sleep", steps);
     }
     case "advanceBy": {
@@ -209,7 +209,7 @@ const API = {
   context,
   label: () => Core.label({ ...readState() }, S.content.calendar),
   forecast: (n = 3) => Core.forecast(readState(), S.content.calendar, n),
-  watchTargets: () => Core.watchTargets(readState(), S.content.calendar),
+  watchTargets: () => Core.watchTargets(readState(), S.content.calendar, 4, switchMap()),
   dateOf: (day) => Core.dateOf(day, S.content.calendar),
   weatherAt: (day, period) => Core.weatherAt(readState(), S.content.calendar, day, period),
   matches: (cond) => Core.matches(cond, context()),

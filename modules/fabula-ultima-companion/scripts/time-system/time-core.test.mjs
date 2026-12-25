@@ -158,16 +158,23 @@ eq("Pip back next Harvestday (Day 10)", T.resolveRoutine(PIP, ctx(10, "afternoon
   eq("no fog that night: no delivery, nothing missed", T.missedAppointments(ROUT, [{ day: 2, period: "night" }], ctxAt, () => false), []);
 }
 
-// the fog stops waiting and sleep (fog Days 1/3/5 evening+night)
-eq("watch from Day 1 morning stops at the evening fog", T.watchTargets(at(1, "morning"), CAL).map((t) => t.period), ["afternoon", "evening"]);
-eq("watch inside the fog runs on (fog already out)", T.watchTargets(at(1, "evening"), CAL).map((t) => `${t.day}${t.period}`), ["1night", "2morning", "2afternoon", "2evening"]);
-eq("watch from Day 2 morning: no fog on Day 2", T.watchTargets(at(2, "morning"), CAL).length, 4);
-eq("fogStop: afternoon to tomorrow morning hits the evening fog", T.fogStop(at(1, "afternoon"), CAL, { day: 2, period: "morning" }), { day: 1, period: "evening" });
-eq("fogStop: nothing on a clear stretch", T.fogStop(at(2, "morning"), CAL, { day: 2, period: "night" }), null);
-eq("sleep on Day 1 afternoon wakes at the fog", T.sleepTarget(at(1, "afternoon"), CAL), { day: 1, period: "evening" });
-eq("sleep in the fog night: next morning", T.sleepTarget(at(1, "night"), CAL), { day: 2, period: "morning" });
-eq("sleep on Day 2 evening: Day 3 morning (fog is Day 3 evening)", T.sleepTarget(at(2, "evening"), CAL), { day: 3, period: "morning" });
-eq("sleep with no calendar: next morning", T.sleepTarget(at(1, "afternoon")), { day: 2, period: "morning" });
+// opt-in fog stop (fog Days 1/3/5 evening+night)
+{
+  const FS = { ...CAL, fogStop: { untilSwitch: "firstFogSeen" } };
+  eq("no fogStop in the calendar: watch runs through the fog", T.watchTargets(at(1, "morning"), CAL).length, 4);
+  eq("no fogStop in the calendar: sleep to the next morning", T.sleepTarget(at(1, "afternoon"), CAL), { day: 2, period: "morning" });
+  eq("watch from Day 1 morning stops at the evening fog", T.watchTargets(at(1, "morning"), FS).map((t) => t.period), ["afternoon", "evening"]);
+  eq("watch inside the fog runs on (fog already out)", T.watchTargets(at(1, "evening"), FS).map((t) => `${t.day}${t.period}`), ["1night", "2morning", "2afternoon", "2evening"]);
+  eq("watch from Day 2 morning: no fog on Day 2", T.watchTargets(at(2, "morning"), FS).length, 4);
+  eq("switch on: the watch no longer stops", T.watchTargets(at(1, "morning"), FS, 4, { firstFogSeen: true }).length, 4);
+  eq("fogStop: afternoon to tomorrow morning hits the evening fog", T.fogStop(at(1, "afternoon"), FS, { day: 2, period: "morning" }), { day: 1, period: "evening" });
+  eq("fogStop: nothing on a clear stretch", T.fogStop(at(2, "morning"), FS, { day: 2, period: "night" }), null);
+  eq("sleep on Day 1 afternoon wakes at the fog", T.sleepTarget(at(1, "afternoon"), FS), { day: 1, period: "evening" });
+  eq("sleep on Day 1 afternoon after the first fog: next morning", T.sleepTarget(at(3, "afternoon"), FS, { firstFogSeen: true }), { day: 4, period: "morning" });
+  eq("sleep in the fog night: next morning", T.sleepTarget(at(1, "night"), FS), { day: 2, period: "morning" });
+  eq("sleep with no calendar: next morning", T.sleepTarget(at(1, "afternoon")), { day: 2, period: "morning" });
+  eq("fogStop: true stops at every fog", T.sleepTarget(at(3, "afternoon"), { ...CAL, fogStop: true }, { firstFogSeen: true }), { day: 3, period: "evening" });
+}
 
 // sky look
 eq("sky: unknown mode leaves the map alone", T.skyLook({ period: "night", weather: "clear" }, "dungeon"), null);
