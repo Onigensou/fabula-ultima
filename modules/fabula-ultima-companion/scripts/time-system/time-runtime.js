@@ -23,6 +23,7 @@
 // ============================================================================
 
 import * as Core from "./time-core.js";
+import { replaceFlagData, makeSerial } from "./flag-write.js";
 import { registerHandler, request as netRequest, installNet, isActingGM } from "../advancement/advancement-net.js";
 
 const MOD = "fabula-ultima-companion";
@@ -101,18 +102,21 @@ function watchBlock(userId) {
 }
 
 // ── writes (acting GM only) ─────────────────────────────────────────────────
+// Every read-modify-write of the clock runs one at a time (serial), and the write itself is ONE update that replaces
+// the state wholesale (flag-write.js). Before 12-26 it was delete-then-set: a second write that read the state in the
+// gap (trackSwitchDays on two switches set back to back) saw no state and wrote Day 1 morning back.
+const serial = makeSerial();
 async function write(next, reason, steps = []) {
   const pa = partyActor();
   if (!pa) return { ok: false, reason: "no_party_actor" };
   const from = readState();
-  // replace wholesale (update() merges nested objects: a cleared override would survive)
-  await pa.update({ [`flags.${MOD}.-=${FLAG}`]: null }, { render: false, fuTimeInternal: true });
-  await pa.update({ [`flags.${MOD}.${FLAG}`]: Core.normalize(next) }, { fuTimeReason: reason });
+  await pa.update(replaceFlagData(pa, MOD, FLAG, Core.normalize(next)), { fuTimeReason: reason });
   if (steps.length) Hooks.callAll("fuTimeAdvanced", { from, to: Core.normalize(next), steps, reason });
   return { ok: true, state: Core.normalize(next) };
 }
 
-async function handle(payload = {}) {
+function handle(payload = {}) { return serial(() => handleNow(payload)); }
+async function handleNow(payload = {}) {
   const { op, requesterUserId } = payload;
   const userId = requesterUserId ?? game.user.id;
   const isGM = !!game.users.get(userId)?.isGM;
@@ -168,7 +172,8 @@ async function handle(payload = {}) {
 }
 
 /** Remember the day each switch turned on (days-since conditions); a switch turned off forgets it. Acting GM. */
-async function trackSwitchDays() {
+function trackSwitchDays() { return serial(trackSwitchDaysNow); }
+async function trackSwitchDaysNow() {
   if (!isActingGM()) return;
   const now = switchMap();
   const prev = S.lastSwitches;
@@ -240,7 +245,7 @@ Hooks.once("ready", async () => {
   S.lastStamp = Core.stamp(st.day, st.period);
   S.lastSwitches = switchMap();
   await refreshController();
-  if (isActingGM() && !partyActor()?.flags?.[MOD]?.[FLAG]) await write(Core.initialState(), "init");
+  if (isActingGM() && !partyActor()?.flags?.[MOD]?.[FLAG]) await serial(() => (partyActor()?.flags?.[MOD]?.[FLAG] ? null : write(Core.initialState(), "init")));
   log(`ready: ${API.label()}`);
   Hooks.callAll("fuTimeReady", { state: readState(), context: context() });
 });

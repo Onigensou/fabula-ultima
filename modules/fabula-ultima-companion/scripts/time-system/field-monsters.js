@@ -34,6 +34,7 @@
 // ============================================================================
 
 import * as F from "./field-core.js";
+import { replaceFlagData } from "./flag-write.js";
 import { showTutorialToEveryone } from "../system-tutorial/system-tutorial.js";
 
 const MOD = "fabula-ultima-companion";
@@ -414,8 +415,7 @@ Hooks.on("fu.battleEnd", async (info) => {
 // ── respawn when time moves ──────────────────────────────────────────────────
 async function writeDefeated(d) {
   const pa = partyActor(); if (!pa) return;
-  await pa.update({ [`flags.${MOD}.-=${FLAG}`]: null }, { fuTimeInternal: true, render: false });
-  if (Object.keys(d).length) await pa.update({ [`flags.${MOD}.${FLAG}`]: { defeated: d } }, { fuTimeInternal: true });
+  await pa.update(replaceFlagData(pa, MOD, FLAG, Object.keys(d).length ? { defeated: d } : null), { fuTimeInternal: true });   // one gapless write (flag-write.js)
 }
 /** Time moved: every beaten group whose respawn tier allows it is due back (saved, so a reload keeps it).
  *  ordinary = next time move · uncommon = a later day · elite = two days later · guardian = never. */

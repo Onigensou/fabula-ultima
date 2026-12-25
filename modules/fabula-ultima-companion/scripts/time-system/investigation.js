@@ -23,6 +23,7 @@
 // ============================================================================
 
 import { registerHandler, request as netRequest, installNet, isActingGM } from "../advancement/advancement-net.js";
+import { replaceFlagData, makeSerial } from "./flag-write.js";
 
 const MOD = "fabula-ultima-companion";
 const FLAG = "investigation";
@@ -70,18 +71,20 @@ const ctxMatches = (cond, m) => T().core.matches(cond, { ...m, flags: {}, flagDa
 const now = () => { const c = T()?.context?.() ?? {}; return { day: c.day ?? 1, period: c.period ?? "morning", weekday: c.weekday ?? null, weather: c.weather ?? null, sky: c.sky ?? null, fog: !!c.fog }; };
 
 // ── writes (acting GM) ───────────────────────────────────────────────────────
+// one gapless update (flag-write.js) and one request at a time: two evidence rows back to back could lose the first
+const serial = makeSerial();
 async function write(st, reason) {
   const pa = partyActor();
   if (!pa) return { ok: false, reason: "no_party_actor" };
-  await pa.update({ [`flags.${MOD}.-=${FLAG}`]: null }, { render: false, fuTimeInternal: true, fuInvInternal: true });
-  await pa.update({ [`flags.${MOD}.${FLAG}`]: st }, { fuInvReason: reason });
+  await pa.update(replaceFlagData(pa, MOD, FLAG, st), { fuInvReason: reason });
   return { ok: true };
 }
 async function switchOn(names) {
   for (const n of names) { try { await GS()?.setSwitch?.(n, true); } catch (e) { console.warn("[FU.Investigation] switch", n, e); } }
 }
 
-async function handle(p = {}) {
+function handle(p = {}) { return serial(() => handleNow(p)); }
+async function handleNow(p = {}) {
   const isGM = !!game.users.get(p.requesterUserId ?? game.user.id)?.isGM;
   if (!isGM) return { ok: false, reason: "gm_only" }; // rows run on the GM; players only read
   const st = readState();
