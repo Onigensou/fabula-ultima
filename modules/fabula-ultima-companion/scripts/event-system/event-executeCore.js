@@ -236,6 +236,39 @@
     };
   }
 
+  // ------------------------------------------------------------
+  // Hold the party the moment this client asks for an event
+  // ------------------------------------------------------------
+  // The event's own movement lock only lands when the GM has started it, a
+  // socket round trip later; a held walk key kept the party walking that
+  // long, so a step-in cutscene seemed to start late (Oni 12-25 town walk).
+  // This client stops the party at once and hands over to the event's lock
+  // when the start arrives (or lets go on done / error / after 4 s).
+  const PENDING_LOCK_MS = 4000;
+  const pendingHolds = new Map();
+
+  function walkRuntime() {
+    return globalThis.FUCompanion?.api?.MovementControlCameraRuntime ?? null;
+  }
+
+  function holdForStart(tileId, placeable) {
+    const id = String(tileId || "");
+    if (!id || pendingHolds.has(id)) return;
+    const raw = readEventData(placeable)?._raw ?? {};
+    if (raw.lockMovement === false || raw.lockMovement === "false" || raw.lockMovement === 0) return;
+    try { walkRuntime()?.lockMovement?.(`event-pending:${id}`); } catch { /* */ }
+    pendingHolds.set(id, setTimeout(() => releaseHold(id), PENDING_LOCK_MS));
+  }
+
+  function releaseHold(tileId) {
+    const id = String(tileId || "");
+    const timer = pendingHolds.get(id);
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    pendingHolds.delete(id);
+    try { walkRuntime()?.unlockMovement?.(`event-pending:${id}`); } catch { /* */ }
+  }
+
   function markTileRunning(tileId) {
     const safeTileId = String(tileId || "");
     if (!safeTileId) return;
@@ -1015,6 +1048,7 @@
         });
 
         markTileRunning(safeTileId);
+        holdForStart(safeTileId, canvas.tiles?.get(safeTileId) ?? canvas.tokens?.get(safeTileId) ?? null);
         if (this._activeCandidate?.tileId === safeTileId) {
           this._activeCandidate = null;
           this.ui?.hide();
@@ -1030,6 +1064,7 @@
             tileId: safeTileId,
             requesterId: game.user.id
           });
+          releaseHold(safeTileId);
           this._queueScan("after-gm-execute");
           return;
         }
@@ -1041,10 +1076,12 @@
         });
 
         if (!emitted) {
+          releaseHold(safeTileId);
           unmarkTileRunning(safeTileId);
           this._queueScan("requestExecuteEmitFailed");
         }
       } catch (e) {
+        releaseHold(safeTileId);
         unmarkTileRunning(safeTileId);
         DBG.error(DEBUG_SCOPE, "requestExecute failed:", e);
       }
@@ -1111,6 +1148,7 @@
             const runningTileId = String(msg?.payload?.tileId || "");
             if (runningTileId) {
               markTileRunning(runningTileId);
+              releaseHold(runningTileId);   // the event's own lock holds from here
               announceExecution("start", msg?.payload?.sceneId, runningTileId, msg?.payload?.gmUserId ?? null);
               this.hideRunningCandidate(runningTileId);
               return;
@@ -1125,6 +1163,7 @@
 
             const finishedTileId = String(msg?.payload?.tileId || "");
             if (finishedTileId) {
+              releaseHold(finishedTileId);
               unmarkTileRunning(finishedTileId);
               announceExecution("done", msg?.payload?.sceneId, finishedTileId);
             }
@@ -1138,6 +1177,7 @@
 
             const erroredTileId = String(msg?.payload?.tileId || "");
             if (erroredTileId) {
+              releaseHold(erroredTileId);
               unmarkTileRunning(erroredTileId);
               announceExecution("done", msg?.payload?.sceneId, erroredTileId);
             }
