@@ -176,6 +176,19 @@ eq("Pip back next Harvestday (Day 10)", T.resolveRoutine(PIP, ctx(10, "afternoon
   eq("fogStop: true stops at every fog", T.sleepTarget(at(3, "afternoon"), { ...CAL, fogStop: true }, { firstFogSeen: true }), { day: 3, period: "evening" });
 }
 
+// fog off (Mistilteinn S33A: the party shuts the fog machinery down)
+{
+  const FO = { ...CAL, fogOff: { whenSwitch: "fogSystemDisabled" } };
+  eq("fogOff: scheduled fog while the switch is off", T.weatherAt(at(3, "evening"), FO), "fog");
+  eq("fogOff: no fog from the day the switch turned on", T.weatherAt(at(3, "evening", { flagDays: { fogSystemDisabled: 3 } }), FO), T.naturalWeather(FO, 3));
+  eq("fogOff: later fog days are gone too", T.isFoggy(at(10, "evening", { flagDays: { fogSystemDisabled: 3 } }), FO), false);
+  eq("fogOff: days before the switch keep their fog", T.weatherAt(at(1, "evening", { flagDays: { fogSystemDisabled: 3 } }), FO), "fog");
+  eq("fogOff: authored rain is untouched", T.weatherAt(at(4, "day", { flagDays: { fogSystemDisabled: 1 } }), FO), "rain");
+  eq("fogOff: a GM fog override still wins", T.weatherAt(at(5, "evening", { flagDays: { fogSystemDisabled: 1 }, weatherOverrides: { "5:evening": "fog" } }), FO), "fog");
+  eq("fogOff: no calendar opt-in = no change", T.weatherAt(at(3, "evening", { flagDays: { fogSystemDisabled: 1 } }), CAL), "fog");
+  eq("fogOff: the watch no longer stops for fog", T.watchTargets(at(3, "morning", { flagDays: { fogSystemDisabled: 2 } }), { ...FO, fogStop: true }).length, 4);
+}
+
 // sky look
 eq("sky: unknown mode leaves the map alone", T.skyLook({ period: "night", weather: "clear" }, "dungeon"), null);
 eq("sky: outdoor clear morning", T.skyLook({ period: "morning", weather: "clear" }, "outdoor"), { weatherFx: "", darkness: 0 });

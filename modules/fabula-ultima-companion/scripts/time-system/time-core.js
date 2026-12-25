@@ -101,10 +101,23 @@ export function weatherAt(state, calendar, day = state.day, period = state.perio
   const ov = state?.weatherOverrides?.[slotKey(day, period)];
   if (WEATHERS.includes(ov)) return ov;
   const W = calendar?.weather ?? {};
+  const off = (w) => (w === "fog" && fogOffOn(state, calendar, day) ? naturalWeather(calendar, day) : w);
   const d = authored(W.days?.[String(day)], period);
-  if (WEATHERS.includes(d)) return d;
-  if (day >= (W.repeatFrom ?? 1)) { const wk = authored(W.weekly?.[weekdayName(day, calendar)], period); if (WEATHERS.includes(wk)) return wk; }
+  if (WEATHERS.includes(d)) return off(d);
+  if (day >= (W.repeatFrom ?? 1)) { const wk = authored(W.weekly?.[weekdayName(day, calendar)], period); if (WEATHERS.includes(wk)) return off(wk); }
   return naturalWeather(calendar, day);
+}
+
+/**
+ * Opt-in, from the calendar content: `fogOff: { whenSwitch: "fogSystemDisabled" }`. From the day that story switch
+ * turned on (the time system's flagDays record), the calendar's scheduled fog is gone: those periods show the
+ * natural weather instead. A GM weather override still wins. The switch turning off again brings the schedule back.
+ */
+export function fogOffOn(state, calendar, day = state?.day) {
+  const sw = calendar?.fogOff?.whenSwitch;
+  if (!sw) return false;
+  const since = state?.flagDays?.[sw];
+  return since != null && day >= since;
 }
 
 export const isFoggy = (state, calendar, day = state.day, period = state.period) => weatherAt(state, calendar, day, period) === "fog";
