@@ -28,8 +28,22 @@ ok("flee: party avg 5.9 vs group 1 does not", !F.shouldFlee(5.9, 1));
 ok("flee: party 9 vs group 5 does not (margin 5)", !F.shouldFlee(9, 5));
 ok("average level ignores blanks", F.averageLevel([5, 7, "", 0]) === 6);
 
-// stalker: faster than the party's run inside its territory
-{ const r = sim(mk("stalker"), { gap: 3, pSpeed: 4.8 }); ok("stalker catches a running party in the open (~5 s)", r.caught !== null && r.caught < 6500, `caught ${r.caught}`); }
+// stalker (r3, Oni 12-25): 4.4 sq/s — catches a walking party, a running party gets away
+{ const r = sim(mk("stalker"), { gap: 3, pSpeed: 3.0 }); ok("stalker catches a walking party", r.caught !== null && r.caught < 5000, `caught ${r.caught}`); }
+{ const r = sim(mk("stalker"), { gap: 3, pSpeed: 4.8, ms: 9000 }); ok("a running party outruns a stalker", r.caught === null, `caught ${r.caught}`); }
+ok("stalker speed 4.4 (r3)", F.TUNE.stalker.speed === 4.4);
+// tiring: after 5 s of chasing it stops ~1.2 s ("tired", Sweat), then chases again
+{ const m = mk("stalker"); const r = sim(m, { gap: 3, pSpeed: 4.8, ms: 8000 });
+  const i = r.log.indexOf("tired"), j = r.log.lastIndexOf("tired");
+  ok("stalker tires after ~5 s of chasing", i > 0 && i * 50 > 5000 && i * 50 < 6200, `first tired at ${i * 50} ms`);
+  ok("…rests ~1.2 s, then chases again", (j - i + 1) * 50 >= 1100 && (j - i + 1) * 50 <= 1400 && r.log[j + 1] === "chase", `rest ${(j - i + 1) * 50} ms`); }
+// instant chasers skip the notice pause, still show "!"
+{ const m = mk("stalker", { instant: true }); const w = F.think(m, { now: 0, pPos: { x: 3 * G, y: 0 }, see: true, partyInTerritory: true }, G);
+  ok("instant: idle → chase in one step, '!' emote", m.state === "chase" && w.emote === "Exc" && w.speedSq === F.TUNE.stalker.speed, JSON.stringify(w)); }
+{ const m = mk("stalker", { instant: true }); F.think(m, { now: 0, pPos: { x: 3 * G, y: 0 }, see: true, partyInTerritory: true, flee: true }, G);
+  ok("instant groups still pause before fleeing", m.state === "notice" && m.fleeing); }
+{ const m = mk("stalker", { facing: { x: -1, y: 0 } }); F.think(m, { now: 0, pPos: { x: 0, y: 3 * G }, see: true, partyInTerritory: true }, G);
+  ok("notice: turns to face the party", m.facing.y > 0.99, JSON.stringify(m.facing)); }
 { const r = sim(mk("stalker"), { gap: 3, pSpeed: 4.8, terr: 7 }); ok("stalker gives up at its territory edge", r.caught === null && r.log.includes("giveup"), r.log.at(-1)); }
 { const r = sim(mk("stalker"), { gap: 4, pSpeed: 4.8, losUntil: 1200 }); ok("stalker gives up when sight is broken", r.caught === null && r.log.includes("giveup")); }
 { const m = mk("stalker"); const r = sim(m, { gap: 3, pSpeed: 0, ms: 500 }); ok("notice telegraph: no movement during '!'", r.log.slice(0, 5).every((s) => s === "notice") && Math.abs(m.pos.x) < 30, JSON.stringify(m.pos)); }
@@ -89,6 +103,30 @@ ok("catching a fleeing monster from behind → party first", E({ mState: "flee",
   ok("fog-only group", G({ fog: true }, { weather: "fog", fog: true }) === true && G({ fog: true }, { weather: "clear", fog: false }) === false);
   ok("no clock yet → gated group stays away", G({ weather: ["rain"] }, null) === false);
 }
+
+// patroller corner look-around
+{ const route = [{ x: 0, y: 0 }, { x: 2 * G, y: 0 }, { x: 2 * G, y: 2 * G }, { x: 0, y: 2 * G }];
+  const m = mk("patroller", { state: "patrol", route, routeS: 0 }); let stops = 0, firstStop = null;
+  for (let now = 0; now < 3000; now += 100) { const w = F.think(m, { now, pPos: { x: 50 * G, y: 0 }, see: false, partyInTerritory: false, dt: 0.1 }, G);
+    if (w.lookAround) { stops++; firstStop ??= now; } else if (w.goal) { const a = F.advance(m.pos, w.goal, w.speedSq, 0.1, G); m.pos = a.pos; } }
+  ok("patroller stops ~0.8 s at a route corner", firstStop !== null && firstStop >= 900 && firstStop <= 1100 && stops >= 8, `first ${firstStop} stops ${stops}`); }
+// spawning helpers
+{ const r = F.encounterRate("normal"), f = F.encounterRate("fewer"), n = F.encounterRate("none");
+  ok("encounters: normal 4 / 3.5 s, fewer 2 / 7 s, none 0", r.cap === 4 && r.everyS === 3.5 && f.cap === 2 && f.everyS === 7 && n.cap === 0, JSON.stringify([r, f, n])); }
+{ const tbl = [{ group: "a", w: 3 }, { group: "night", w: 4, when: { periods: ["night"] } }];
+  ok("rollTable: gated entry out of time is skipped", F.rollTable(tbl, { period: "morning" }, () => 0.99) === "a");
+  ok("rollTable: weights (night)", F.rollTable(tbl, { period: "night" }, () => 0.99) === "night");
+  ok("rollTable: empty → null", F.rollTable([{ group: "x", when: { fog: true } }], { fog: false }) === null); }
+{ let k = 0; const seq = [0.1, 0.5, 0.5]; const rng = () => seq[k++ % seq.length];
+  const s = F.pickAmbientSpot({ pPos: { x: 0, y: 0 }, heading: { x: 1, y: 0 }, grid: G, rng });
+  ok("ambient spot: 4–7.5 squares away, ahead of a walking party", s && s.distSq >= 4 && s.distSq <= 7.5 && s.x > 0, JSON.stringify(s));
+  ok("ambient spot: none when every spot is refused", F.pickAmbientSpot({ pPos: { x: 0, y: 0 }, grid: G, ok: () => false }) === null); }
+// respawn tiers
+ok("respawn: ordinary → next time move", F.respawnDue("ordinary", { day: 3 }, { day: 3 }));
+ok("respawn: uncommon waits for a later day", !F.respawnDue("uncommon", { day: 3 }, { day: 3 }) && F.respawnDue("uncommon", { day: 3 }, { day: 4 }));
+ok("respawn: elite waits two days", !F.respawnDue("elite", { day: 3 }, { day: 4 }) && F.respawnDue("elite", { day: 3 }, { day: 5 }));
+ok("respawn: guardian never", !F.respawnDue("guardian", { day: 1 }, { day: 99 }));
+ok("alert states", F.isAlert("chase") && F.isAlert("tired") && F.isAlert("notice") && !F.isAlert("giveup") && !F.isAlert("idle"));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -18,6 +18,13 @@ export const MISTILTEINN_TUTORIALS = {
     "Roll both dice. If the total reaches the **Difficulty Level (DL)**, you succeed.",
     "Not good enough? Spend a **Fabula Point** to **Invoke** a Trait (reroll) or a Bond (add to the total), then **Confirm**.",
   ]],
+  // The first field map with monsters (time-system/field-monsters.js shows it once per party).
+  // Text exactly as the approved field monster mockup r1-r3 (binder qa/mockups/field-r1, TUT).
+  "field-monsters": ["Field Monsters", [
+    "Monsters roam the field. **Touch one** to begin a battle.",
+    "Approach an unsuspecting monster **from behind** to gain the advantage.",
+    "Watch your back! A monster chasing you can **ambush** you.",
+  ]],
 };
 
 globalThis.Hooks?.once?.("init", () => {

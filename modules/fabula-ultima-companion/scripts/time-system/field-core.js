@@ -5,6 +5,10 @@
 // Units: positions in pixels, speeds in grid squares / second (× gridSize).
 // States: idle → notice → chase → giveup → (return) idle
 //                notice → flee (overlevel)            ; stunned after an escape
+//         chase ⇄ tired (stalkers catch their breath)  ; instant groups skip the notice pause
+// Field r3 (Oni go 12-25, mockup qa/mockups/field-r1 in the binder): stalker 4.4 sq/s and
+// tiring, instant chasers, patroller corner look-around, around-the-party spawn helpers,
+// respawn tiers.
 // Patterns (M2): stalker, charger, hopper, patroller. Spec: binder M2_SYSTEMS §2.
 // ============================================================================
 
@@ -20,10 +24,12 @@ export const TUNE = Object.freeze({
   stunMs: 4000,          // after the party escapes a battle
   fleeMargin: 5,         // party avg level ≥ group level + margin → flee
   fleeSpeed: 4.0,        // slower than the party's run (4.8): can be caught
-  stalker: { speed: 6.0 },
+  stalker: { speed: 4.4, tireMs: 5000, tireRestMs: 1200 }, // r3: 6.0 was faster than the party's run; Oni "too fast"
   charger: { walk: 3.0, windupMs: 700, dashSpeed: 11, dashMaxSq: 7, recoverMs: 900, triggerSq: 6 },
   hopper: { hopSq: 2.6, hopMs: 320, restMs: 520 },
-  patroller: { walk: 2.0, chase: 5.6, coneDeg: 100 },
+  patroller: { walk: 2.0, chase: 5.6, coneDeg: 100, cornerMs: 800 },
+  // r3: groups that fade in around the walking party (Tales-style), per Encounters setting
+  ambient: { max: 4, everyS: 3.5, minSq: 4, maxSq: 7.5, fadeMs: 700, despawnSq: 13, gapSq: 3, entranceSq: 5, ahead: 0.65 },
 });
 
 const len = (v) => Math.hypot(v.x, v.y);
@@ -64,6 +70,16 @@ export function engagementFor({ mPos, mFacing, mState, pPos, partyMove }) {
   return "normal";
 }
 
+/** Index of the route leg at distance `s` (closed route). */
+export function routeSegment(route, s) {
+  if (!route?.length || route.length < 2) return 0;
+  const segs = route.map((p, i) => [p, route[(i + 1) % route.length]]);
+  const total = segs.reduce((t, [a, b]) => t + len(sub(b, a)), 0) || 1;
+  let r = ((s % total) + total) % total;
+  for (let i = 0; i < segs.length; i++) { const l = len(sub(segs[i][1], segs[i][0])); if (r <= l) return i; r -= l; }
+  return 0;
+}
+
 /** Point on a closed route at distance `s` along it. route = [{x,y}...] */
 export function routePoint(route, s) {
   if (!route?.length) return null;
@@ -93,6 +109,10 @@ export function think(m, sense, grid) {
   if (sense.see) m.lastSeen = now;
 
   switch (m.state) {
+    case "tired":
+      if (now - m.t >= T.stalker.tireRestMs) { at("chase"); m.chaseT0 = now; }
+      return { goal: null, speedSq: 0 };
+
     case "stunned":
       if (now - m.t >= T.stunMs) at("giveup");
       return { goal: null, speedSq: 0 };
@@ -102,11 +122,20 @@ export function think(m, sense, grid) {
       if (now >= (m.cooldownUntil ?? 0) && sense.see && sense.partyInTerritory) {
         at("notice");
         m.fleeing = !!sense.flee;
+        m.cornerUntil = 0;
+        // turn to face what it saw (or away from it, when it is about to run)
+        const d = norm(sub(pPos, m.pos)); m.facing = m.fleeing ? { x: -d.x, y: -d.y } : d;
+        // instant chasers (wolves): the "!" plays while they already run
+        if (m.instant && !m.fleeing) { at("chase"); m.charge = null; m.chaseT0 = now; return { ...chaseStep(m, sense, grid), emote: "Exc" }; }
         return { goal: null, speedSq: 0, emote: sense.flee ? "Sweat" : "Exc" };
       }
       if (m.pattern === "patroller" && m.route?.length > 1) {
         m.state = "patrol";
-        m.routeS = (m.routeS ?? 0) + T.patroller.walk * grid * (sense.dt ?? 0.1);
+        if (m.cornerUntil && now < m.cornerUntil) return { goal: null, speedSq: 0, lookAround: true };
+        const before = m.routeS ?? 0;
+        m.routeS = before + T.patroller.walk * grid * (sense.dt ?? 0.1);
+        // reached a corner of the route: stop and look around first
+        if (routeSegment(m.route, before) !== routeSegment(m.route, m.routeS)) { m.cornerUntil = now + T.patroller.cornerMs; return { goal: null, speedSq: 0, lookAround: true }; }
         const p = routePoint(m.route, m.routeS);
         return { goal: p, speedSq: T.patroller.walk };
       }
@@ -122,7 +151,7 @@ export function think(m, sense, grid) {
     case "notice":
       if (now - m.t < T.noticeMs) return { goal: null, speedSq: 0 };
       at(m.fleeing ? "flee" : "chase");
-      m.charge = null;
+      m.charge = null; m.chaseT0 = now;
       return { goal: null, speedSq: 0 };
 
     case "flee": {
@@ -134,8 +163,13 @@ export function think(m, sense, grid) {
     case "chase": {
       const lost = now - (m.lastSeen ?? 0) > T.giveUpNoSightMs;
       if (!sense.partyInTerritory || lost) {
-        at("giveup"); m.cooldownUntil = now + T.cooldownMs; m.charge = null;
+        at("giveup"); m.cooldownUntil = now + T.cooldownMs; m.charge = null; m.chaseT0 = null;
         return { goal: m.home, speedSq: T.returnSpeed, emote: "Que" };
+      }
+      // a stalker tires after a long run: it stops to catch its breath, then goes on
+      if (m.pattern === "stalker") {
+        m.chaseT0 ??= now;
+        if (now - m.chaseT0 > T.stalker.tireMs) { at("tired"); m.chaseT0 = null; return { goal: null, speedSq: 0, emote: "Sweat" }; }
       }
       return chaseStep(m, sense, grid);
     }
@@ -230,3 +264,56 @@ export function groupActive(when, ctx) {
   if (typeof when.fog === "boolean" && !!ctx.fog !== when.fog) return false;
   return true;
 }
+
+// ── r3: around-the-party spawning + respawn tiers (pure) ─────────────────────
+
+/** Encounters setting → how many around-you groups at once, and seconds of walking between them. */
+export function encounterRate(setting, A = TUNE.ambient) {
+  if (setting === "none") return { cap: 0, everyS: Infinity };
+  if (setting === "fewer") return { cap: Math.max(1, Math.round(A.max / 2)), everyS: A.everyS * 2 };
+  return { cap: A.max, everyS: A.everyS };
+}
+
+/**
+ * Weighted roll on an area table. entries = [{ group, w, when? }]; `when` as groupActive (weather / periods / fog).
+ * Returns the group id, or null when nothing in the table is out right now.
+ */
+export function rollTable(entries, ctx, rng = Math.random) {
+  const t = (entries ?? []).filter((e) => e?.group && (Number(e.w) || 1) > 0 && groupActive(e.when, ctx));
+  if (!t.length) return null;
+  let s = t.reduce((a, e) => a + (Number(e.w) || 1), 0) * rng();
+  for (const e of t) { if ((s -= (Number(e.w) || 1)) <= 0) return e.group; }
+  return t[t.length - 1].group;
+}
+
+/**
+ * A spot for a group to fade in around the party (px). Mostly ahead of a walking party.
+ * opts = { pPos, heading: {x,y}|null, grid, rng, ok(x,y) → bool (walls, other monsters, entrances) }
+ */
+export function pickAmbientSpot({ pPos, heading = null, grid, rng = Math.random, ok = () => true, tries = 16 }, A = TUNE.ambient) {
+  const h = heading && len(heading) > 0.01 ? Math.atan2(heading.y, heading.x) : null;
+  for (let i = 0; i < tries; i++) {
+    const ahead = h !== null && rng() < A.ahead;
+    const a = ahead ? h + (rng() - 0.5) * Math.PI * 1.1 : rng() * Math.PI * 2;
+    const d = (A.minSq + rng() * (A.maxSq - A.minSq)) * grid;
+    const x = pPos.x + Math.cos(a) * d, y = pPos.y + Math.sin(a) * d;
+    if (ok(x, y)) return { x, y, distSq: d / grid };
+  }
+  return null;
+}
+
+/**
+ * Is a beaten fixed group due back? tier: ordinary (any time move) · uncommon (a later day)
+ * · elite (two days later) · guardian (never). beaten = { day }, ctx = FU.Time.context().
+ */
+export function respawnDue(tier, beaten, ctx) {
+  const t = tier ?? "ordinary";
+  if (t === "guardian") return false;
+  if (t === "ordinary") return true;
+  const d0 = Number(beaten?.day), d1 = Number(ctx?.day);
+  if (!Number.isFinite(d0) || !Number.isFinite(d1)) return t === "ordinary";
+  return t === "uncommon" ? d1 > d0 : d1 >= d0 + 2;
+}
+
+/** The danger state a minimap / HUD shows: a group that is after the party. */
+export const isAlert = (state) => state === "notice" || state === "chase" || state === "tired";
