@@ -747,6 +747,12 @@
     _scanSeq: 0,
     // Step-in events the party is standing in, so each fires once per step.
     _steppedIn: new Set(),
+    // True until the first scan that finds the party after this page loaded:
+    // that scan only records which step-in tiles the party already stands in.
+    // A world/page load with the saved party on a trigger is not a step
+    // (it replayed the inn welcome on every GM load, spreading the party).
+    // Scene changes after that (doors, event travel) still count as arrivals.
+    _seedInside: false,
     _activeCandidate: null,
     _activeTalkCandidate: null,
     _moveWatchTimer: null,
@@ -918,6 +924,11 @@
           if (data.startMode === Logic?.START_MODES?.STEP_IN) {
             const proximity = await checkProximityForTile(tile, partyToken, ov ? { x: ov.x, y: ov.y } : null);
             if (seq !== this._scanSeq || !this.running) return;
+            if (this._seedInside) {
+              if (proximity.ok) this._steppedIn.add(tile.id);
+              else this._steppedIn.delete(tile.id);
+              continue;
+            }
             const step = Logic.stepInStep({
               inRange: proximity.ok,
               wasInside: this._steppedIn.has(tile.id),
@@ -962,6 +973,7 @@
           }
         }
 
+        this._seedInside = false; // seeded: from now on a step onto a tile counts
         // Every client tracks the step; only one starts the event.
         if (stepInStart && await (flow?.isAutoStarter?.() ?? true)) this.requestExecute(stepInStart);
         if (seq !== this._scanSeq || !this.running) return;
@@ -1094,6 +1106,7 @@
         DBG.warn(DEBUG_SCOPE, "start() called before canvas is ready.");
         return;
       }
+      this._seedInside = true;
 
       this.ui = new EventRuntimeUI({
         constants: C,
