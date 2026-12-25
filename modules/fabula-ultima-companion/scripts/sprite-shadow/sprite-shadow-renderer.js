@@ -4,7 +4,8 @@
 // Foundry VTT v12
 //
 // Draws a soft black ground shadow under the sprite of every token whose actor
-// has the `spriteShadow` flag on (see sprite-shadow-config.js). Pure
+// has the `spriteShadow` flag on, or whose own token flag overrides it (see
+// sprite-shadow-config.js). Pure
 // presentation, client-local, no document writes.
 //
 // WHERE IT LIVES: the token's sprite is NOT a child of the Token placeable —
@@ -481,7 +482,7 @@ function onTick() {
  */
 export function attachClone(spr, token, { track } = {}) {
   try {
-    if (!spr || spr.destroyed || !token?.actor || !tokenCastsSpriteShadow(token)) return null;
+    if (!spr || spr.destroyed || !tokenCastsSpriteShadow(token)) return null;
     const tex = spr.texture; if (!tex?.valid) return null;
     const g = bodyGeometry(tex); if (!g) return null;
     const b = bake(tex, g);
@@ -566,6 +567,11 @@ Hooks.on("updateActor", (actor, changes) => {
     || foundry.utils.hasProperty(changes, "flags.-=" + MODULE_ID);
   if (!flagged || !canvas?.ready) return;
   for (const t of canvas.tokens.placeables) if (baseActorOf(t) === actor) syncToken(t);
+});
+// A token's own override flipped (setting a flag alone does not refresh the token).
+Hooks.on("updateToken", (doc, changes) => {
+  if (!foundry.utils.hasProperty(changes, FLAG_PATH) && !foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.-=spriteShadow`)) return;
+  if (canvas?.ready && doc.object) syncToken(doc.object);
 });
 
 Hooks.once("ready", () => {

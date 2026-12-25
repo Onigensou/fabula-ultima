@@ -19,7 +19,12 @@
 // separate module (sprite-shadow-renderer.js); this file only owns the
 // setting + its UI + the API.
 //
+// A single placed token can override its actor: `flags.<module>.spriteShadow` on
+// the TOKEN document (true/false) wins, unset = follow the actor. For NPC tokens
+// that share a stand-in actor or have none at all (cutscene cast), 2026-12-25.
+//
 //   FUCompanion.api.spriteShadow.get(actor)        -> boolean
+//   FUCompanion.api.spriteShadow.setToken(token, true|false|null) -> null = follow the actor
 //   FUCompanion.api.spriteShadow.set(actor, bool)  -> Promise<Actor>
 //   FUCompanion.api.spriteShadow.forToken(token)   -> boolean (placeable or doc)
 // ============================================================================
@@ -58,9 +63,23 @@ export async function setActorSpriteShadow(actor, on) {
   return a.setFlag(MODULE_ID, FLAG_KEY, !!on);
 }
 
-/** Token placeable or TokenDocument → does its sprite cast a shadow? */
+const tokenDocOf = (t) => (t?.documentName === "Token" ? t : t?.document?.documentName === "Token" ? t.document : null);
+
+/** The token's own override: true / false, or null when it follows its actor. */
+export function getTokenSpriteShadow(token) {
+  const v = tokenDocOf(token)?.flags?.[MODULE_ID]?.[FLAG_KEY];
+  return typeof v === "boolean" ? v : null;
+}
+
+export async function setTokenSpriteShadow(token, on) {
+  const d = tokenDocOf(token);
+  if (!d) throw new Error(`${TAG} setTokenSpriteShadow: no token resolved`);
+  return typeof on === "boolean" ? d.setFlag(MODULE_ID, FLAG_KEY, on) : d.unsetFlag(MODULE_ID, FLAG_KEY);
+}
+
+/** Token placeable or TokenDocument → does its sprite cast a shadow? Token override first, then the actor. */
 export function tokenCastsSpriteShadow(token) {
-  return getActorSpriteShadow(baseActorOf(token));
+  return getTokenSpriteShadow(token) ?? getActorSpriteShadow(baseActorOf(token));
 }
 
 // A PAINTED shadow: an image (same pixel size as the token art) drawn under the
@@ -95,13 +114,16 @@ function resolveConfigActor(app) {
 function injectSpriteShadowConfig(app, html) {
   try {
     const actor = resolveConfigActor(app);
-    if (!actor) return;
+    const placed = app?.token?.documentName === "Token" ? app.token : null;
+    if (!actor && !placed) return;
     const $html = html instanceof jQuery ? html : $(html);
     const tab = $html.find('div.tab[data-tab="appearance"]');
     if (!tab.length || tab.find(`.${CSS}`).length) return;
 
     const isProto = app?.token?.documentName !== "Token";
-    const scope = isProto
+    const own = placed ? getTokenSpriteShadow(placed) : null;
+    const opt = (v, label) => `<option value="${v}" ${String(own) === v ? "selected" : ""}>${label}</option>`;
+    const scope = !actor ? "" : isProto
       ? "Actor setting — every token of this actor follows it."
       : `Actor setting on <b>${esc(actor.name)}</b> — every token of this actor follows it, not just this one.`;
 
@@ -110,14 +132,20 @@ function injectSpriteShadowConfig(app, html) {
     tab.append(`
       <fieldset class="${CSS}">
         <legend>Sprite Shadow</legend>
-        <div class="form-group">
+        ${actor ? `<div class="form-group">
           <label>Cast ground shadow</label>
           <div class="form-fields">
             <input type="checkbox" data-fud-sprite-shadow ${getActorSpriteShadow(actor) ? "checked" : ""}>
           </div>
           <p class="hint">Renders a soft ground shadow under the sprite. Turn OFF for art that already has a shadow painted in.</p>
         </div>
-        <p class="notes">${scope}</p>
+        <p class="notes">${scope}</p>` : ""}
+        ${placed ? `<div class="form-group">
+          <label>This token only</label>
+          <div class="form-fields">
+            <select data-fud-token-shadow>${opt("null", actor ? "Follow the actor" : "Off (no actor)")}${opt("true", "Always on")}${opt("false", "Always off")}</select>
+          </div>
+        </div>` : ""}
       </fieldset>
     `);
 
@@ -126,8 +154,15 @@ function injectSpriteShadowConfig(app, html) {
       $form.attr("data-fud-sprite-shadow-bound", "1");
       $form.on("submit", async () => {
         try {
-          const next = !!$form.find("[data-fud-sprite-shadow]").is(":checked");
-          if (next !== getActorSpriteShadow(actor)) await setActorSpriteShadow(actor, next);
+          if (actor) {
+            const next = !!$form.find("[data-fud-sprite-shadow]").is(":checked");
+            if (next !== getActorSpriteShadow(actor)) await setActorSpriteShadow(actor, next);
+          }
+          if (placed) {
+            const raw = $form.find("[data-fud-token-shadow]").val();
+            const mine = raw === "true" ? true : raw === "false" ? false : null;
+            if (mine !== getTokenSpriteShadow(placed)) await setTokenSpriteShadow(placed, mine);
+          }
         } catch (e) {
           warn("submit failed", e);
         }
@@ -149,6 +184,8 @@ Hooks.once("ready", () => {
     DEFAULT,
     get: getActorSpriteShadow,
     set: setActorSpriteShadow,
+    getToken: getTokenSpriteShadow,
+    setToken: setTokenSpriteShadow,
     forToken: tokenCastsSpriteShadow,
   };
 });
