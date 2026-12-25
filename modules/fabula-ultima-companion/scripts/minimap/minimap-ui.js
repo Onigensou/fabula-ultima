@@ -22,9 +22,10 @@ const size = () => { try { return game.settings.get(MOD, "minimapSize"); } catch
 const O = () => ({ ...Core.DEFAULTS, ...(globalThis.FU?.GameProfile?.config?.("minimap", {})?.look ?? {}), size: size() === "off" ? "S" : size() });
 
 const CSS = `
-#fu-minimap{position:fixed;top:4px;z-index:65;pointer-events:auto;transition:opacity .25s;display:none}
+#fu-minimap{position:fixed;top:4px;z-index:65;pointer-events:none;transition:opacity .25s;display:none}
 #fu-minimap.on{display:block}
-#fu-minimap canvas{display:block;cursor:pointer}
+#fu-minimap canvas{display:block;cursor:pointer;pointer-events:auto;clip-path:circle(calc(50% - 4px))}
+#fu-minimap.thru canvas{pointer-events:none;cursor:default}
 #fu-minimap .cap{margin:-2px auto 0;width:max-content;max-width:300px;padding:2px 12px 3px;background:linear-gradient(#f4e6c6,#e6d0a3);border:1.5px solid #7a5a32;border-radius:9px;color:#3b2a1a;font:700 14px/1.15 Cinzel,Georgia,serif;text-align:center;box-shadow:0 2px 6px rgba(30,18,8,.4);pointer-events:none}
 #fu-minimap-area{position:fixed;inset:0;z-index:95;display:none;cursor:crosshair}
 #fu-minimap-area.on{display:block}
@@ -80,12 +81,29 @@ function drawCorner(m) {
   U.cap.style.display = o.cap ? "block" : "none";
   const capText = m.map.indoor && m.map.floor ? `${m.map.name} · ${m.map.floor}` : m.map.name;
   if (U.cap.textContent !== capText) U.cap.textContent = capText;
-  // the party walks under it: fade
+  // the party walks under it, or an exit / door sits under it (a street camera pinned to the map edge): fade and let
+  // clicks through to the map (walls session 12-25: the east exits sat under the disc). Only the round disc ever takes
+  // a click; its square corners and margin never do.
   const r = U.el.getBoundingClientRect(); let under = false;
   if (m.partyOnScreen && canvas?.stage) { const p = canvas.stage.worldTransform.apply(m.partyOnScreen); const M = Core.TUNE.underMargin;
     under = p.x > r.left - M && p.x < r.right + M && p.y - 190 * (canvas.stage.scale.x || 1) < r.bottom + M; }
+  if (!under) under = exitUnder(m, r);
   U.el.style.opacity = under ? Core.TUNE.underFade : 1;
+  U.el.classList.toggle("thru", under);
   publish(Math.round(r.bottom));
+}
+
+// An exit or door tile of this map whose on-screen box meets the minimap's box. A tile covering a large share of the
+// map (a scene-wide trigger, not a door or road end) does not count, or the minimap would stay faded everywhere.
+function exitUnder(m, r) {
+  const st = canvas?.stage, sc = canvas?.scene; if (!st || !sc) return false;
+  const T = st.worldTransform, M = 8, big = (m.map.w * m.map.h) * 0.1;
+  for (const it of [...(m.map.exits ?? []), ...(m.map.places ?? [])]) {
+    const d = sc.tiles?.get(it.id); if (!d || (d.width || 0) * (d.height || 0) > big) continue;
+    const a = T.apply({ x: d.x, y: d.y }), b = T.apply({ x: d.x + (d.width || 0), y: d.y + (d.height || 0) });
+    if (a.x < r.right + M && b.x > r.left - M && a.y < r.bottom + M && b.y > r.top - M) return true;
+  }
+  return false;
 }
 
 // ── the area map (M) ─────────────────────────────────────────────────────────
