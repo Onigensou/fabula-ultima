@@ -425,13 +425,9 @@ export function wpnTab(actor) {
     <div class="pm-btnote">Efficiency: the line in the middle is 100%. A red bar to the right hits harder, a blue bar to the left hits softer.</div>`);
 }
 
-// Social = the Request Check tags (cr-sidebar-button.js CHECK_BUFF_OPTIONS); bonuses = check_buff rows on
+// Social = the check tags (shared/check-tags.js); bonuses = check_buff rows on
 // equipped gear / passives / live effects (sumEquippedCheckBuffs). "Any" counts toward every row.
-const TAGS = [["any", "Any check", "fa-asterisk"], ["study", "Study", "fa-book-open"], ["stealth", "Stealth", "fa-user-secret"],
-  ["strength", "Strength", "fa-dumbbell"], ["mobility", "Mobility", "fa-person-running"], ["intimidation", "Intimidation", "fa-face-angry"],
-  ["persuade", "Persuading", "fa-comments"], ["tracking", "Tracking", "fa-paw"], ["lockpick", "Lockpicking", "fa-key"],
-  ["stealing", "Stealing", "fa-hand-holding"], ["dancing", "Dancing", "fa-music"], ["cooking", "Cooking", "fa-utensils"],
-  ["repair", "Repairing", "fa-screwdriver-wrench"], ["digging", "Digging", "fa-trowel"], ["appearance", "Appearance", "fa-shirt"]];
+const checkTags = () => globalThis.ONI?.CheckTags?.LIST ?? [];
 
 // Gear the character CARRIES but hasn't equipped, whose passive would add to a tag: shown "+N if equipped".
 function unequippedHints(actor) {
@@ -460,7 +456,8 @@ export function socTab(actor) {
   const imgOf = (name) => [...(actor.items ?? [])].find((i) => i.name === name)?.img ?? "";
   const anyParts = sumEquippedCheckBuffs(actor, "__any_only__").parts ?? [];
   const hints = unequippedHints(actor);
-  const rows = TAGS.map(([t, label, icon]) => {
+  const rows = checkTags().map(({ key: t, label: name, icon, hint }) => {
+    const label = t === "any" ? "Any check" : name;
     const res = t === "any" ? { total: anyParts.reduce((s, x) => s + x.amount, 0), parts: anyParts } : sumEquippedCheckBuffs(actor, t);
     const anyNames = new Set(anyParts.map((x) => x.source));
     const srcs = (res.parts ?? []).map((x) => ({ name: x.source, kind: "gear", img: imgOf(x.source), flat: x.amount, viaAll: t !== "any" && anyNames.has(x.source) }));
@@ -468,7 +465,7 @@ export function socTab(actor) {
       srcs.push({ name: h.name, kind: "gear", img: h.img, off: `${/^-?\d/.test(h.amount) ? `+${h.amount}` : h.amount} if equipped` });
     }
     return { label, icon, kind: "up", flat: res.total ?? 0, noPct: true, isAll: t === "any", srcs,
-      tipNote: t === "any" ? "Added to every tagged check." : `Added when the GM tags a check as ${label}.` };
+      tipNote: t === "any" ? "Added to every tagged check." : `${hint} Added when the GM tags a check as ${label}.` };
   });
   return scroller(`${split("Check bonuses", "fa-comments", rows, { row: socRow, cols: `<span></span><span class="pm-btcol">Bonus</span>` })}
     <div class="pm-btnote">Bonuses from equipped gear, added when the GM tags a check (Request Check). Rows include Any. Hover a row to see where it comes from.</div>

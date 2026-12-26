@@ -367,6 +367,7 @@ globalThis.oni.EventSystem.ShowText = {
   Execute: { installed: true, execute: async (row) => { said.push(row.text); return row.text === "FAIL" ? { ok: false } : { ok: true }; } }
 };
 
+load("../shared/check-tags.js");
 for (const file of [
   "event-client.js", "event-gameState.js", "event-eventRegistry.js", "event-flow.js",
   "event-rows-flow.js", "event-rows-choices.js", "event-rows-check.js", "event-rows-contest.js", "event-rows-float.js",

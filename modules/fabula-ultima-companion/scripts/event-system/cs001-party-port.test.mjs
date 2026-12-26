@@ -146,6 +146,7 @@ load("event-constants.js");
 // Show Text needs the dialogue system; nothing here shows text.
 globalThis.oni.EventSystem.ShowText = { Execute: { installed: true, execute: async () => ({ ok: true }) } };
 console.log = () => {};   // the registry's install notes
+load("../shared/check-tags.js");
 for (const file of [
   "event-client.js", "event-gameState.js", "event-eventRegistry.js", "event-flow.js",
   "event-rows-flow.js", "event-rows-check.js", "event-rows-party-pick.js", "event-rows-party-effects.js"

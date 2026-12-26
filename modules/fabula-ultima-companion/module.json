@@ -189,6 +189,7 @@
     "scripts/map-system/map-ambience.js",
     "scripts/map-system/map-darkness.js",
     "scripts/map-system/foreground-occluder.js",
+    "scripts/shared/check-tags.js",
     "scripts/check-requester/cr-api.js",
     "scripts/check-requester/cr-sound-manager.js",
     "scripts/check-requester/cr-group-check.js",

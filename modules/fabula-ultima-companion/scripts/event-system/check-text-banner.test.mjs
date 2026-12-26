@@ -102,6 +102,7 @@ globalThis.oni.EventSystem.ShowText = {
   SpeakerResolver: { resolve: async () => ({ ok: false }) }
 };
 load("event-showText-execute.js");
+load("../shared/check-tags.js");
 for (const file of [
   "event-client.js", "event-gameState.js", "event-eventRegistry.js", "event-flow.js",
   "event-rows-check.js", "event-rows-party-effects.js", "event-rows-banner.js", "event-rows-title.js"

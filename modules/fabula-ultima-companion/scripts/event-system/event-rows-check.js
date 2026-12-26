@@ -348,14 +348,10 @@
   // ------------------------------------------------------------
   // The action
   // ------------------------------------------------------------
-  // The action tags of Request Check (check-requester/cr-sidebar-button.js
-  // CHECK_BUFF_OPTIONS), matched by string to gear's check_buff_action.
-  const CHECK_ACTIONS = [
-    ["", "(nothing)"], ["any", "Any"], ["study", "Study"], ["stealth", "Stealth"], ["strength", "Strength"],
-    ["mobility", "Mobility"], ["intimidation", "Intimidation"], ["tracking", "Tracking"], ["lockpick", "Lockpicking"],
-    ["dancing", "Dancing"], ["stealing", "Stealing"], ["cooking", "Cooking"], ["repair", "Repairing"],
-    ["digging", "Digging"], ["persuade", "Persuading"], ["appearance", "Appearance"]
-  ];
+  // What the check counts as: shared/check-tags.js, matched by string to gear's
+  // check_buff_action. Without the list a saved tag is kept, never dropped.
+  const CheckTags = globalThis.ONI?.CheckTags;
+  if (!CheckTags) console.error(INSTALL_TAG, "Missing ONI.CheckTags. Check load order.");
 
   function prepare(row) {
     row.label = String(row.label ?? "");
@@ -367,7 +363,7 @@
     row.groupLeader = row.groupLeader === "controller" ? "controller" : "choose";
     row.useSpecial = row.useSpecial === true;
     row.storeVar = String(row.storeVar ?? "").trim();
-    row.action = CHECK_ACTIONS.some(([key]) => key === row.action) ? row.action : "";
+    row.action = !CheckTags || CheckTags.has(row.action) ? String(row.action ?? "") : "";
     // I've Heard of It! (Merchant): a check that examines a creature, item or place.
     row.examine = row.examine === true;
 
@@ -569,7 +565,7 @@
         ),
         kit.field(
           "Counts as",
-          `<select class="oni-check-action">${kit.options(CHECK_ACTIONS, row.action ?? "")}</select>`,
+          `<select class="oni-check-action">${CheckTags?.optionsHTML(row.action) ?? kit.options([["", "(nothing)"]], "")}</select>`,
           `Optional. Gear that boosts this kind of check (Stealth, Study...) adds its bonus,
            the same as the action tag on Request Check.
            <label><input type="checkbox" class="oni-check-examine" ${row.examine ? "checked" : ""} /> examines a creature, item or place</label>`

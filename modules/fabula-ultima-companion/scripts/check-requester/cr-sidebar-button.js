@@ -59,23 +59,13 @@ Hooks.once("ready", () => {
     // "Any" is a wildcard tag — equipped check_buff rows scoped to "any" (e.g. Cat
     // Ears "+1 to any check") fold in whenever ANY action is tagged, and selecting
     // "Any" alone applies those universal bonuses to a check outside the named four.
-    const CHECK_BUFF_OPTIONS = [
-      { label: "Any",          value: "any" },
-      { label: "Study",        value: "study" },
-      { label: "Stealth",      value: "stealth" },
-      { label: "Strength",     value: "strength" },
-      { label: "Mobility",     value: "mobility" },
-      { label: "Intimidation", value: "intimidation" },
-      { label: "Tracking",     value: "tracking" },
-      { label: "Lockpicking",  value: "lockpick" },
-      { label: "Dancing",      value: "dancing" },
-      { label: "Stealing",     value: "stealing" },
-      { label: "Cooking",      value: "cooking" },
-      { label: "Repairing",    value: "repair" },
-      { label: "Digging",      value: "digging" },
-      { label: "Persuading",   value: "persuade" },
-      { label: "Appearance",   value: "appearance" },
-    ];
+    // The list itself is shared/check-tags.js.
+    const CheckTags = globalThis.ONI.CheckTags;
+    const buffOpt = t => `
+                    <label class="oni-creq-msel-opt" title="${CheckTags.tip(t)}">
+                      <input type="checkbox" class="oni-creq-buff-cb" value="${t.key}">
+                      <span>${t.label}</span>
+                    </label>`;
 
     // ── DB resolver ───────────────────────────────────────────────────────
     const loadPartyActors = async () => {
@@ -365,10 +355,17 @@ Hooks.once("ready", () => {
             box-shadow:0 8px 20px rgba(0,0,0,.28); padding:4px; flex-direction:column; gap:1px;
           }
           .oni-creq-msel-menu.open { display:flex; }
+          .oni-creq-msel-menu.up { top:auto; bottom:calc(100% + 3px); }
           .oni-creq-msel-opt {
             display:flex; align-items:center; gap:7px; padding:5px 8px; border-radius:5px;
             font-size:12px; font-weight:700; color:#2b1f17; cursor:pointer; user-select:none;
           }
+          .oni-creq-msel-group { border-top:1px solid rgba(87,58,33,.22); padding-top:3px; }
+          .oni-creq-msel-head {
+            padding:1px 8px; font-size:10px; font-weight:800; letter-spacing:.05em;
+            text-transform:uppercase; color:#2b1f17; opacity:.6;
+          }
+          .oni-creq-msel-tags { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }
           .oni-creq-msel-opt:hover { background:rgba(87,58,33,.10); }
           .oni-creq-msel-opt input[type=checkbox] { width:auto; padding:0; margin:0; cursor:pointer; }
 
@@ -471,11 +468,12 @@ Hooks.once("ready", () => {
                   <span class="oni-creq-msel-caret">▾</span>
                 </button>
                 <div class="oni-creq-msel-menu" id="oni-creq-buff-menu">
-                  ${CHECK_BUFF_OPTIONS.map(o => `
-                    <label class="oni-creq-msel-opt">
-                      <input type="checkbox" class="oni-creq-buff-cb" value="${o.value}">
-                      <span>${o.label}</span>
-                    </label>`).join("")}
+                  ${buffOpt(CheckTags.ANY)}
+                  ${CheckTags.GROUPS.map(g => `
+                  <div class="oni-creq-msel-group">
+                    <div class="oni-creq-msel-head">${g.label}</div>
+                    <div class="oni-creq-msel-tags">${g.tags.map(buffOpt).join("")}</div>
+                  </div>`).join("")}
                 </div>
               </div>
             </div>
@@ -631,7 +629,10 @@ Hooks.once("ready", () => {
           if (buffToggle && buffMenu) {
             buffToggle.addEventListener("click", e => {
               e.stopPropagation();
+              buffMenu.classList.remove("up");
               const open = buffMenu.classList.toggle("open");
+              // No room below: open upward.
+              if (open && buffMenu.getBoundingClientRect().bottom > window.innerHeight) buffMenu.classList.add("up");
               buffToggle.setAttribute("aria-expanded", open ? "true" : "false");
             });
             buffMenu.addEventListener("change", updateBuffSummary);
