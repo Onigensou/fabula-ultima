@@ -945,7 +945,12 @@
             const proximity = await checkProximityForTile(tile, partyToken, ov ? { x: ov.x, y: ov.y } : null);
             if (seq !== this._scanSeq || !this.running) return;
             if (this._seedInside) {
-              if (proximity.ok) this._steppedIn.add(tile.id);
+              // An eager tile the party stands in that is not available yet is
+              // not seeded: it starts once it becomes available (Logic.stepInSeed).
+              const seeded = Logic?.stepInSeed
+                ? Logic.stepInSeed({ inRange: proximity.ok, available: !data.stepInEager || isEventAvailable(tile, data), eager: data.stepInEager })
+                : proximity.ok;
+              if (seeded) this._steppedIn.add(tile.id);
               else this._steppedIn.delete(tile.id);
               continue;
             }

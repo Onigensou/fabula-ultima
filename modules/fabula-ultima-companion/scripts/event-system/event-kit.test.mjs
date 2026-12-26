@@ -238,6 +238,11 @@ check("nameKey: spacing, case and underscores are one name",
   check("step in (eager): an unavailable event keeps the step for later", !stepIn({ available: false, eager: true }).start && !stepIn({ available: false, eager: true }).inside);
   check("step in (eager): once available while standing there, the next scan starts it", stepIn({ eager: true }).start && stepIn({ eager: true }).inside);
   check("step in (eager): standing in range after it started does not start it again", !stepIn({ wasInside: true, eager: true }).start);
+  // page-load seed (Lane B 12-26): an eager tile that is not available yet is not seeded, so it still starts when it becomes available
+  check("seed: standing in a plain step-in tile at load is seeded (no replay on load)", Logic.stepInSeed({ inRange: true, available: true }) && Logic.stepInSeed({ inRange: true, available: false }));
+  check("seed: out of range is never seeded", !Logic.stepInSeed({ inRange: false, available: true, eager: true }));
+  check("seed (eager): available at load stays seeded (no replay on load)", Logic.stepInSeed({ inRange: true, available: true, eager: true }));
+  check("seed (eager): not available at load is not seeded; the next scan once available starts it", !Logic.stepInSeed({ inRange: true, available: false, eager: true }) && stepIn({ eager: true, wasInside: Logic.stepInSeed({ inRange: true, available: false, eager: true }) }).start);
 
   check("eventAvailable: once only hides an event that has run",
     !Logic.eventAvailable({ onceOnly: true }, reader) && Logic.eventAvailable({ onceOnly: true }, { ...reader, runs: () => 0 }));

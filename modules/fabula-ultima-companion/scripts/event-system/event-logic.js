@@ -484,6 +484,18 @@
     return { inside: true, start: !!available };
   }
 
+  // The first scan after a page load only records which step-in tiles the party
+  // already stands in (a load is not a step: no inn welcome replay). An eager
+  // tile follows its own rule here too: standing in it while it is not
+  // available yet is not a step, so it still starts once it becomes available
+  // (the First Fog covers a whole street: "leave and come back" meant leaving
+  // the map). One that is available at the load stays seeded, as before.
+  function stepInSeed({ inRange, available, eager = false }) {
+    if (!inRange) return false;
+    if (eager && !available) return false;
+    return true;
+  }
+
   // Does anything about this event read how often it has run? Only then is a
   // run worth a write to the party sheet.
   function usesRunMemory(rows, settings, getDef) {
@@ -644,6 +656,7 @@
     START_MODES,
     normalizeStartMode,
     stepInStep,
+    stepInSeed,
     canSeeStartButton,
 
     substituteVars,
