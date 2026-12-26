@@ -18,8 +18,13 @@
 // the title stays as it was. A failure after the zoom backs every client out.
 //
 // Only Mystery of Mistilteinn names an opening. In Dragonslayer available() is
-// false and New Game stays the old stub. It is not a fresh save: the opening
-// plays on the world as it stands (new save slot + party lobby = M3).
+// false and New Game stays the old stub.
+//
+// Clean start (clean-start.js): when the world has a baked clean-start file,
+// New Game first asks (the title's parchment panel), then, under the white
+// curtain, resets the story state from that file before the opening plays.
+// Without the file the opening plays on the world as it stands. Save slots are
+// never touched. Character creation / party lobby = M3.
 // ============================================================================
 (() => {
   const TS  = globalThis.TitleScreen ??= {};
@@ -101,7 +106,16 @@
 
   // ── Primary GM: press New Game ──────────────────────────────────────────────
   let running = false;
-  async function start() {
+  /** Title menu: ask first when New Game will reset the world (a clean-start file exists). */
+  async function choose() {
+    if (!mayStart(opening(), isPrimaryGM()) || running) return start();
+    const has = await globalThis.FU?.CleanStart?.has?.().catch(() => false);
+    if (!has || !TS.ConfirmUI) return start();
+    TS.ConfirmUI.open({ title: "NEW GAME", sub: "STORY PROGRESS IN THIS WORLD STARTS OVER.<br>SAVE SLOTS ARE KEPT.", onConfirm: () => start() });
+    return { ok: true, asked: true };
+  }
+
+  async function start({ clean = true } = {}) {
     const o = opening();
     if (!mayStart(o, isPrimaryGM()) || running) return { ok: false, reason: running ? "running" : "notAvailable" };
     const scene = game.scenes.getName(o.scene) ?? game.scenes.get(o.scene);
@@ -116,6 +130,13 @@
     try {
       broadcast(TS.MSG.NEW_GAME_GO);
       await onGo();
+      // Under the white curtain: the story starts over from the baked file.
+      let cleanStart = null;
+      if (clean && globalThis.FU?.CleanStart) {
+        cleanStart = await FU.CleanStart.apply();
+        if (!cleanStart.ok && cleanStart.reason !== "noFile") throw new Error(`clean start failed: ${cleanStart.reason}`);
+        if (cleanStart.stale) console.warn(TAG, "clean-start file is out of date (bake it again):", cleanStart.missing);
+      }
       // The scene's own sound can throw (a browser that has not unlocked audio yet):
       // that is not a failed scene change, so go on whenever the scene did switch.
       // Same retry the teleporter uses (tp-api.js): a second activate gets through.
@@ -136,7 +157,7 @@
       core.runPreset({ sceneId: scene.id, tileId: tile.id }).then((r) => {
         if (r?.ok === false) { console.warn(TAG, "opening event stopped:", r); dropCurtain("event stopped"); broadcast(TS.MSG.NEW_GAME_CURTAIN_DOWN); }
       });
-      return { ok: true, sceneId: scene.id, tileId: tile.id };
+      return { ok: true, sceneId: scene.id, tileId: tile.id, cleanStart };
     } catch (e) {
       console.error(TAG, "New Game failed:", e);
       ui.notifications?.error(`New Game failed: ${e.message}`);
@@ -151,6 +172,7 @@
   TS.NewGame = {
     available: () => mayStart(opening(), isPrimaryGM()),
     start,
+    choose,
     // listener (all clients); the primary GM runs its own side in start()
     setup() {
       if (window.__ONI_TITLE_NEWGAME__) return;

@@ -2,7 +2,7 @@
   "id": "fabula-ultima-companion",
   "title": "FabulaUltimaCompanion",
   "description": "Adds custom hooks and cool functionality.",
-  "version": "1.0.878",
+  "version": "1.0.879",
   "compatibility": {
     "minimum": "12",
     "verified": "12"
@@ -701,6 +701,7 @@
     "scripts/scene-music/scene-music.js",
     "scripts/map-system/painted-look.js",
     "scripts/map-system/arrival-layout.js",
+    "scripts/title-screen/clean-start.js",
     "scripts/minimap/minimap.js",
     "scripts/minimap/minimap-ui.js"
   ],

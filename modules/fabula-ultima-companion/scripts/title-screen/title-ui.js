@@ -267,7 +267,7 @@
       sfx("select");
       switch (id) {
         case "load-game": TS.LoadUI.open();                               break;
-        case "new-game":  TS.NewGame?.start?.();                          break;
+        case "new-game":  (TS.NewGame?.choose ?? TS.NewGame?.start)?.();   break;
         case "options":   console.log(TAG, "Options — placeholder.");    break;
         case "quit":      TS.QuitUI.open();                                break;
         // Reached through the global API rather than an import: this file is a

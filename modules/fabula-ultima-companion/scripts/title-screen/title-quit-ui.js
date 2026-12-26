@@ -99,21 +99,24 @@
   // ── UI class ──────────────────────────────────────────────────────────────────
 
   class TitleQuitUI {
-    constructor() {
+    constructor(opts = {}) {
       this._el    = null;
       this._keyFn = this._onKey.bind(this);
+      this._opts  = opts;
     }
 
-    open() {
+    open(opts = null) {
       if (this._el) return;
+      if (opts) this._opts = opts;
+      const o = { title: "LOG OUT", sub: "ARE YOU SURE?", ...this._opts };
       _injectCSS();
 
       this._el = document.createElement("div");
       this._el.id = "ts-quit-overlay";
       this._el.innerHTML = `
         <div class="ts-quit-inner">
-          <div class="ts-quit-title">✦  LOG OUT  ✦</div>
-          <div class="ts-quit-sub">ARE YOU SURE?</div>
+          <div class="ts-quit-title">✦  ${o.title}  ✦</div>
+          <div class="ts-quit-sub">${o.sub}</div>
           <div class="ts-quit-btns">
             <button class="ts-quit-btn is-focus" id="ts-quit-confirm">CONFIRM</button>
             <button class="ts-quit-btn" id="ts-quit-cancel">◄ CANCEL</button>
@@ -136,9 +139,9 @@
       });
     }
 
-    close() {
+    close(quiet = false) {
       if (!this._el) return;
-      sfx("cancel");
+      if (!quiet) sfx("cancel");
       this._el.remove();
       this._el = null;
       document.removeEventListener("keydown", this._keyFn, { capture: true });
@@ -146,7 +149,10 @@
 
     _confirm() {
       sfx("select");
-      game.logOut();
+      const fn = this._opts?.onConfirm;
+      if (!fn) { game.logOut(); return; }
+      this.close(true);
+      try { fn(); } catch (e) { console.error(TAG, e); }
     }
 
     _onKey(e) {
@@ -164,6 +170,8 @@
   }
 
   TS.QuitUI = new TitleQuitUI();
+  // The same panel for any other yes / no on the title (New Game): open({ title, sub, onConfirm }).
+  TS.ConfirmUI = new TitleQuitUI();
 
   console.debug(TAG, "Quit UI loaded.");
 })();
