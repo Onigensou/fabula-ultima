@@ -90,7 +90,7 @@
     chip()?.setEndHidden?.(info.sourceId, data.noEnd === true);
     Client.setMarker(info.sourceId, "pause", "waiting for the GM");
     ui.notifications?.info?.("Event paused. Answer on the event panel when the table is ready.");
-    Client.addCleanup(info.sourceId, "pause", () => chip()?.setPanel?.(info.sourceId, null));
+    Client.addCleanup(info.sourceId, "pause", () => chip()?.setPanel?.(info.sourceId, null), { keepOnLeave: true });
   });
 
   Client.register(KIND_CLOSE, (data, info) => {

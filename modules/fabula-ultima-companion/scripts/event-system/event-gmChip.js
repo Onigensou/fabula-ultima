@@ -165,7 +165,8 @@
   }
 
   function sourceName(sourceId) {
-    const scene = canvas?.scene;
+    // The event's own scene: the GM may be viewing another one.
+    const scene = game.scenes?.get?.(flow()?.stageOf?.(sourceId) ?? "") ?? canvas?.scene;
     const token = scene?.tokens?.get(sourceId);
     if (token) return token.name || "NPC";
 
@@ -271,7 +272,15 @@
   Hooks.on("oniEventProgress", (info = {}) => setProgress(info.sourceId, info));
   Hooks.on("oniEventMarkers", ({ sourceId, markers } = {}) => setMarkers(sourceId, markers));
   Hooks.on("canvasTearDown", removeAll);
-  Hooks.on("canvasReady", () => { for (const id of [...pendingPanels.keys()]) add(id); });
+  // An event this GM runs goes on whatever scene the GM views (event-flow.js):
+  // its chip, and so its End button, come back on every canvas.
+  Hooks.on("canvasReady", () => {
+    for (const id of [...pendingPanels.keys()]) add(id);
+    for (const [id, run] of flow()?.state?.running ?? []) {
+      add(id);
+      if (run?.progress) setProgress(id, run.progress);
+    }
+  });
 
   window.oni.EventSystem.GmChip = {
     installed: true,

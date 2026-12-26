@@ -77,14 +77,17 @@
     if (typeof handler === "function") handlers.set(String(kind), handler);
   }
 
-  function handle(payload) {
+  // local: the sender's own copy. It plays whatever scene this client views,
+  // as it always did (the GM running an event may view another scene: its
+  // choice / pause panels still come and go).
+  function handle(payload, { local = false } = {}) {
     const kind = String(payload?.kind || "");
     const sourceId = String(payload?.sourceId || "");
     if (sourceId) lastSeen.set(sourceId, Date.now());
     const handler = handlers.get(kind);
     if (!handler) return;
 
-    if (!canvas?.scene || payload.sceneId !== canvas.scene.id) return;
+    if (!canvas?.scene || (!local && payload.sceneId !== canvas.scene.id)) return;
 
     try {
       handler(payload.data ?? {}, { sourceId, sceneId: payload.sceneId, presents: presents() });
@@ -94,9 +97,12 @@
   }
 
   // Sockets do not echo to their sender, so the sender plays it directly.
+  // Addressed to the event's own scene (Flow.stageOf) when this client runs
+  // it, so the players there get it while the GM views another scene.
   function run(sourceId, kind, data = {}) {
+    const stage = window.oni.EventSystem.Flow?.stageOf?.(sourceId) ?? null;
     const payload = {
-      sceneId: canvas?.scene?.id ?? null,
+      sceneId: stage ?? canvas?.scene?.id ?? null,
       sourceId: String(sourceId || ""),
       kind: String(kind || ""),
       data
@@ -108,7 +114,7 @@
       console.warn(INSTALL_TAG, "Failed to broadcast a client effect.", e);
     }
 
-    handle(payload);
+    handle(payload, { local: true });
   }
 
   // ------------------------------------------------------------
@@ -117,11 +123,15 @@
   // One undo per key: registering the same key again replaces it.
   // opts.keepOnTravel: kept through the canvas teardown of a Change Scene
   // (screen effects: a whiteout must still cover the screen as the new map loads).
+  // opts.keepOnLeave: kept on the GM running the event when that GM views
+  // another scene (the event goes on): a menu or GM panel the table is still
+  // answering. Other clients leaving the scene drop it as before.
   function addCleanup(sourceId, key, fn, opts = {}) {
     const id = String(sourceId || "");
     if (!id || typeof fn !== "function") return;
     if (!cleanups.has(id)) cleanups.set(id, new Map());
     if (opts.keepOnTravel === true) fn.keepOnTravel = true;
+    if (opts.keepOnLeave === true) fn.keepOnLeave = true;
     cleanups.get(id).set(String(key), fn);
   }
 
@@ -143,8 +153,27 @@
     try { Hooks.callAll("oniEventTravel", { sourceId: info.sourceId }); } catch (_) {}
   });
 
+  // The GM running this event, which stays in progress (event-flow.js) while
+  // that GM views another scene; not a travelling one (it has its own rules).
+  function runsHereAndStays(id) {
+    const flow = window.oni.EventSystem.Flow;
+    return !!flow?.isRunningHere?.(id) && !flow.state?.running?.get(id)?.travelling;
+  }
+
   function teardownCleanups() {
     for (const id of [...new Set([...cleanups.keys(), ...markers.keys()])]) {
+      if (!travelling.has(id) && runsHereAndStays(id)) {
+        // What is drawn on the canvas goes with it; a menu or panel the table
+        // is answering stays, and so do the chip's notes.
+        const mine = cleanups.get(id);
+        for (const [key, fn] of [...(mine ?? [])]) {
+          if (fn.keepOnLeave) continue;
+          mine.delete(key);
+          try { fn({ sceneGone: true }); } catch (e) { console.warn(INSTALL_TAG, "An event cleanup threw.", e); }
+        }
+        if (mine && !mine.size) cleanups.delete(id);
+        continue;
+      }
       if (!travelling.has(id)) { runCleanups(id, { sceneGone: true }); continue; }
       travelling.delete(id);
       const mine = cleanups.get(id);

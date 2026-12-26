@@ -17,6 +17,9 @@
  *   stop the safety timers while the table is choosing or roleplaying (hold)
  * - Carries requests from other clients to the GM running the event (request)
  * - Ends an event on every client if the GM running it drops out
+ * - Keeps an event going when the GM running it views another scene: what is
+ *   waiting can be answered from anywhere, and the next row waits for the GM
+ *   to come back (whenOnStage)
  *
  * How it fits together:
  * - The GM client that runs an event is the authority. A press on any other
@@ -227,10 +230,6 @@
     syncInput();
   }
 
-  function endAllActive() {
-    for (const sourceId of [...state.active.keys()]) endActive(sourceId);
-  }
-
   function onExecuteStart({ sceneId, sourceId, gmUserId = null } = {}) {
     if (!sourceId || !canvas?.scene || sceneId !== canvas.scene.id) return;
 
@@ -332,9 +331,14 @@
   // ------------------------------------------------------------
   // GM side: the events this client is running
   // ------------------------------------------------------------
+  // stageId: the scene the event plays on, the GM's canvas when it began (and
+  // after a travel, the scene it arrived on). Its rows act on the GM's canvas,
+  // so they only start while the GM is there (whenOnStage), and everything it
+  // sends to the players is addressed to that scene, wherever the GM looks.
   function begin(sourceId, sceneId, sourceDoc) {
     state.running.set(String(sourceId), {
       sceneId: String(sceneId || ""),
+      stageId: String(canvas?.scene?.id || sceneId || ""),
       locked: eventStartsLocked(sourceDoc),
       bubbleId: null,
       aborted: false,
@@ -344,6 +348,97 @@
       travelling: false,
       startedAt: Date.now()
     });
+  }
+
+  // The scene an event this client runs plays on; null for any other event.
+  function stageOf(sourceId) {
+    return state.running.get(String(sourceId || ""))?.stageId || null;
+  }
+
+  // A client with the canvas switched off (core "noCanvas", headless logic
+  // runs) never draws a scene: it has no stage to wait for.
+  function canvasOff() {
+    if (typeof canvas === "undefined" || !canvas) return true;
+    try { return game.settings.get("core", "noCanvas") === true; } catch (_) { return false; }
+  }
+
+  function isOnStage(sourceId) {
+    const run = state.running.get(String(sourceId || ""));
+    if (!run) return false;
+    return !!canvas?.ready && !!run.stageId && canvas.scene?.id === run.stageId;
+  }
+
+  // ------------------------------------------------------------
+  // The GM away from the event's scene
+  // ------------------------------------------------------------
+  // A GM scene change does not end an event (it did until 12-27: the GM's
+  // pause / choice panels follow the GM off-scene since v1.0.885, and ending
+  // the event under them lost the table's answer). What is waiting keeps
+  // waiting and can be answered from any map. The next row waits here for the
+  // GM to come back, as rows act on the GM's canvas (token lookups, the party
+  // token, scene sounds). Rows marked offStage (switches, variables, flow
+  // control) never touch the canvas and run meanwhile.
+  function awayPanel(sourceId, sceneName) {
+    const wrap = document.createElement("div");
+    const title = document.createElement("div");
+    title.className = "oni-chip-panel-title";
+    title.textContent = `Paused: you left ${sceneName || "this event's scene"}. It goes on when you come back.`;
+    const buttons = document.createElement("div");
+    buttons.className = "oni-chip-panel-buttons";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "oni-chip-btn";
+    back.textContent = "Go back";
+    back.addEventListener("click", () => {
+      const scene = game.scenes?.get(stageOf(sourceId));
+      try { scene?.view?.(); } catch (e) { console.warn(INSTALL_TAG, "Could not view the event's scene.", e); }
+    });
+    buttons.appendChild(back);
+    wrap.append(title, buttons);
+    return wrap;
+  }
+
+  // GM running the event: resolves true once its canvas shows the event's
+  // scene (at once when it already does, or the event is travelling), false if
+  // the event is ended meanwhile.
+  async function whenOnStage(sourceId) {
+    const id = String(sourceId || "");
+    const run = state.running.get(id);
+    if (!run) return true;
+    if (run.aborted) return false;
+    if (run.travelling || isOnStage(id) || !run.stageId || canvasOff()) return true;
+
+    const chip = window.oni.EventSystem.GmChip;
+    const sceneName = game.scenes?.get(run.stageId)?.name ?? "";
+    hold(id);
+    setProgress(id, { ...(run.progress ?? {}), label: "Waiting for the GM", summary: `back on ${sceneName || "the event's scene"}` });
+    try { chip?.setPanel?.(id, awayPanel(id, sceneName)); } catch (_) {}
+
+    const back = await new Promise((resolve) => {
+      let off = null;
+      const onReady = () => { if (isOnStage(id)) finish(true); };
+      function finish(value) {
+        Hooks.off("canvasReady", onReady);
+        off?.();
+        resolve(value);
+      }
+      Hooks.on("canvasReady", onReady);
+      off = onAbort(id, () => finish(false));
+    });
+
+    try { chip?.setPanel?.(id, null); } catch (_) {}
+    release(id);
+    if (!back) return false;
+
+    // Players who left the scene meanwhile dropped the event: tell them again
+    // (the start message only, so the GM's own start hooks do not run twice),
+    // then put the lock back as the event last set it.
+    try { await window.oni.EventSystem.Core?.reannounce?.(id, run.stageId, { local: false }); } catch (e) {
+      console.warn(INSTALL_TAG, "Could not re-announce the event after the GM came back.", e);
+    }
+    setMovement(id, run.locked);
+    if (run.held > 0) broadcastHeld(id, true);
+    return !run.aborted;
   }
 
   // ------------------------------------------------------------
@@ -371,6 +466,7 @@
     if (!run) return false;
     run.travelling = false;
     run.sceneId = String(canvas?.scene?.id || "");
+    run.stageId = run.sceneId;
     run.bubbleId = null;
     await window.oni.EventSystem.Core?.reannounce?.(id, run.sceneId);
     // The lock as it stood before the move.
@@ -540,6 +636,8 @@
         held: run.held ?? 0,
         locked: !!run.locked,
         travelling: !!run.travelling,
+        stage: game.scenes?.get?.(run.stageId)?.name ?? run.stageId ?? null,
+        gmOnStage: isOnStage(id),
         aborted: !!run.aborted,
         waitersOnAbort: run.aborters?.size ?? 0
       };
@@ -561,12 +659,13 @@
     return out;
   }
 
+  // An event this client runs speaks to its own scene, even with the GM away.
   function emitFlow(payload) {
     try {
       game.socket.emit(SOCKET_CHANNEL, {
         type: MSG_FLOW,
         payload: {
-          sceneId: canvas?.scene?.id ?? null,
+          sceneId: stageOf(payload?.sourceId) ?? canvas?.scene?.id ?? null,
           userId: game.user?.id ?? null,
           ...payload
         }
@@ -598,7 +697,7 @@
         type: MSG_FLOW,
         payload: {
           action: "movement",
-          sceneId: canvas?.scene?.id ?? null,
+          sceneId: stageOf(id) ?? canvas?.scene?.id ?? null,
           sourceId: id,
           locked: !!locked
         }
@@ -613,7 +712,12 @@
       if (!data || data.type !== MSG_FLOW) return;
 
       const payload = data.payload ?? {};
-      if (!canvas?.scene || payload.sceneId !== canvas.scene.id) return;
+      const here = !!canvas?.scene && payload.sceneId === canvas.scene.id;
+      // What players send to the GM running an event (a press, a pick, an
+      // End) comes from the event's scene; that GM may be looking elsewhere.
+      const toMyEvent = !!payload.sceneId && [...state.running.values()].some((run) => run.stageId === payload.sceneId);
+      const forGM = payload.action === "abort" || payload.action === "request" || payload.action === "advance";
+      if (!here && !(forGM && toMyEvent)) return;
 
       if (payload.action === "movement") {
         if (state.active.has(payload.sourceId)) setActive(payload.sourceId, !!payload.locked);
@@ -697,6 +801,9 @@
     end,
     travel,
     arrive,
+    stageOf,
+    isOnStage,
+    whenOnStage,
     isRunningHere,
     shouldWaitForInput,
     setActiveBubble,
@@ -744,16 +851,30 @@
     return !!mark && mark.sceneId === canvas?.scene?.id && Date.now() - mark.at < REDRAW_MARK_MS;
   }
 
-  // The GM running an event leaves the scene: the rest of its rows would act
-  // on a map nobody is looking at (and a line of text would wait for a press
-  // that cannot come), so the event ends here, and every client drops its
-  // movement locks.
+  // Leaving a scene: this client drops the events of the scene it leaves (their
+  // locks and its Confirm / Cancel presses belong there).
+  // The GM running an event keeps the event itself (it used to end it, and with
+  // it a choice or GM panel the table was still answering). Its line of text
+  // closes, on every screen: the GM's copy goes with the canvas, so the line is
+  // over. The event then waits before its next row until the GM is back
+  // (whenOnStage).
   Hooks.on("canvasTearDown", () => {
     if (isSameSceneRedraw()) return;
-    endAllActive();
-    for (const [sourceId, run] of [...state.running]) {
-      if (run.travelling) continue;
-      abort(sourceId);
+    for (const sourceId of [...state.active.keys()]) endActive(sourceId);
+    for (const run of state.running.values()) {
+      if (run.travelling || !run.bubbleId) continue;
+      try { globalThis.FU?.DialogUI?.control?.(run.bubbleId, "close"); } catch (_) {}
+    }
+  });
+
+  // The GM back on the scene of an event it runs (mid-menu, say): its presses
+  // and the event's state on this client come back. A travelling event is
+  // handed over by arrive().
+  Hooks.on("canvasReady", () => {
+    for (const [sourceId, run] of state.running) {
+      if (run.travelling || state.active.has(sourceId) || !isOnStage(sourceId)) continue;
+      setActive(sourceId, run.locked, game.user?.id ?? null);
+      setHeld(sourceId, run.held > 0);
     }
   });
 

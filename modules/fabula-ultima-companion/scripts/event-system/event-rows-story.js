@@ -847,7 +847,7 @@
     requestAnimationFrame(() => el.classList.add("on"));
     nameSfx("open");
     if (mayType) setTimeout(() => { inp.focus(); inp.select(); }, 80);
-    Client.addCleanup(info.sourceId, "story.name", () => { window.removeEventListener("resize", fit); closeNamePanel(); });
+    Client.addCleanup(info.sourceId, "story.name", () => { window.removeEventListener("resize", fit); closeNamePanel(); }, { keepOnLeave: true });
   });
 
   Client.register(KIND_NAME_TYPE, (data) => {
@@ -1041,6 +1041,7 @@
 
   EventRegistry.register({
     type: "loop",
+    offStage: true,
     label: "Loop",
     category: "Flow",
     defaultData: { type: "loop", rows: [] },
@@ -1067,6 +1068,7 @@
 
   EventRegistry.register({
     type: "breakLoop",
+    offStage: true,
     label: "Break Loop",
     category: "Flow",
     defaultData: { type: "breakLoop" },

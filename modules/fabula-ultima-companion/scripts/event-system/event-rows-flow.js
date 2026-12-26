@@ -73,6 +73,7 @@
   // ------------------------------------------------------------
   EventRegistry.register({
     type: "condition",
+    offStage: true,
     label: "Condition",
     category: "Flow",
     defaultData: {
@@ -143,6 +144,7 @@
   // ------------------------------------------------------------
   EventRegistry.register({
     type: "endEvent",
+    offStage: true,
     label: "End Event",
     category: "Flow",
     defaultData: { type: "endEvent" },
@@ -158,6 +160,7 @@
   // ------------------------------------------------------------
   EventRegistry.register({
     type: "eraseEvent",
+    offStage: true,
     label: "Erase Event",
     category: "Flow",
     defaultData: { type: "eraseEvent" },
@@ -186,6 +189,7 @@
 
   EventRegistry.register({
     type: "setSwitch",
+    offStage: true,
     label: "Set Switch",
     category: "State",
     defaultData: { type: "setSwitch", scope: "story", name: "", slot: "A", value: "on" },
@@ -244,6 +248,7 @@
 
   EventRegistry.register({
     type: "setVariable",
+    offStage: true,
     label: "Set Variable",
     category: "State",
     defaultData: { type: "setVariable", name: "", op: "set", value: 0, max: 0 },

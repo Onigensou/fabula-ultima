@@ -510,7 +510,7 @@
     Client.addCleanup(info.sourceId, "offer", () => {
       closeBox(info.sourceId, { immediate: true });
       chip()?.setPanel?.(info.sourceId, null);
-    });
+    }, { keepOnLeave: true });
 
     refreshChip(info.sourceId);
 

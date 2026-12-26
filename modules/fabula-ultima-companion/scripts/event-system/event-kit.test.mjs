@@ -39,7 +39,8 @@ const hooks = {};
 globalThis.Hooks = {
   on: (name, fn) => { (hooks[name] ??= []).push(fn); },
   once: (name, fn) => { (hooks[name] ??= []).push(fn); },
-  callAll: (name, ...args) => { for (const fn of hooks[name] ?? []) fn(...args); }
+  callAll: (name, ...args) => { for (const fn of [...(hooks[name] ?? [])]) fn(...args); },
+  off: (name, fn) => { hooks[name] = (hooks[name] ?? []).filter((f) => f !== fn); }
 };
 
 let idCounter = 0;
@@ -97,6 +98,7 @@ const outsider = member("x1", "Otto", "nobody");
 const worldActors = () => [party, currentGame, ...members, outsider];
 globalThis.fromUuid = async (uuid) => worldActors().find(a => `Actor.${a.id}` === uuid) ?? null;
 
+const socketListeners = {};
 const users = new Map([
   ["gm1", { id: "gm1", isGM: true }],
   ["p1", { id: "p1", isGM: false }],   // the main controller
@@ -111,7 +113,8 @@ globalThis.game = {
     find: (fn) => worldActors().find(fn),
     [Symbol.iterator]: () => worldActors()[Symbol.iterator]()
   },
-  socket: { emit: () => {}, on: () => {} },
+  // Listeners kept, so a message from another client can be delivered.
+  socket: { emit: () => {}, on: (channel, fn) => { (socketListeners[channel] ??= []).push(fn); } },
   settings: { register: () => {}, get: () => false }
 };
 
@@ -1424,6 +1427,128 @@ check("confirm: a new row has a question, Yes and No lists",
   Client.teardownCleanups();
   Client.runCleanups("tvl2");
   check("travel: the event's own end still lifts the kept screen", ran.join(",") === "end", ran.join(","));
+}
+
+// --- The GM views another scene while an event runs (12-27 P0) -----------------
+// It used to end the event, and with it the table's pending answer. Now the event
+// goes on: what waits can be answered from anywhere, and rows that act on the GM's
+// canvas wait for the GM to come back. Run the way event-executeCore.js does, gate included.
+{
+  const SCENE1 = canvas.scene, SCENE2 = { id: "scene2", tiles: { get: () => null }, tokens: { get: () => null } };
+  const out = [];
+  const realEmit = game.socket.emit;
+  game.socket.emit = (channel, msg) => out.push(msg);
+  const deliver = (msg) => { for (const fn of socketListeners["module.fabula-ultima-companion"] ?? []) fn(msg); };
+  const leave = () => { Hooks.callAll("canvasTearDown"); canvas.scene = SCENE2; Hooks.callAll("canvasReady"); };
+  const back = () => { Hooks.callAll("canvasTearDown"); canvas.scene = SCENE1; Hooks.callAll("canvasReady"); };
+  const choiceCleanups = [];
+  Client.register("choice.open", (data, info) => {
+    sent.push({ kind: "choice.open", data, sourceId: info.sourceId });
+    Client.addCleanup(info.sourceId, "choice", () => choiceCleanups.push(info.sourceId), { keepOnLeave: true });
+  });
+
+  async function runGated(rawRows, sourceId, during) {
+    const rows = EventRegistry.normalizeRows(rawRows);
+    Flow.begin(sourceId, "scene1", { flags: {} });
+    Hooks.callAll("oniEventExecuteStart", { sceneId: "scene1", sourceId, gmUserId: "gm1" });
+    const runList = (list) => Logic.runRows(list, {
+      aborted: () => Flow.isAborted(sourceId),
+      isCritical: (row) => EventRegistry.peek(row?.type)?.critical === true,
+      execute: async (row) => {
+        const def = EventRegistry.peek(row?.type);
+        if (def?.offStage !== true && !(await Flow.whenOnStage(sourceId))) return { ok: true, stop: true, aborted: true };
+        return EventRegistry.executeRow(row, { sceneId: "scene1", tileId: sourceId, runRows: runList });
+      }
+    });
+    const running = runList(rows);
+    await during(sourceId);
+    const outcome = await running;
+    Flow.end(sourceId);
+    Hooks.callAll("oniEventExecuteDone", { sceneId: "scene1", sourceId });
+    return outcome;
+  }
+
+  const away = (extra = {}) => choice({ options: [
+    { label: "Yes", rows: [{ type: "setSwitch", scope: "story", name: "Away Answer", value: "on" }, text("opened")] },
+    { label: "No", cancel: true, rows: [text("left it")] }
+  ], ...extra });
+
+  // (a) the GM leaves with a choice pending; the player's pick arrives from the event's scene
+  await quiet(async () => {
+    said.length = 0; sent.length = 0; out.length = 0; choiceCleanups.length = 0;
+    const res = await runGated([away(), text("after")], "awayA", async (id) => {
+      await sleep(10);
+      leave();
+      await sleep(10);
+      check("GM away: the event is not ended by the GM's scene change", !Flow.isAborted(id) && Flow.isRunningHere(id) && !sent.some(m => m.kind === "choice.close"));
+      check("GM away: the pending menu's undo is kept on the GM (its panel stays answerable)", choiceCleanups.length === 0, choiceCleanups.join(","));
+      check("GM away: the GM's own presses for the event stop while it views another scene", !Flow.state.active.has(id));
+      const mark = out.length;
+      deliver({ type: "ONI_EVENT_FLOW_V1", payload: { action: "request", sceneId: "scene1", userId: "p1", name: "choice", data: { sourceId: id, op: "pick", index: 0 } } });
+      await sleep(400);
+      const close = out.find(m => m.type === Client.MSG_CLIENT && m.payload.kind === "choice.close");
+      check("GM away: the player's pick from the event's scene reaches the GM; the menu closes on that scene",
+        close?.payload?.sceneId === "scene1", JSON.stringify(close?.payload ?? null));
+      check("GM away: a row that needs no canvas (Set Switch) runs at once", GameState.getSwitch("Away Answer") === true);
+      check("GM away: a row that acts on the canvas waits for the GM", said.length === 0 && Flow.state.running.get(id)?.held > 0, said.join(","));
+      const held = out.slice(mark).find(m => m.type === "ONI_EVENT_FLOW_V1" && m.payload.action === "held" && m.payload.held === true);
+      check("GM away: the players' safety timers are held, on the event's scene", held?.payload?.sceneId === "scene1", JSON.stringify(held?.payload ?? null));
+      back();
+      check("GM back: its presses for the event come back", Flow.state.active.has(id));
+    });
+    check("GM back: the event goes on from where it waited, exactly once", res.ok && !res.aborted && said.join(",") === "opened,after", said.join(","));
+  });
+
+  // (b) a pick sent from another scene is still refused, as before
+  await quiet(async () => {
+    said.length = 0;
+    const res = await runGated([away()], "awayB", async (id) => {
+      await sleep(10);
+      deliver({ type: "ONI_EVENT_FLOW_V1", payload: { action: "request", sceneId: "elsewhere", userId: "p1", name: "choice", data: { sourceId: id, op: "pick", index: 1 } } });
+      await sleep(30);
+      check("a request from a scene no event of this GM plays on is ignored", said.length === 0 && Flow.isRunningHere(id));
+      await ask("p1", { sourceId: id, op: "pick", index: 1 });
+    });
+    check("…and the event then answers normally", res.ok && said.join(",") === "left it", said.join(","));
+  });
+
+  // (b2) the GM leaves and comes back while the menu is still open (no row boundary between)
+  await quiet(async () => {
+    said.length = 0;
+    const res = await runGated([away()], "awayB2", async (id) => {
+      await sleep(10);
+      leave();
+      back();
+      check("GM back mid-menu: its presses come back, the menu still waits", Flow.state.active.has(id) && Flow.state.active.get(id).held === true && !Flow.isAborted(id));
+      await ask("p1", { sourceId: id, op: "pick", index: 1 });
+    });
+    check("…and the answer runs at once (the GM is on the scene)", res.ok && said.join(",") === "left it", said.join(","));
+  });
+
+  // (c) the GM leaves before any menu; End while it waits
+  await quiet(async () => {
+    said.length = 0;
+    const res = await runGated([{ type: "wait", seconds: 0.05 }, text("never")], "awayC", async (id) => {
+      leave();
+      await sleep(200);
+      check("GM away, no menu: the event waits before its next canvas row", said.length === 0 && Flow.isRunningHere(id) && !Flow.isAborted(id));
+      Flow.abort(id);
+    });
+    back();
+    check("GM away: End still ends it, and nothing after runs", res.aborted === true && said.length === 0, JSON.stringify(res));
+  });
+
+  // (d) another client's event: leaving its scene drops it, as before
+  {
+    Hooks.callAll("oniEventExecuteStart", { sceneId: "scene1", sourceId: "foreign", gmUserId: "gm2" });
+    const had = Flow.state.active.has("foreign");
+    leave();
+    check("leaving a scene still drops the events this client does not run", had && !Flow.state.active.has("foreign"));
+    back();
+  }
+
+  game.socket.emit = realEmit;
+  canvas.scene = SCENE1;
 }
 
 // ---- Time conditions (games with the time system; reader.timeContext = FU.Time.context) ----

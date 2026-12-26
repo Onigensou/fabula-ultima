@@ -27,6 +27,8 @@
  *   mediaOf(row)            files it plays, warmed up when the event starts
  *   critical               a failure ends the event (text); otherwise the
  *                           row is passed over and the event carries on
+ *   offStage               never touches the canvas, so it runs while the GM
+ *                           views another scene (event-flow.js whenOnStage)
  *
  * Exposes API to:
  *   window.oni.EventSystem.EventRegistry
@@ -150,6 +152,7 @@
         category: stringOrEmpty(definition.category) || "General",
         supportsSequentialWait: definition.supportsSequentialWait !== false,
         critical: definition.critical === true,
+        offStage: definition.offStage === true,
         defaultData: foundry.utils.deepClone(definition.defaultData ?? {}),
         newRowData: foundry.utils.deepClone(definition.newRowData ?? {}),
         execute: definition.execute,

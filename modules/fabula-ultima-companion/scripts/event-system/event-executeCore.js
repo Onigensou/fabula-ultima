@@ -603,6 +603,12 @@
         execute: async (row, index, total, next) => {
           const def = EventRegistry.peek(row?.type);
 
+          // Rows act on the GM's canvas: with the GM viewing another scene,
+          // the event waits here for them (rows marked offStage need no canvas).
+          if (def?.offStage !== true && flow?.whenOnStage && !(await flow.whenOnStage(safeTileId))) {
+            return { ok: true, stop: true, aborted: true };
+          }
+
           DBG.log(DEBUG_SCOPE, "Executing row.", {
             tileId: safeTileId,
             rowIndex: index,
@@ -741,7 +747,9 @@
     // A travelling event (Flow.travel / Flow.arrive) is now on another scene:
     // once the players there have drawn the map, tell them it is in progress
     // here, as at its start, so they get its lock and its presses.
-    async reannounce(sourceId, sceneId) {
+    // opts.local false: tell the other clients only (the GM coming back to an
+    // event's scene; this client's own start hooks already ran).
+    async reannounce(sourceId, sceneId, { local = true } = {}) {
       const id = String(sourceId || "");
       const scene = String(sceneId || canvas?.scene?.id || "");
       if (!id || !scene) return;
@@ -756,7 +764,7 @@
       }
       await waitForPlayersOnScene(scene);
       emitSocketMessage(MSG_EXECUTE_START, { sceneId: scene, tileId: id, requesterId: null, gmUserId: game.user?.id ?? null });
-      announceExecution("start", scene, id, game.user?.id ?? null);
+      if (local) announceExecution("start", scene, id, game.user?.id ?? null);
     },
 
     ui: null,

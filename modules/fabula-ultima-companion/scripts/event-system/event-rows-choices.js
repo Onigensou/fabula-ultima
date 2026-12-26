@@ -943,7 +943,7 @@
       gmPanels.delete(info.sourceId);
       tables.delete(info.sourceId);
       paintBadge(info.sourceId);
-    });
+    }, { keepOnLeave: true });
   });
 
   Client.register(KIND_HIGHLIGHT, (data, info) => {
