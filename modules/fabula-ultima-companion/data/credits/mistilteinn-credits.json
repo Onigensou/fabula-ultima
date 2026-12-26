@@ -1,0 +1,103 @@
+{
+ "_about": "First pass (placeholder) — Oni to review. Ending credits content for Mystery of Mistilteinn, read by scripts/credits/credits-roll.js through the game profile asset creditsData. Same format as dragonslayer-credits.json: paths are Forge asset paths; roles starting with '#' are section headings; a name line in brackets is a small italic note. Cast is empty until the party is final (the roll goes straight from the logo to the staff roll).",
+ "assets": {
+  "song": "Campaign/Mystery of Mistilteinn/bgm/bgm_title-day.ogg",
+  "title": "Campaign/Mystery of Mistilteinn/ui/title/ui_title_day.webp",
+  "logo": "Campaign/Mystery of Mistilteinn/ui/logo/ui_mistilteinn-logo_01.webp",
+  "hako": "Character/Hako/Hako Standard.png",
+  "sfx": {
+   "hop": "Sound/Soundboard/Jump1.ogg",
+   "bump": "Sound/BattleCursor_2.wav",
+   "ding": "Sound/Soundboard/Bell3.ogg"
+  }
+ },
+ "company": {
+  "name": "ONIGASHIMA",
+  "jp": "鬼ヶ島",
+  "copyright": "Onigensou™ © 2025–2026 ONIGASHIMA"
+ },
+ "cast": [],
+ "stills": [
+  "Campaign/Mystery of Mistilteinn/bg/map/bg_carriage-interior_night_01.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/bg_ravenfall-bridge_storm_01.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/town/R-SOUTH_storm.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/town/T01_m-day.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/interiors/int_bakery_day.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/town/T12_night.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/town/T03-EXT_night.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/interiors/int_church_night.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/interiors/int_townhall_day.webp",
+  "Campaign/Mystery of Mistilteinn/bg/map/bg_guild-hall_day_01.webp"
+ ],
+ "rows": [
+  { "id": "H1", "role": "# Mystery of Mistilteinn — Staff", "names": "" },
+  { "id": "S1", "role": "Executive Producer", "names": "Onigensou" },
+  { "id": "S2", "role": "Producer / Creative Director", "names": "Onigensou" },
+  { "id": "S3", "role": "Director / Game Master", "names": "Onigensou" },
+  { "id": "S4", "role": "Project Manager", "names": "ChatGPT\n(kept the binder honest)" },
+  { "id": "S5", "role": "Game & Narrative Design", "names": "ChatGPT\nOnigensou" },
+  { "id": "S6", "role": "Event Planner", "names": "Claude Code\n(every cutscene, one Event row at a time)" },
+  { "id": "S7", "role": "NPC Dialogue", "names": "Claude Code" },
+  { "id": "S8", "role": "Dialogue Supervisor", "names": "Onigensou\n(deleted the adjectives)" },
+
+  { "id": "H2", "role": "# Program", "names": "" },
+  { "id": "S9", "role": "Lead Programmer", "names": "Nougat" },
+  { "id": "S10", "role": "Battle Programmer", "names": "Claude Code" },
+  { "id": "S11", "role": "Event System Programmer", "names": "Claude Code" },
+  { "id": "S12", "role": "Exploration & Fog Programmer", "names": "Claude Code" },
+  { "id": "S13", "role": "UI Programmer", "names": "Claude Code" },
+  { "id": "S14", "role": "Network Programmer", "names": "Claude Code" },
+  { "id": "S15", "role": "Save System Programmer", "names": "Claude Code" },
+  { "id": "S16", "role": "Tools Programmer", "names": "Claude Code" },
+
+  { "id": "H3", "role": "# Game Design", "names": "" },
+  { "id": "S17", "role": "Mystery & Evidence Design", "names": "ChatGPT\nClaude Code" },
+  { "id": "S18", "role": "Town Schedules", "names": "Claude Code\n(everyone is somewhere at 3 pm)" },
+  { "id": "S19", "role": "Battle Planner", "names": "Claude Code" },
+  { "id": "S20", "role": "Monster Balance", "names": "Claude Code\n(ran the numbers)" },
+  { "id": "S21", "role": "Balance Verdicts Overruled By", "names": "Onigensou" },
+
+  { "id": "H4", "role": "# Graphics", "names": "" },
+  { "id": "S22", "role": "Lead Artist", "names": "Onigensou" },
+  { "id": "S23", "role": "Character Design", "names": "Onigensou" },
+  { "id": "S24", "role": "Town & Interior Paintings", "names": "ChatGPT" },
+  { "id": "S25", "role": "Title Art", "names": "ChatGPT" },
+  { "id": "S26", "role": "Event CG", "names": "ChatGPT" },
+  { "id": "S27", "role": "Effects", "names": "Claude Code" },
+  { "id": "S28", "role": "Battle Motion", "names": "Claude Code" },
+  { "id": "S29", "role": "Motion Approval", "names": "Onigensou" },
+  { "id": "S30", "role": "UI Design", "names": "Claude Code" },
+
+  { "id": "H5", "role": "# Sound", "names": "" },
+  { "id": "S31", "role": "Sound Director", "names": "Onigensou" },
+  { "id": "S32", "role": "Ending Theme", "names": "\"The Forgotten Village\"\nFolklore" },
+  { "id": "S33", "role": "Music", "names": "Folklore\nDark Cloud 2\nFINAL FANTASY XIV\nPeriTune" },
+  { "id": "S34", "role": "Additional Music", "names": "Fabula Ultima official soundtracks" },
+  { "id": "S35", "role": "Sound Effects", "names": "RPG Maker MV\nRagnarok Online\nFINAL FANTASY XIV" },
+  { "id": "S36", "role": "Sound Effects Placement", "names": "Claude Code\n(it was always DashA)" },
+
+  { "id": "H6", "role": "# Localization & Debug", "names": "" },
+  { "id": "S37", "role": "Text Style", "names": "Claude Code" },
+  { "id": "S38", "role": "Debug", "names": "Claude Code\n(and its test runner)" },
+  { "id": "S39", "role": "Real-Table Debug", "names": "Rinri\nBlumairwen\nTrinio\nSilryantish" },
+  { "id": "S40", "role": "Memory Management", "names": "Claude Code\n(remembered it so you didn't have to)" },
+
+  { "id": "H7", "role": "# Production", "names": "" },
+  { "id": "S41", "role": "Final Approval", "names": "Onigensou\n(typed \"go ahead\")" },
+  { "id": "S42", "role": "Mascots", "names": "Hako\nMomonga\nBaa the sheep" },
+
+  { "id": "H9", "role": "# Borrowed With Love From", "names": "" },
+  { "id": "S43", "role": "Stand-in Townsfolk", "names": "Ragnarok Online" },
+  { "id": "S44", "role": "Item Icons", "names": "Story of Seasons\nFINAL FANTASY XIV\nFinal Fantasy Brave Exvius\nElsword\nPokémon\nGenshin Impact\nWuthering Waves\nValkyrie Connect\nYs\nFantasy Life i\nEiyuu Senki\nSword of Convallaria\nGoddess of Victory: NIKKE\nDoraemon\nNEO: The World Ends with You\nRagnarok Online" },
+  { "id": "S45", "role": "Skill & Status Icons", "names": "FINAL FANTASY XIV\nElsword\nCLOSERS\nEpic Seven\nGranblue Fantasy\nTree of Savior\nSymbolist" },
+  { "id": "S46", "role": "Battle Effects", "names": "Disgaea 4\nDisgaea 5\nGuilty Gear -Strive-\nRagnarok Online\nRPG Maker MV\nJB2A\npixelfx" },
+  { "id": "S47", "role": "Emotes", "names": "Ragnarok Online" },
+  { "id": "S48", "role": "", "names": "(every borrowed asset belongs to its owners)" },
+
+  { "id": "H8", "role": "# Special Thanks", "names": "" },
+  { "id": "S49", "role": "Based on", "names": "Fabula Ultima\nby Emanuele Galletto" },
+  { "id": "S50", "role": "Played on", "names": "Foundry Virtual Tabletop" },
+  { "id": "S51", "role": "Our Players", "names": "Rinri\nBlumairwen\nTrinio\nSilryantish" },
+  { "id": "S52", "role": "", "names": "And You" }
+ ]
+}

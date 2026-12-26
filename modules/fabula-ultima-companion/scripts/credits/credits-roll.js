@@ -289,7 +289,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
     if (run) stopLocal("restart");
     pending = id;
     let data;
-    try { data = await loadData(); } catch (e) { console.error(TAG, "Could not load the credits data.", e); ui.notifications?.error("Ending credits: data file failed to load."); return; }
+    try { data = await loadData(); } catch (e) { console.error(TAG, "Could not load the credits data.", e); ui.notifications?.error("Ending credits: data file failed to load."); if (pending === id) pending = null; Hooks.callAll("oniCreditsEnded", { id, skipped: true, reason: "data" }); return; }
     const S = schedule(data.cast.length);
     const root = await build(data);
     const song = makeSong(forge(data.assets.song));
