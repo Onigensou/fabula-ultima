@@ -333,7 +333,20 @@ export function checkSideWipe(director) {
   const which = [partyWiped ? "party" : null, enemyWiped ? "enemy" : null].filter(Boolean).join("+");
   log(`checkSideWipe: ${which} side wiped — ending dCombat`);
   dc.end();
+  releaseTurnPickerOnWipe(director);
   return true;
+}
+
+// A wipe that lands while TURN_START is parked on the turn picker (the GM sets a
+// boss to 0 HP on its sheet, a macro or a field effect drops the last foe) used
+// to wedge the battle: the latch was set, but TURN_START's onEnter still held the
+// dispatch lock waiting for a pick, so nothing routed to BATTLE_ENDING and the
+// GM's End Battle button answered "No active BD battle". Close the picker here;
+// TURN_START sees the latch after the race and routes (routeEndedCombat). The
+// close is a no-op when no picker is open (onEnter's own checks, other states).
+function releaseTurnPickerOnWipe(director) {
+  if (director?.state !== STATES.TURN_START) return;
+  try { TurnPicker.despawn({ director }); } catch (e) { warn("checkSideWipe: turn picker release threw", e); }
 }
 
 // A side wipe that lands OUTSIDE a turn — a round_end Late Actor (Kalina's dive),
@@ -3240,8 +3253,12 @@ const TurnStart = {
             try { remoteAwait?.abort?.("error"); } catch {}
           }
 
+          if (!pickedId && director.ctx.endOfCombat) return; // ABORT already queued by battleEndManager
+          // A side was wiped while the picker was open (checkSideWipe closed it):
+          // nobody takes a turn against an empty side — straight to BATTLE_ENDING.
+          // Also covers a pick that raced the wipe.
+          if (routeEndedCombat(director, "TURN_START (picker)")) return;
           if (!pickedId) {
-            if (director.ctx.endOfCombat) return; // ABORT already queued by battleEndManager
             warn("TURN_START: picker cancelled — aborting turn");
             director.ctx.abortReason = "no combatant picked";
             director.enqueue({ type: INTENTS.ABORT });

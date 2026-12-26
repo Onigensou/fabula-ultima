@@ -1728,8 +1728,27 @@ Hooks.once("ready", () => {
       if (d?.state === STATES.BATTLE_ENDING) {
         return { ok: false, error: "Battle end already in progress" };
       }
-      if (!d?.dCombat?.started || d.dCombat.ended) {
+      if (!d?.dCombat?.started || d.state === STATES.STOPPED || d._stopped) {
         return { ok: false, error: "No active BD battle" };
+      }
+      if (d.dCombat.ended) {
+        // A side is already wiped (checkSideWipe latched) but the FSM has not
+        // reached BATTLE_ENDING: it is parked on someone's input (a player's
+        // action menu, a reaction prompt). Answering "No active BD battle" left
+        // the GM with no way out. Release the blocking UIs and route; the
+        // BATTLE_ENDING sequence shows its own prompt (no pre-filled result).
+        // If the FSM is already on its way (endOfCombat set by routeEndedCombat
+        // or TURN_END), stay out: an ABORT landing in BATTLE_ENDING hard-stops
+        // it and would skip the victory/defeat rows.
+        if (d.ctx.endOfCombat || d.state === STATES.ABORTED) {
+          return { ok: false, error: "Battle end already in progress" };
+        }
+        d.ctx.endOfCombat = true;
+        TurnPicker.despawn({ director: d });
+        d.ctx._composeCancelToken?.cancel?.("battle-end");
+        d._signalBattleEnd();
+        d.enqueue({ type: INTENTS.ABORT });
+        return { ok: true, routed: true };
       }
       if (d.ctx.battleEndPromptOpen) {
         return { ok: false, error: "Battle end prompt already open" };
