@@ -203,5 +203,27 @@ eq("sky: painted night stays undarkened (the art is the night)", T.skyLook({ per
 eq("sky: painted fog shows the fog effect", T.skyLook({ period: "evening", weather: "fog" }, "painted"), { weatherFx: "fog", darkness: 0 });
 eq("sky: indoor never rains", T.skyLook({ period: "night", weather: "storm" }, "indoor"), { weatherFx: "", darkness: 0.35 });
 
+// ── world events (calendar.worldEvents) ──
+{
+  const WE = [{ id: "S11A", endOf: { day: 1, period: "night" }, ifAll: ["pursuit"], ifNone: ["rescued", "dead"], set: ["dead"],
+    setIf: [{ switch: "witM", ifAll: ["milleTaken"], ifNone: ["milleFree"] }, { switch: "witC", ifNone: ["cecFree"] }], doneSwitch: "s11aDone" }];
+  const swOf = (on) => (n) => on.includes(n);
+  const n1 = { day: 1, period: "night" }, m2 = { day: 2, period: "morning" };
+  eq("world event: night ends, pursuit, nobody rescued -> dead + both witnesses + done",
+    T.dueWorldEvents(WE, T.endedPeriods(n1, [m2]), swOf(["pursuit", "milleTaken"])), [{ id: "S11A", set: ["dead", "witM", "witC", "s11aDone"] }]);
+  eq("world event: Cecilia already freed -> she did not see it",
+    T.dueWorldEvents(WE, T.endedPeriods(n1, [m2]), swOf(["pursuit", "milleTaken", "cecFree"])), [{ id: "S11A", set: ["dead", "witM", "s11aDone"] }]);
+  eq("world event: rescued that night -> nothing", T.dueWorldEvents(WE, T.endedPeriods(n1, [m2]), swOf(["pursuit", "rescued"])), []);
+  eq("world event: no pursuit -> nothing", T.dueWorldEvents(WE, T.endedPeriods(n1, [m2]), swOf([])), []);
+  eq("world event: already told in the cells (dead on) -> nothing", T.dueWorldEvents(WE, T.endedPeriods(n1, [m2]), swOf(["pursuit", "dead"])), []);
+  eq("world event: fired before -> never twice", T.dueWorldEvents(WE, T.endedPeriods(n1, [m2]), swOf(["pursuit", "s11aDone"])), []);
+  eq("world event: evening -> night is not the end of the night",
+    T.dueWorldEvents(WE, T.endedPeriods({ day: 1, period: "evening" }, [n1]), swOf(["pursuit"])), []);
+  eq("world event: a sleep from the evening through the night counts",
+    T.dueWorldEvents(WE, T.endedPeriods({ day: 1, period: "evening" }, [n1, m2]), swOf(["pursuit"])).map((d) => d.id), ["S11A"]);
+  eq("world event: a later day's night does not fire it", T.dueWorldEvents(WE, T.endedPeriods({ day: 3, period: "night" }, [{ day: 4, period: "morning" }]), swOf(["pursuit"])), []);
+  eq("world event: no events / bad input", [T.dueWorldEvents(null, [n1], swOf([])), T.dueWorldEvents([{ id: "x" }], [n1], swOf([]))], [[], []]);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

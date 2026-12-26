@@ -383,6 +383,31 @@ export function endedPeriods(from, steps) {
   return [{ day: from.day, period: from.period }, ...steps.slice(0, -1).map((s) => ({ day: s.day, period: s.period }))];
 }
 
+/**
+ * Story world events (opt-in, calendar.worldEvents): offscreen changes that happen when a given period ends, whether
+ * the party is there or not (Mistilteinn S11A: Roland's last stand at the end of Day 1 night).
+ *   { id, endOf: { day, period }, ifAll: [switch...], ifNone: [switch...], set: [switch...],
+ *     setIf: [{ switch, ifAll, ifNone }], doneSwitch }
+ * Fires once per crossing of endOf (a skip or sleep past it counts) while its switch checks hold. setIf is read
+ * BEFORE anything is set (a snapshot: who was there when it happened). doneSwitch, when given, makes it fire only once
+ * and is set with the rest. sw(name) -> bool. Returns [{ id, set: [switch...] }] in content order.
+ */
+export function dueWorldEvents(events, ended, sw) {
+  const out = [];
+  const holds = (c) => (c?.ifAll ?? []).every((n) => sw(n)) && !(c?.ifNone ?? []).some((n) => sw(n));
+  for (const ev of Array.isArray(events) ? events : []) {
+    const at = ev?.endOf;
+    if (!at || !(ended ?? []).some((p) => p.day === Number(at.day) && p.period === at.period)) continue;
+    if (ev.doneSwitch && sw(ev.doneSwitch)) continue;
+    if (!holds(ev)) continue;
+    const set = [...(ev.set ?? [])];
+    for (const c of ev.setIf ?? []) if (c?.switch && holds(c)) set.push(c.switch);
+    if (ev.doneSwitch) set.push(ev.doneSwitch);
+    out.push({ id: String(ev.id ?? ""), set: [...new Set(set)] });
+  }
+  return out;
+}
+
 /** Resolve a whole cast. */
 export function resolveAll(routines, ctx) {
   return (routines ?? []).map((r) => resolveRoutine(r, ctx));

@@ -103,6 +103,22 @@ Hooks.on("fuTimeAdvanced", async ({ from, to, steps } = {}) => {
     }
   } catch (e) { console.warn("[FU.Time] missed-appointment check failed", e); }
 });
+// Story world events (calendar.worldEvents, time-core dueWorldEvents): offscreen changes when a period ends.
+Hooks.on("fuTimeAdvanced", async ({ from, steps } = {}) => {
+  const Time = T();
+  if (!Time?.enabled || !game.user.isGM || !isPrimary()) return;
+  const events = Time.calendar?.worldEvents;
+  if (!Array.isArray(events) || !events.length) return;
+  try {
+    const GS = window.oni?.GameState;
+    const sw = (n) => !!GS?.getSwitch?.(n);
+    for (const due of Time.core.dueWorldEvents(events, Time.core.endedPeriods(from, steps), sw)) {
+      console.log(`[FU.Time] world event: ${due.id} -> ${due.set.join(", ")}`);
+      for (const name of due.set) await GS?.setSwitch?.(name, true);
+      Hooks.callAll("fuWorldEvent", due);
+    }
+  } catch (e) { console.warn("[FU.Time] world event check failed", e); }
+});
 // a newly placed / retagged NPC token, or a scene that just got its code
 Hooks.on("createToken", (tok) => { if (tokenTag(tok)) setTimeout(() => apply("token"), 100); });
 Hooks.on("updateToken", (tok, change, opts) => { if (!opts?.fuRoutine && foundry.utils.hasProperty(change, `flags.${MOD}.routine`)) apply("token"); });
