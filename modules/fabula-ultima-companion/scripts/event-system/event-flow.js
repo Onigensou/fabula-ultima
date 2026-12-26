@@ -665,12 +665,39 @@
   Hooks.on("oniEventExecuteStart", onExecuteStart);
   Hooks.on("oniEventExecuteDone", onExecuteDone);
   Hooks.on("fuDialogBubblePress", () => { press(); });
-  Hooks.on("canvasTearDown", endAllActive);
+  // Foundry also tears the canvas down to redraw the SAME scene when certain
+  // fields change on the viewed scene, the weather among them (the time
+  // system's sky turns the fog on or off when an event moves the clock or
+  // shuts the fog down). That is not the party leaving: the event keeps going.
+  // Scene#_onUpdate decides the redraw synchronously and the updateScene hook
+  // runs right after it, before the teardown, so the mark is set in time. It
+  // only counts for a teardown that follows within a moment.
+  const REDRAW_KEYS = ["foreground", "fog.overlay", "width", "height", "padding",
+    "grid.type", "grid.size", "grid.distance", "grid.units",
+    "drawings", "lights", "sounds", "templates", "tiles", "tokens", "walls", "weather", "background"];
+  const REDRAW_MARK_MS = 5000;
+  let redrawMark = null;   // { sceneId, at }
+  Hooks.on("updateScene", (scene, changed) => {
+    try {
+      if (!scene || canvas?.scene?.id !== scene.id) return;
+      const keys = Object.keys(foundry.utils.flattenObject(changed ?? {}));
+      if (!REDRAW_KEYS.some((k) => keys.some((c) => c === k || c.startsWith(k + ".")))) return;
+      redrawMark = { sceneId: scene.id, at: Date.now() };
+    } catch (_) { /* never block a scene update */ }
+  });
+  function isSameSceneRedraw() {
+    const mark = redrawMark;
+    redrawMark = null;
+    return !!mark && mark.sceneId === canvas?.scene?.id && Date.now() - mark.at < REDRAW_MARK_MS;
+  }
 
   // The GM running an event leaves the scene: the rest of its rows would act
   // on a map nobody is looking at (and a line of text would wait for a press
-  // that cannot come), so the event ends here.
+  // that cannot come), so the event ends here, and every client drops its
+  // movement locks.
   Hooks.on("canvasTearDown", () => {
+    if (isSameSceneRedraw()) return;
+    endAllActive();
     for (const [sourceId, run] of [...state.running]) {
       if (run.travelling) continue;
       abort(sourceId);
