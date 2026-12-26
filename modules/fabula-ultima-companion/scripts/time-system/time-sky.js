@@ -24,7 +24,8 @@ export const skyMode = (scene) => {
 };
 
 async function applyScene(scene, ctx) {
-  const look = T().core.skyLook(T().core.skyContext(ctx, scene?.flags?.[MOD]?.skyFogFree === true), skyMode(scene));
+  const look = T().core.skyLook(T().core.skyContext(ctx, scene?.flags?.[MOD]?.skyFogFree === true), skyMode(scene),
+    { roofed: scene?.flags?.[MOD]?.paintedLook?.interior === true });
   if (!look) return false;
   const env = scene.environment ?? {};
   const change = {};

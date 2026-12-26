@@ -357,7 +357,10 @@ export function skyContext(ctx, fogFree = false) {
   return { ...ctx, weather: ctx.sky ?? "clear", fog: false };
 }
 
-export function skyLook(ctx, mode) {
+/** { weatherFx, darkness } for a map in this context, or null when the map has no sky mode.
+ *  opts.roofed: the map is under a roof (a painted interior, paintedLook.interior): no weather effect, ever (12-27: rain
+ *  and the fog were drawn inside the town's 18 painted interiors). */
+export function skyLook(ctx, mode, opts = {}) {
   const d = DARK[mode]; if (!d || !ctx) return null;
   let darkness = d[ctx.period] ?? 0;
   if (mode === "outdoor") {
@@ -365,7 +368,7 @@ export function skyLook(ctx, mode) {
     else if (ctx.weather === "rain" || ctx.weather === "fog") darkness += 0.1;
     else if (ctx.weather === "cloudy") darkness += 0.05;
   }
-  return { weatherFx: mode === "outdoor" || mode === "painted" ? (FX[ctx.weather] ?? "") : "", darkness: Math.round(Math.min(0.9, darkness) * 100) / 100 };
+  return { weatherFx: !opts.roofed && (mode === "outdoor" || mode === "painted") ? (FX[ctx.weather] ?? "") : "", darkness: Math.round(Math.min(0.9, darkness) * 100) / 100 };
 }
 
 /**

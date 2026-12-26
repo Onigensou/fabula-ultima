@@ -194,6 +194,8 @@ eq("sky: unknown mode leaves the map alone", T.skyLook({ period: "night", weathe
 eq("sky: outdoor clear morning", T.skyLook({ period: "morning", weather: "clear" }, "outdoor"), { weatherFx: "", darkness: 0 });
 eq("sky: outdoor rainy evening", T.skyLook({ period: "evening", weather: "rain" }, "outdoor"), { weatherFx: "rain", darkness: 0.55 });
 eq("sky: outdoor storm night is capped", T.skyLook({ period: "night", weather: "storm" }, "outdoor"), { weatherFx: "rainStorm", darkness: 0.9 });
+eq("sky: painted interior never draws weather", T.skyLook({ period: "night", weather: "fog" }, "painted", { roofed: true }), { weatherFx: "", darkness: 0 });
+eq("sky: painted street still draws rain", T.skyLook({ period: "afternoon", weather: "rain" }, "painted").weatherFx, "rain");
 eq("sky: outdoor fog", T.skyLook({ period: "afternoon", weather: "fog" }, "outdoor").weatherFx, "fog");
 eq("sky: fog-free map shows the sky under the fog", T.skyContext({ period: "evening", weather: "fog", fog: true, sky: "cloudy" }, true), { period: "evening", weather: "cloudy", fog: false, sky: "cloudy" });
 eq("sky: fog-free map without a sky value is clear", T.skyContext({ period: "evening", weather: "fog", fog: true }, true).weather, "clear");
