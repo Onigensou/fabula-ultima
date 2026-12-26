@@ -130,6 +130,13 @@
     try {
       broadcast(TS.MSG.NEW_GAME_GO);
       await onGo();
+      // A battle still running (a session closed mid-fight is resumed on load) would
+      // pull the party back to its battle map when it ends: stop it first.
+      const bd = globalThis.FUCompanion?.api?.experimental?.battleDirector;
+      if (bd?.getActiveDirector?.()) {
+        console.log(TAG, "stopping the battle still running");
+        try { await bd.stop({ reason: "new game" }); } catch (e) { console.warn(TAG, "battle stop failed", e); }
+      }
       // Under the white curtain: the story starts over from the baked file.
       let cleanStart = null;
       if (clean && globalThis.FU?.CleanStart) {

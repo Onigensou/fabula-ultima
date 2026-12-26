@@ -186,7 +186,40 @@
     if (globalThis.FUCompanion?.api?.Spectator?.isSpectator?.()) return false;
     if (!canvas?.ready) return false;
     const rt = runtime();
-    return !!rt && rt.state?.mode !== "inactive" && !!rt.state?.followEnabledForScene;
+    if (!rt || rt.state?.mode === "inactive" || !rt.state?.followEnabledForScene) return false;
+    // A cutscene holding the party still: Confirm belongs to its dialogue, and
+    // a door or NPC under the party must not start a second event mid-scene
+    // (the First Fog moved the party onto the inn door, and a Confirm press
+    // walked them back inside). Event locks come from event-flow.js.
+    return !eventHolding(rt);
+  }
+
+  // Cutscenes that hold the party, by source id. Kept from the start/done
+  // broadcasts, which outlive a Change Scene row: the movement lock is briefly
+  // missing on a player's screen while the new scene loads. A Done that never
+  // arrives (a GM who dropped mid-event) stops counting after HELD_STALE_MS.
+  const HELD_STALE_MS = 20 * 60 * 1000;
+  const heldEvents = new Map();
+
+  function eventHolding(rt) {
+    const ids = rt?.state?.movementLockIds;
+    if (ids?.size) for (const id of ids) if (/^event(-pending)?:/.test(String(id))) return true;
+    const now = Date.now();
+    for (const [id, at] of heldEvents) {
+      if (now - at > HELD_STALE_MS) heldEvents.delete(id);
+      else return true;
+    }
+    return false;
+  }
+
+  function onEventStart({ sceneId, sourceId } = {}) {
+    if (!sourceId) return;
+    const scene = game.scenes?.get(String(sceneId || ""));
+    const doc = scene?.tiles?.get(sourceId) ?? scene?.tokens?.get(sourceId) ?? null;
+    const startsLocked = window.oni.EventSystem?.Flow?.eventStartsLocked;
+    // A source this client cannot read counts as holding until its Done.
+    if (doc && startsLocked && !startsLocked(doc)) return;
+    heldEvents.set(String(sourceId), Date.now());
   }
 
   function partyCenter() {
@@ -831,6 +864,8 @@
       return group ? { target: group.target, commands: group.commands.map(c => c.label) } : null;
     },
     isMenuOpen: () => !!menu,
+    // For tests and debugging: the cutscenes this client thinks are holding the party.
+    heldEvents: () => [...heldEvents.keys()],
     closeMenu: () => closeMenu({ immediate: true })
   };
 
@@ -864,7 +899,9 @@
     window.oni.Input?.listen?.(onPress);
 
     Hooks.on("oniInputMode", syncRefresh);
-    Hooks.on("oniEventExecuteDone", () => {
+    Hooks.on("oniEventExecuteStart", onEventStart);
+    Hooks.on("oniEventExecuteDone", ({ sourceId } = {}) => {
+      heldEvents.delete(String(sourceId || ""));
       quietUntil = performance.now() + AFTER_EVENT_QUIET_MS;
     });
     Hooks.on("canvasTearDown", () => {
