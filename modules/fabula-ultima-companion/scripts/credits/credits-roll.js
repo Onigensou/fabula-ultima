@@ -266,7 +266,7 @@ ${R} .skip i{display:block;height:3px;margin-top:6px;background:#c9a44a;width:0}
   function playAt(N, t) {
     stopSource(N);
     const s = N.ctx.createBufferSource();
-    s.buffer = N.buffer;
+    s.buffer = N.buffer; s.loop = true;   // a song shorter than the music clock (MEND) loops instead of going silent (Mistilteinn: 210 s song)
     s.connect(N.lp);
     s.start(0, Math.max(0, t));
     N.source = s; N.startCtx = N.ctx.currentTime; N.offset = Math.max(0, t);
