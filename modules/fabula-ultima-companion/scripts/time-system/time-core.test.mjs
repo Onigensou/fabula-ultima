@@ -222,6 +222,19 @@ eq("sky: indoor never rains", T.skyLook({ period: "night", weather: "storm" }, "
   eq("world event: a sleep from the evening through the night counts",
     T.dueWorldEvents(WE, T.endedPeriods({ day: 1, period: "evening" }, [n1, m2]), swOf(["pursuit"])).map((d) => d.id), ["S11A"]);
   eq("world event: a later day's night does not fire it", T.dueWorldEvents(WE, T.endedPeriods({ day: 3, period: "night" }, [{ day: 4, period: "morning" }]), swOf(["pursuit"])), []);
+  // onSkippedFog: "the fog never came" (fog scheduled on Suncrest evenings, valve shut on day 3)
+  const CAL = { weekdays: ["Moonday", "Suncrest", "D3", "D4", "D5", "D6", "D7"], weather: { repeatFrom: 1, weekly: { Suncrest: { evening: "fog" } } }, fogOff: { whenSwitch: "off" } };
+  const fogDay = [4, 5, 6, 7, 8, 9, 10, 11, 12].find((d) => T.weekdayName(d, CAL) === "Suncrest" && d > 3);
+  const ST = { day: fogDay + 1, period: "morning", flagDays: { off: 3 } };
+  const SK = [{ id: "MISS", onSkippedFog: "evening", ifAll: ["off"], set: ["missed"], doneSwitch: "missed" }];
+  const skip = (st) => (p) => T.skippedFog(st, CAL, p);
+  eq("skipped fog: a scheduled fog evening after the shutdown day fires",
+    T.dueWorldEvents(SK, T.endedPeriods({ day: fogDay, period: "evening" }, [{ day: fogDay, period: "night" }]), swOf(["off"]), { skippedFog: skip(ST) }).map((d) => d.set), [["missed"]]);
+  eq("skipped fog: a non-fog evening does not", T.dueWorldEvents(SK, T.endedPeriods({ day: fogDay + 1, period: "evening" }, [{ day: fogDay + 1, period: "night" }]), swOf(["off"]), { skippedFog: skip(ST) }), []);
+  eq("skipped fog: the shutdown day itself never counts", T.skippedFog({ flagDays: { off: fogDay } }, CAL, { day: fogDay, period: "evening" }), false);
+  eq("skipped fog: switch never on -> false", T.skippedFog({ flagDays: {} }, CAL, { day: fogDay, period: "evening" }), false);
+  eq("skipped fog: no opts (older caller) -> nothing", T.dueWorldEvents(SK, [{ day: fogDay, period: "evening" }], swOf(["off"])), []);
+  eq("scheduled weather ignores fogOff", T.scheduledWeather(CAL, fogDay, "evening"), "fog");
   eq("world event: no events / bad input", [T.dueWorldEvents(null, [n1], swOf([])), T.dueWorldEvents([{ id: "x" }], [n1], swOf([]))], [[], []]);
 }
 
