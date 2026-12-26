@@ -212,9 +212,15 @@
     entries.delete(sourceId);
   }
 
+  // A scene change clears the chips, but a GM panel that is still waiting
+  // (a pause or a choice) is kept and comes back on the next canvas: the event
+  // stays stuck until the GM answers, so the answer must stay reachable.
   function removeAll() {
-    for (const id of [...entries.keys()]) remove(id);
-    pendingPanels.clear();
+    for (const [id, entry] of [...entries]) {
+      const panel = entry.el.querySelector(".oni-chip-panel")?.firstElementChild ?? null;
+      remove(id);
+      if (panel) pendingPanels.set(id, panel);
+    }
   }
 
   function setProgress(sourceId, { index, total, label, summary } = {}) {
@@ -237,8 +243,11 @@
     const entry = entries.get(id);
 
     if (!entry) {
-      if (panelEl) pendingPanels.set(id, panelEl);
-      else pendingPanels.delete(id);
+      if (!panelEl) { pendingPanels.delete(id); return; }
+      // The event runs on a scene the GM isn't viewing: show its chip anyway,
+      // or the GM never sees the buttons and the players wait forever.
+      pendingPanels.set(id, panelEl);
+      add(id);
       return;
     }
 
@@ -262,6 +271,7 @@
   Hooks.on("oniEventProgress", (info = {}) => setProgress(info.sourceId, info));
   Hooks.on("oniEventMarkers", ({ sourceId, markers } = {}) => setMarkers(sourceId, markers));
   Hooks.on("canvasTearDown", removeAll);
+  Hooks.on("canvasReady", () => { for (const id of [...pendingPanels.keys()]) add(id); });
 
   window.oni.EventSystem.GmChip = {
     installed: true,
