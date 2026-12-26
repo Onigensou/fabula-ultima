@@ -341,7 +341,8 @@
       aborters: new Set(),
       held: 0,
       progress: null,
-      travelling: false
+      travelling: false,
+      startedAt: Date.now()
     });
   }
 
@@ -505,8 +506,59 @@
   function setProgress(sourceId, progress) {
     const id = String(sourceId || "");
     const run = state.running.get(id);
-    if (run) run.progress = progress ?? null;
+    if (run) run.progress = progress ? { ...progress, at: Date.now() } : null;
     try { Hooks.callAll("oniEventProgress", { sourceId: id, ...(progress ?? {}) }); } catch (_) {}
+  }
+
+  // ------------------------------------------------------------
+  // Developer diagnostic: what a stuck event is waiting on
+  // ------------------------------------------------------------
+  // Console (GM): oni.EventSystem.Flow.diagnose()  (or diagnose({ log: true }) for a table).
+  // Read-only. For each event this client runs: its source, the row it is on
+  // (nested rows report the innermost one), how long it has sat there, and the
+  // flags that keep it waiting (held by a menu/battle, locked, travelling, aborted).
+  // Plus what every client sees as active here, whether anything listens for
+  // Confirm, and the Battle Director's state when a battle is up.
+  function describeSource(sourceId, sceneId) {
+    const scene = game.scenes?.get?.(sceneId) ?? null;
+    const doc = scene?.tiles?.get?.(sourceId) ?? scene?.tokens?.get?.(sourceId) ?? null;
+    const f = doc?.flags?.[MODULE_ID] ?? {};
+    return { name: doc?.name || f.townName || f.m2name || f.eventsName || null, kind: doc?.documentName ?? null, scene: scene?.name ?? null };
+  }
+
+  function diagnose({ log = false } = {}) {
+    const now = Date.now();
+    const running = [...state.running].map(([id, run]) => {
+      const pr = run.progress ?? null;
+      return {
+        sourceId: id,
+        ...describeSource(id, run.sceneId),
+        row: pr ? `${Number(pr.index) + 1}/${pr.total} ${pr.label ?? ""}`.trim() : null,
+        summary: pr?.summary || null,
+        onRowForMs: pr?.at ? now - pr.at : null,
+        runningForMs: run.startedAt ? now - run.startedAt : null,
+        held: run.held ?? 0,
+        locked: !!run.locked,
+        travelling: !!run.travelling,
+        aborted: !!run.aborted,
+        waitersOnAbort: run.aborters?.size ?? 0
+      };
+    });
+    const active = [...state.active].map(([id, a]) => ({ sourceId: id, locked: !!a.locked, held: a.held ?? 0, gmUserId: a.gmUserId ?? null }));
+    let battle = null;
+    try {
+      const d = globalThis.FUCompanion?.api?.experimental?.battleDirector?.getActiveDirector?.() ?? null;
+      if (d) battle = { state: d.state ?? null, started: !!d.dCombat?.started, ended: !!d.dCombat?.ended, endOfCombat: !!d.ctx?.endOfCombat };
+    } catch (_) {}
+    let confirmListeners = null;
+    try { confirmListeners = window.oni?.Input?.hasListeners?.() ?? null; } catch (_) {}
+    const out = { at: new Date(now).toISOString(), user: game.user?.name ?? null, isGM: !!game.user?.isGM, running, active, confirmListeners, battle };
+    if (log) {
+      console.log("[ONI][EventSystem] diagnose", out);
+      if (running.length) console.table(running);
+      else console.log("[ONI][EventSystem] no event runs on this client" + (active.length ? ` (${active.length} active here, run by another GM)` : ""));
+    }
+    return out;
   }
 
   function emitFlow(payload) {
@@ -659,7 +711,8 @@
     release,
     onRequest,
     request,
-    setProgress
+    setProgress,
+    diagnose
   };
 
   Hooks.on("oniEventExecuteStart", onExecuteStart);
