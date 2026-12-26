@@ -104,7 +104,9 @@ function detail(q, v) {
     q.limit && OPEN.has(q.status) ? `<span><i class="fas fa-hourglass-half"></i> Until</span><b>${esc(stampText(q.limit))}</b>` : "",
   ].join("");
   const hint = q.hint ? `<div class="qj-hint"><i class="fas fa-lightbulb"></i> ${esc(q.hint)}${game.user.isGM && !q.hintShown ? ' <span class="qj-tag2"><i class="fas fa-eye-slash"></i> hidden</span>' : ""}</div>` : "";
-  const steps = q.objectives.map(stepRow).join("")
+  // A closed quest takes no more goal updates, so an optional goal still open there can never be ticked:
+  // players don't see it (it would read as "still to do"). The GM sees every goal.
+  const steps = q.objectives.filter((o) => game.user.isGM || !CLOSED.has(q.status) || !o.optional || o.state === "done").map(stepRow).join("")
     + (q.report ? `<li class="now"><span class="qj-bx"><i class="fas fa-reply"></i></span><span class="qj-tx">${esc(q.report)}</span></li>` : "");
   const shownRewards = q.rewards.filter((r) => r.type !== "hidden");
   const hidN = q.rewards.length - shownRewards.length;
