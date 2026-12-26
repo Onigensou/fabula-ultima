@@ -941,8 +941,16 @@
       }
       // Same for the Mistilteinn clock / journal / field monsters / minimap (only exist
       // in worlds with those features): the save's copy must replace, not merge.
-      for (const k of ["timeState", "investigation", "fieldMonsters", "minimap"]) {
-        if (pa.flags?.["fabula-ultima-companion"]?.[k] !== undefined && data.flags?.["fabula-ultima-companion"]?.[k] !== undefined) {
+      // A save from a story-clock world (it holds timeState) also clears a story flag it
+      // does not hold: the save was made before that flag existed, so loading it must
+      // not keep quests or evidence picked up later (a Mistilteinn save from before the
+      // First Fog kept the fog's quest and evidence). Saves from other worlds keep the
+      // old rule: replace only what the save holds.
+      const savedFu = data.flags?.["fabula-ultima-companion"] ?? {};
+      const storyClockSave = savedFu.timeState !== undefined;
+      for (const k of ["timeState", "investigation", "fieldMonsters", "minimap", "quests", "fieldTutorialSeen"]) {
+        if (pa.flags?.["fabula-ultima-companion"]?.[k] === undefined) continue;
+        if (savedFu[k] !== undefined || storyClockSave) {
           await pa.update({ [`flags.fabula-ultima-companion.-=${k}`]: null }, { fuTimeInternal: true });
         }
       }
