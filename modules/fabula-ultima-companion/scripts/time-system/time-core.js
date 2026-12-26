@@ -120,6 +120,24 @@ export function fogOffOn(state, calendar, day = state?.day) {
   return since != null && day >= since;
 }
 
+/** The weather the calendar schedules at (day, period): authored day entry, then the weekly pattern, then natural weather.
+ * No GM override and no fogOff: what was planned, for "the fog should have come" checks. */
+export function scheduledWeather(calendar, day, period) {
+  const W = calendar?.weather ?? {};
+  const d = authored(W.days?.[String(day)], period);
+  if (WEATHERS.includes(d)) return d;
+  if (day >= (W.repeatFrom ?? 1)) { const wk = authored(W.weekly?.[weekdayName(day, calendar)], period); if (WEATHERS.includes(wk)) return wk; }
+  return naturalWeather(calendar, day);
+}
+
+/** A period whose scheduled fog was switched off by calendar.fogOff, on a day AFTER the day the switch turned on
+ * (the shutdown day itself never counts: the party may have shut the valve during that evening's fog). */
+export function skippedFog(state, calendar, p) {
+  const sw = calendar?.fogOff?.whenSwitch;
+  const since = sw ? state?.flagDays?.[sw] : null;
+  return since != null && Number(p?.day) > since && scheduledWeather(calendar, Number(p.day), p.period) === "fog";
+}
+
 export const isFoggy = (state, calendar, day = state.day, period = state.period) => weatherAt(state, calendar, day, period) === "fog";
 /** Persona: sunny/cloudy = good weather, rain/thunder = poor. Fog and snow count as neither. */
 export const isBadWeather = (w) => w === "rain" || w === "storm";
@@ -388,16 +406,20 @@ export function endedPeriods(from, steps) {
  * the party is there or not (Mistilteinn S11A: Roland's last stand at the end of Day 1 night).
  *   { id, endOf: { day, period }, ifAll: [switch...], ifNone: [switch...], set: [switch...],
  *     setIf: [{ switch, ifAll, ifNone }], doneSwitch }
+ * Instead of endOf, onSkippedFog: "<period>" (or true = any period) fires when such a period ends with its scheduled
+ * fog switched off (opts.skippedFog(p), see skippedFog): "the fog never came".
  * Fires once per crossing of endOf (a skip or sleep past it counts) while its switch checks hold. setIf is read
  * BEFORE anything is set (a snapshot: who was there when it happened). doneSwitch, when given, makes it fire only once
  * and is set with the rest. sw(name) -> bool. Returns [{ id, set: [switch...] }] in content order.
  */
-export function dueWorldEvents(events, ended, sw) {
+export function dueWorldEvents(events, ended, sw, opts = {}) {
   const out = [];
   const holds = (c) => (c?.ifAll ?? []).every((n) => sw(n)) && !(c?.ifNone ?? []).some((n) => sw(n));
   for (const ev of Array.isArray(events) ? events : []) {
-    const at = ev?.endOf;
-    if (!at || !(ended ?? []).some((p) => p.day === Number(at.day) && p.period === at.period)) continue;
+    const at = ev?.endOf, sk = ev?.onSkippedFog;
+    const hit = at ? (ended ?? []).some((p) => p.day === Number(at.day) && p.period === at.period)
+      : sk ? typeof opts.skippedFog === "function" && (ended ?? []).some((p) => (sk === true || p.period === sk) && opts.skippedFog(p)) : false;
+    if (!hit) continue;
     if (ev.doneSwitch && sw(ev.doneSwitch)) continue;
     if (!holds(ev)) continue;
     const set = [...(ev.set ?? [])];
