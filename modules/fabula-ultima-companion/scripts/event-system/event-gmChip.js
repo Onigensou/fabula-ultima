@@ -41,6 +41,7 @@
 
   // sourceId -> { el, panel }
   const entries = new Map();
+  const endHidden = new Set();
   // Panels handed over before their event's entry exists.
   const pendingPanels = new Map();
 
@@ -195,6 +196,10 @@
     // A click on the chip must not reach the map under it.
     el.addEventListener("pointerdown", (ev) => ev.stopPropagation());
 
+    // A chip rebuilt after a canvas redraw keeps a hidden End (a Pause for GM
+    // that is still open, e.g. EP_FREE in the ending).
+    if (endHidden.has(sourceId)) el.querySelector(".is-end").hidden = true;
+
     root().appendChild(el);
     entries.set(sourceId, { el });
 
@@ -258,8 +263,12 @@
   }
 
   // Takes the End button away for a moment with no way back (Pause for GM).
+  // Remembered per event so a chip rebuilt on the next canvas keeps it.
   function setEndHidden(sourceId, hidden) {
-    const end = entries.get(String(sourceId || ""))?.el?.querySelector(".is-end");
+    const id = String(sourceId || "");
+    if (hidden === true) endHidden.add(id);
+    else endHidden.delete(id);
+    const end = entries.get(id)?.el?.querySelector(".is-end");
     if (end) end.hidden = hidden === true;
   }
 
@@ -268,7 +277,10 @@
     add(sourceId);
   });
 
-  Hooks.on("oniEventExecuteDone", ({ sourceId } = {}) => remove(sourceId));
+  Hooks.on("oniEventExecuteDone", ({ sourceId } = {}) => {
+    endHidden.delete(String(sourceId || ""));
+    remove(sourceId);
+  });
   Hooks.on("oniEventProgress", (info = {}) => setProgress(info.sourceId, info));
   Hooks.on("oniEventMarkers", ({ sourceId, markers } = {}) => setMarkers(sourceId, markers));
   Hooks.on("canvasTearDown", removeAll);
