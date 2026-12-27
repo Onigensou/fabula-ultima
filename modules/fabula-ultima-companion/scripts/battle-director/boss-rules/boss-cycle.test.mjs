@@ -27,6 +27,11 @@ ok("defaults: 1 exposed round, cut, carry, hold, cleanse, full HP/MP, quarters, 
   && D.onDown.conflictEventAction === null && D.transition.first === null, D);
 const K = readCycleConfig({ flags: { [NS]: { bossCycle: { core: "abc", exposeRounds: 0, cutRound: false, returnHp: "keep", returnMp: "keep", holdConflictEvent: false } } } });
 ok("explicit offs are read; exposeRounds floors at 1", K.exposeRounds === 1 && !K.cutRound && K.returnHp === "keep" && K.returnMp === "keep" && !K.holdConflictEvent, K);
+// coreTurns (lane BT 12-27): a second form that acts; default 0 = the core never acts (Nidhogg unchanged)
+ok("coreTurns default 0", D.coreTurns === 0, D.coreTurns);
+const ct = (v) => readCycleConfig({ flags: { [NS]: { bossCycle: { core: "abc", coreTurns: v } } } }).coreTurns;
+ok("coreTurns \"actor\" / n / junk", ct("actor") === "actor" && ct("Actor") === "actor" && ct(2) === 2 && ct("1") === 1 && ct(1.7) === 1 && ct(-1) === 0 && ct("x") === 0 && ct(null) === 0,
+  [ct("actor"), ct(2), ct("1"), ct(1.7), ct(-1), ct("x"), ct(null)]);
 
 // ── the phase machine ──
 ok("active + down → falls", fallsNow("active", true) && fallsNow("falling", true));
