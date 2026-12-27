@@ -5,6 +5,14 @@
  *
  * Purpose:
  * - The party token faces the way it walks
+ * - So does any token an event walks (Move Token, Spread Party, Gather Back:
+ *   the update option oniEventMove), an NPC or a party member's copy: it
+ *   becomes a walker like the party token, on every client. Left alone: a
+ *   coach with turn pictures, and a token marked "Never turns".
+ * - A character with no art for the way it walks (only a standing sprite)
+ *   mirrors that one picture to face left or right; a straight up or down
+ *   walk keeps the side it had. Art drawn facing right needs the mark "Art
+ *   is drawn facing right" (token, or the character's prototype token).
  * - On an examine point it turns to the object; on a talk, the party token
  *   and the NPC turn to each other, and the NPC turns back afterwards
  * - While the party token walks, its sprite is swapped for the controlling
@@ -127,17 +135,11 @@
 
   // Movement split into eight 45-degree slices, counting clockwise from
   // "right" on screen: the drawn direction to show, and which side it faces
-  // (null = keep the side it had).
-  const SECTORS = [
-    { dir: "left",     side: "right" },
-    { dir: "downLeft", side: "right" },
-    { dir: "down",     side: null },
-    { dir: "downLeft", side: "left" },
-    { dir: "left",     side: "left" },
-    { dir: "upLeft",   side: "left" },
-    { dir: "up",       side: null },
-    { dir: "upLeft",   side: "right" }
-  ];
+  // (null = keep the side it had). Kept in walk-facing-rules.js, with the
+  // other plain rules the tests check.
+  const RULES = globalThis.__ONI_WALK_FACING_RULES__;
+  if (!RULES) console.error("[SpriteFacing] walk-facing-rules.js is not loaded (check module.json order).");
+  const SECTORS = RULES.SECTORS;
 
   // A direction by name (Event System's Set Facing): the drawn one, and its side.
   const NAMED_DIRECTIONS = {
@@ -387,7 +389,7 @@
 
   // Which of the eight slices a direction falls in (0 = right, clockwise).
   function sectorOf(dx, dy) {
-    return ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+    return RULES.sectorOf(dx, dy);
   }
 
   // The way a token faces, as a unit vector (the art is drawn facing left;
@@ -496,13 +498,11 @@
     // Absolute: the sign that shows this facing on screen, whatever the
     // token's own flip (see restFacing).
     const drawn = drawnFacing(token);
-    const signFor = (facing) => (facing === drawn ? 1 : -1);
+    const signFor = (facing) => RULES.meshSign(facing, drawn);
 
     let width = entry.baseAbs;
-    let sign = signFor(entry.facing);
-
     // Straight down or up art is shown as drawn, whichever side the token faces.
-    if (entry.shownSlot && NEVER_MIRRORED.has(entry.shownSlot)) sign = 1;
+    let sign = RULES.meshSign(entry.facing, drawn, !!entry.shownSlot && NEVER_MIRRORED.has(entry.shownSlot));
 
     if (turning) {
       const t = (now - entry.turnStart) / TURN_MS;
@@ -1830,7 +1830,14 @@
           <div class="form-fields">
             <input type="checkbox" name="flags.${MODULE_ID}.${LOCKED_FLAG}" ${flags[LOCKED_FLAG] ? "checked" : ""}>
           </div>
-          <p class="hint">For art that should not be mirrored: a portrait, a name plate, or anything with writing on it.</p>
+          <p class="hint">For art that should not be mirrored: a portrait, a name plate, anything with writing on it, or a creature whose pose points one way on purpose. Also keeps it facing as placed when an event walks it.</p>
+        </div>
+        <div class="form-group">
+          <label>No footsteps</label>
+          <div class="form-fields">
+            <input type="checkbox" name="flags.${MODULE_ID}.footstepMuted" ${flags.footstepMuted ? "checked" : ""}>
+          </div>
+          <p class="hint">An event walking this token makes no step sounds: a cart, a slithering creature.</p>
         </div>
       `;
 
@@ -1977,6 +1984,14 @@
 
   Hooks.on("updateToken", (doc, change, options, userId) => {
     if (!state.active || doc.parent?.id !== canvas?.scene?.id) return;
+
+    // A cutscene walk (Move Token, Spread Party, Gather Back) of a token that
+    // is not a walker yet, an NPC say: it becomes one on every client, so it
+    // faces the way it walks and stands that way after, like the party token.
+    if (!state.dungeon && doc.object && RULES.isEventWalk(change, options) && !isWalkerTokenId(doc.id)
+      && RULES.turnsOnEventWalk(doc.flags, sourceActorFor(doc.object)?.prototypeToken?.flags)) {
+      state.directedIds.add(doc.id);
+    }
 
     const walker = isWalkerTokenId(doc.id) && doc.object ? walkerFor(doc.object) : null;
 

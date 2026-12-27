@@ -18,6 +18,16 @@
  *   at full volume and the others softer (client setting footstepsOthers:
  *   Normal / Quiet / Off), faded by distance and capped to one step per
  *   150 ms, nearest first. The GM and a spectator hear everyone as "others".
+ * - Cutscenes: a token an event walks (Move Token, Spread Party, Gather Back:
+ *   the update option oniEventMove) is heard the same way while it walks, an
+ *   NPC or a party member's copy alike: the same sounds, stride and surface
+ *   Regions as the party's own walk. All cutscene walkers share one beat (one
+ *   step per 150 ms, the one nearest the middle of the screen), fading with
+ *   distance from it. A coach (turn pictures) and a token marked "No
+ *   footsteps" are silent. Played locally on each client, like every step
+ *   here, so each client hears a step once whoever runs the event.
+ * - A token nobody can see (hidden, or faded out: the party sprite while
+ *   Spread Party has it out as its members) makes no sound; its members do.
  *
  * Replaces the per-surface Footstep macros that Regions used to run on every
  * move. Those played two steps per move however long the move was, so a
@@ -85,6 +95,15 @@
   const OTHERS_FAR_GRIDS = 10;
   const OTHERS_FAR_GAIN = 0.3;
 
+  // Cutscene walkers (see the header): one shared beat, faded from the
+  // middle of the screen with the same near / far distances as the others.
+  const CUTSCENE_GAP_MS = 150;
+  const CUTSCENE_GAIN = 1;
+  // A cutscene walker standing still this long is forgotten until its next walk.
+  const CUTSCENE_FORGET_MS = 1500;
+
+  const RULES = globalThis.__ONI_WALK_FACING_RULES__;
+
   const state = {
     installed: true,
     enabled: ENABLED,
@@ -97,6 +116,10 @@
     // tokenId -> the stride of one walking token (see newWalker)
     walkers: new Map(),
     lastOtherStepAt: 0,
+
+    // tokenId -> stride of a token an event is walking (cutscene walkers)
+    cutscene: new Map(),
+    lastCutsceneStepAt: 0,
 
     stepsPlayed: 0,
     stepsCapped: 0,         // others' steps left silent by the cap
@@ -118,11 +141,11 @@
     };
   }
 
-  function walkerFor(tokenId) {
-    let w = state.walkers.get(tokenId);
+  function walkerFor(tokenId, map = state.walkers) {
+    let w = map.get(tokenId);
     if (!w) {
       w = newWalker();
-      state.walkers.set(tokenId, w);
+      map.set(tokenId, w);
     }
     return w;
   }
@@ -296,14 +319,15 @@
     if (gain <= 0) return;
     if (isSuppressed()) return;
     if (token.document?.hidden || token.visible === false) return;
+    if (Number(token.document?.alpha ?? 1) <= 0.05) return;
 
     const surface = resolveSurfaceAt(centreOf(token), token.document?.elevation ?? 0);
     if (surface) playStep(surface, w, gain);
   }
 
   // Follow one walker's drawn travel this frame. True when it takes a step.
-  function trackStride(token, now) {
-    const w = walkerFor(token.id);
+  function trackStride(token, now, map = state.walkers) {
+    const w = walkerFor(token.id, map);
 
     // token.x/y is the drawn position; the document can read the destination
     // for an instant while Foundry prepares a move.
@@ -360,6 +384,8 @@
       for (const id of [...state.walkers.keys()]) if (!live.has(id)) state.walkers.delete(id);
     }
 
+    tickCutscene(now, new Set(walkers.map(t => t.id)));
+
     const own = ownTokenId();
     const others = [];
     for (const token of walkers) {
@@ -385,6 +411,42 @@
     sound(others[0], walkerFor(others[0].id), othersGain(others[0], listener));
   }
 
+  // The middle of the screen, where a cutscene is watched from.
+  function screenCentre() {
+    const p = canvas?.stage?.pivot;
+    return p ? { x: p.x, y: p.y } : null;
+  }
+
+  // Tokens an event is walking: their strides, and one shared beat.
+  function tickCutscene(now, walkerIds) {
+    if (!state.cutscene.size) return;
+    const grid = canvas.dimensions?.size || 100;
+    const here = screenCentre();
+    const stepped = [];
+    for (const [id, w] of state.cutscene) {
+      const token = canvas.tokens?.get(id);
+      // Gone, now heard as the party / a camp member, or long at rest: forget it.
+      if (!token || walkerIds.has(id) || (!w.walking && w.lastMoveAt && (now - w.lastMoveAt) > CUTSCENE_FORGET_MS)) {
+        state.cutscene.delete(id);
+        continue;
+      }
+      if (!trackStride(token, now, state.cutscene)) continue;
+      if (token.document?.hidden || token.visible === false || Number(token.document?.alpha ?? 1) <= 0.05) continue;
+      const c = centreOf(token);
+      stepped.push({ id, token, dist: here ? Math.hypot(c.x - here.x, c.y - here.y) : 0 });
+    }
+    const heard = RULES.pickSharedStep(stepped, now, state.lastCutsceneStepAt, CUTSCENE_GAP_MS);
+    if (!heard) {
+      state.stepsCapped += stepped.length;
+      return;
+    }
+    state.lastCutsceneStepAt = now;
+    state.stepsCapped += stepped.length - 1;
+    const pick = stepped.find(s => s.id === heard);
+    const gain = CUTSCENE_GAIN * RULES.distanceGain(pick.dist / grid, OTHERS_NEAR_GRIDS, OTHERS_FAR_GRIDS, OTHERS_FAR_GAIN);
+    sound(pick.token, state.cutscene.get(heard), gain);
+  }
+
   function attachTicker() {
     if (state.tickerFn || !canvas?.app?.ticker) return;
     state.tickerFn = tick;
@@ -401,6 +463,7 @@
     state.campWalkerIds = null;
     state.camp = sceneIsCamp(canvas?.scene);
     state.walkers.clear();
+    state.cutscene.clear();
   }
 
   function preloadSceneSounds() {
@@ -509,7 +572,15 @@
   // A move applied without animation (door warp, teleport, GM placement) puts
   // the token somewhere new in one frame; it is not a walk.
   Hooks.on("updateToken", (doc, change, options) => {
-    const w = state.walkers.get(doc.id);
+    // An event walks a token: hear its steps (the party token and camp
+    // members already are heard; tickCutscene drops them from this list).
+    if (state.enabled && doc.parent?.id === canvas?.scene?.id && doc.object && !state.cutscene.has(doc.id)
+      && RULES.isEventWalk(change, options)
+      && RULES.stepsOnEventWalk(doc.flags, game.actors?.get(doc.actorId ?? "")?.prototypeToken?.flags)) {
+      walkerFor(doc.id, state.cutscene);
+    }
+
+    const w = state.walkers.get(doc.id) ?? state.cutscene.get(doc.id);
     if (!w) return;
     if (!("x" in change) && !("y" in change)) return;
     if (options?.animate === false || options?.teleport === true) {
