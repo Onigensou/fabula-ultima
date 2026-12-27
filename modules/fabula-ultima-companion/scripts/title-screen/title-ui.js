@@ -257,6 +257,19 @@
 
     // ── Actions ─────────────────────────────────────────────────────────────────
 
+    /** Redraw the menu in place, keeping the focused entry. New Game's greyed state depends on who is
+    *  connected (a GM must be there to run it), so a GM joining or leaving after the menu drew must
+    *  update it (Oni 12-27: a player tab opened before the GM's stayed greyed). */
+    refreshMenu() {
+      if (!this._el || this._screen !== "menu") return;
+      const items = menuItems();
+      const id = MENU_ITEMS[this._focus]?.id;
+      let i = items.findIndex((m) => m.id === id && !m.stub);
+      if (i < 0) i = items.findIndex((m) => !m.stub);
+      this._focus = Math.max(0, i);
+      this._render();
+    }
+
     _advanceToMenu() {
       sfx("anyKey");
       this._screen = "menu";
@@ -290,6 +303,10 @@
   }
 
   TS.UI = new TitleUI();
+
+  // Who is connected decides New Game's greyed state: redraw when a user comes or goes. The short delay
+  // lets Foundry finish updating user.active first.
+  Hooks.on("userConnected", () => setTimeout(() => TS.UI?.refreshMenu?.(), 300));
 
   console.debug(TAG, "UI loaded.");
 })();
