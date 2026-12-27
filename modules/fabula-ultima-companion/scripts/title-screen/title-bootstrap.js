@@ -38,6 +38,7 @@
       TS.UI.close();
       TS.Stage?.leave?.();
       if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
+      TS.LobbyUI?.close?.({ why: "scene" });
     }
   });
 
@@ -45,6 +46,7 @@
     TS.UI.close();
     TS.Stage?.leave?.();
     if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
+    TS.LobbyUI?.close?.({ why: "scene" });
     TS.Socket.resetVotes();
   });
 
@@ -57,6 +59,7 @@
       TS.UI.close();
       TS.Stage?.leave?.();
       if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
+      TS.LobbyUI?.close?.({ why: "scene" });
     }
   });
 

@@ -24,7 +24,10 @@
     NEW_GAME_GO:       "TITLE_NEW_GAME_GO",        // GM       → all    (New Game: zoom, then curtain)
     NEW_GAME_ABORT:    "TITLE_NEW_GAME_ABORT",     // GM       → all    (New Game failed: back to the menu)
     NEW_GAME_CURTAIN_DOWN: "TITLE_NEW_GAME_CURTAIN_DOWN", // GM → all (the opening stopped: lift the curtain)
-    NEW_GAME_REQUEST:  "TITLE_NEW_GAME_REQUEST",   // player   → socket (primary GM starts New Game)
+    NEW_GAME_REQUEST:  "TITLE_NEW_GAME_REQUEST",   // player   → socket (primary GM starts New Game; no-lobby path)
+    LOBBY_REQ:         "TITLE_LOBBY_REQ",          // any user → primary GM (party lobby: open/pick/ready/force…)
+    LOBBY_STATE:       "TITLE_LOBBY_STATE",        // GM       → all    (the lobby as it stands)
+    LOBBY_DENY:        "TITLE_LOBBY_DENY",         // GM       → one user (a request refused, and why)
   });
 
   console.debug("[TitleScreen] Constants loaded.");

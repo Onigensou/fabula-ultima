@@ -6,7 +6,7 @@
 //
 //   "pressany" → (any key / click) → "menu"
 //   "menu"     → Load Game         → TitleScreen.LoadUI.open()
-//   "menu"     → New Game          → TitleScreen.NewGame.start() (an opening cutscene; else a stub)
+//   "menu"     → New Game          → TitleScreen.NewGame.choose() (the party lobby / an opening cutscene; else a stub)
 //   "menu"     → Options           → placeholder stub
 //   "menu"     → Quit              → TitleScreen.QuitUI.open()
 //   "menu"     → ESC               → "pressany"
@@ -217,6 +217,7 @@
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
 
       if (TS.QuitUI?._el) return;
+      if (TS.LobbyUI?.isOpen) return;   // the New Game lobby reads its own keys (title-lobby-ui.js)
 
       if (this._screen === "pressany") {
         if (TS.LoadUI?._el) return;

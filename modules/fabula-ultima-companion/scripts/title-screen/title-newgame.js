@@ -25,7 +25,14 @@
 // New Game first asks (the title's parchment panel), then, under the white
 // curtain, resets the story state from that file before the opening plays.
 // Without the file the opening plays on the world as it stands. Save slots are
-// never touched. Character creation / party lobby = M3.
+// never touched.
+//
+// Party lobby (title-lobby.js, 12-27): where the lobby runs, New Game opens it
+// on every client instead (anyone may press it while a GM is connected); when
+// every seated player is Ready (or the GM forces) the host calls
+// start({ party }) and the seats are written into the party database under the
+// curtain. Without the lobby the older paths stay: the primary GM starts, or a
+// lone player asks the primary GM (NEW_GAME_REQUEST).
 // ============================================================================
 (() => {
   const TS  = globalThis.TitleScreen ??= {};
@@ -55,7 +62,14 @@
   }
   const gmConnected = () => (globalThis.game?.users?.some?.((u) => u.isGM && u.active) ?? false);
   const otherPlayers = () => (globalThis.game?.users?.filter?.((u) => !u.isGM && u.active && u.id !== globalThis.game?.user?.id)?.length ?? 0);
-  const canPress = () => mayStart(opening(), isPrimaryGM()) || mayRequest(opening(), globalThis.game?.user?.isGM, gmConnected(), otherPlayers());
+  /** With the party lobby (title-lobby.js): anyone may open it, GM or player, while a GM is connected. Plain, for the tests. */
+  function mayOpenLobby(opening, lobby, gmConnected) {
+    return !!opening && lobby === true && gmConnected === true;
+  }
+  const lobbyOn = () => TS.Lobby?.enabled?.() === true;
+  const canPress = () => lobbyOn()
+    ? mayOpenLobby(opening(), true, gmConnected())
+    : (mayStart(opening(), isPrimaryGM()) || mayRequest(opening(), globalThis.game?.user?.isGM, gmConnected(), otherPlayers()));
 
   /** The event tile for an opening on its scene: the cutscene port's tag. Plain, for the tests. */
   function findEventTile(scene, eventId) {
@@ -120,6 +134,8 @@
   let running = false;
   /** Title menu: ask first when New Game will reset the world (a clean-start file exists). */
   async function choose() {
+    // The party lobby (Mistilteinn): New Game opens it on every client; Ready there is the consent.
+    if (lobbyOn()) return TS.Lobby.openFromMenu();
     // A player: confirm on this client, then the primary GM runs it (no second question there).
     if (!mayStart(opening(), isPrimaryGM()) && mayRequest(opening(), globalThis.game?.user?.isGM, gmConnected(), otherPlayers())) {
       const send = () => { broadcast(TS.MSG.NEW_GAME_REQUEST); return { ok: true, requested: true }; };
@@ -134,7 +150,7 @@
     return { ok: true, asked: true };
   }
 
-  async function start({ clean = true } = {}) {
+  async function start({ clean = true, party = null } = {}) {
     const o = opening();
     if (!mayStart(o, isPrimaryGM()) || running) return { ok: false, reason: running ? "running" : "notAvailable" };
     const scene = game.scenes.getName(o.scene) ?? game.scenes.get(o.scene);
@@ -156,6 +172,8 @@
         console.log(TAG, "stopping the battle still running");
         try { await bd.stop({ reason: "new game" }); } catch (e) { console.warn(TAG, "battle stop failed", e); }
       }
+      // Under the white curtain: the lobby's seats become the party (title-lobby.js).
+      if (party) await TS.Lobby.applyParty(party);
       // Under the white curtain: the story starts over from the baked file.
       let cleanStart = null;
       if (clean && globalThis.FU?.CleanStart) {
@@ -197,6 +215,7 @@
 
   TS.NewGame = {
     available: () => canPress(),
+    opening: () => opening(),
     start,
     choose,
     // listener (all clients); the primary GM runs its own side in start()
@@ -215,7 +234,7 @@
         }
       });
     },
-    _test: { openingOf, mayStart, mayRequest, findEventTile },
+    _test: { openingOf, mayStart, mayRequest, mayOpenLobby, findEventTile },
   };
 
   Hooks.once("ready", () => TS.NewGame.setup());
