@@ -9,7 +9,7 @@
 
 // The event file pulls in the tutorial + sim modules, which hook Foundry on load: stub just enough.
 globalThis.Hooks ??= { once() {}, on() {}, off() {}, callAll() {} };
-const { helpGainedInRound, clockIsFull, cardForTurn, CARDS, HELP_DL, HELP_CAP_PER_ROUND, CLOCK_SECTIONS, footToScene, BOARD, LINES, linesAt, lineMessage } = await import("./free-the-carriage.js");
+const { helpGainedInRound, helpGateReason, HELP_CAP_REASON, clockIsFull, cardForTurn, CARDS, HELP_DL, HELP_CAP_PER_ROUND, CLOCK_SECTIONS, footToScene, BOARD, LINES, linesAt, lineMessage } = await import("./free-the-carriage.js");
 const { HELP_DRIVER, HELP_DL: ITEM_DL } = await import("../../../data-migrations/2026-12-24-cs001-ravenfall-battle.js");
 
 let pass = 0, fail = 0;
@@ -25,6 +25,9 @@ const h = (cause, delta = 1) => ({ cause, delta });
 eq("no help yet", helpGainedInRound([], 1), 0);
 eq("round-end ticks are not help", helpGainedInRound([h("The coachman keeps working")], 1), 0);
 eq("two helps in round 1", helpGainedInRound([h("help:r1:1"), h("help:r1:2")], 1), 2);
+eq("help open below the cap", helpGateReason([h("help:r1:1")], 1), null);
+eq("help dimmed at the cap", helpGateReason([h("help:r1:1"), h("help:r1:2")], 1), HELP_CAP_REASON);
+eq("a new round reopens help", helpGateReason([h("help:r1:1"), h("help:r1:2")], 2), null);
 eq("last round's help does not count", helpGainedInRound([h("help:r1:1"), h("help:r1:2")], 2), 0);
 eq("r1 does not match r11", helpGainedInRound([h("help:r11:1")], 1), 0);
 eq("a zero-delta entry is not a gain", helpGainedInRound([h("help:r2:1", 0)], 2), 0);
@@ -42,9 +45,9 @@ eq("first PC turn: actions", cardForTurn({ side: "party", pcTurns: 0, shown: ["o
 eq("first enemy turn: damage", cardForTurn({ side: "enemy", pcTurns: 1, shown: ["objective", "actions"] }), "damage");
 eq("enemy first: damage before actions", cardForTurn({ side: "enemy", pcTurns: 0, shown: ["objective"] }), "damage");
 eq("second PC turn: defence", cardForTurn({ side: "party", pcTurns: 1, shown: ["actions", "damage"] }), "defence");
-eq("third PC turn: help", cardForTurn({ side: "party", pcTurns: 2, shown: [] }), "help");
-eq("fourth PC turn: kit", cardForTurn({ side: "party", pcTurns: 3, shown: [] }), "kit");
-eq("fifth PC turn: nothing", cardForTurn({ side: "party", pcTurns: 4, shown: [] }), null);
+eq("third PC turn: kit (help is shown at the start)", cardForTurn({ side: "party", pcTurns: 2, shown: [] }), "kit");
+eq("fourth PC turn: nothing", cardForTurn({ side: "party", pcTurns: 3, shown: [] }), null);
+eq("help is never a turn card", [0, 1, 2, 3, 4].map((n) => cardForTurn({ side: "party", pcTurns: n, shown: [] })).includes("help"), false);
 eq("second enemy turn: nothing", cardForTurn({ side: "enemy", pcTurns: 2, shown: ["damage"] }), null);
 eq("a shown card never repeats", cardForTurn({ side: "party", pcTurns: 0, shown: ["actions"] }), null);
 eq("unknown side: nothing", cardForTurn({ side: null, pcTurns: 0, shown: [] }), null);

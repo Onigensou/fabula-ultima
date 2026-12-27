@@ -15,7 +15,7 @@
 //
 // Tutorial cards (r10: the game's System Tutorial template, text only) teach a new
 // player one idea at a time, at the moment it matters: the objective at the start,
-// then actions / damage / defence / help / kit across round 1, the clock tick at
+// then actions / damage / defence / kit across round 1, the clock tick at
 // the end of round 1, and the win card when the clock fills. Each card waits for
 // the acting player (else the Main Controller), with a timeout so a missing player
 // never stalls the fight. Sims skip the cards.
@@ -23,6 +23,10 @@
 // In-battle lines (mockup T1–T3): the Coachman and Roland speak in the battle's speech
 // box (FU.SystemMessage, a name plate with no battler), once each: T1 after the objective
 // card, T2 just before the Help card, T3 after the round-1 tick. Text lives in LINES below.
+// The Help card (with T2) follows the objective card at the start, before any PC acts (Oni 12-27:
+// shown on the third PC turn, a player who already knew Help could spend the round's 2 Helps first,
+// then the Coachman asked for a third that gained nothing). Once the round's Help cap is reached,
+// Help the Driver is dimmed in the Objective list for the rest of the round (objectiveGate below).
 //
 // Mistilteinn only: registered on init in the "mistilteinn" game profile, so the
 // Dragonslayer Scene Config dropdown and sim panel never list it.
@@ -133,6 +137,12 @@ export function footToScene({ x, y }) {
 
 // ── Pure rules (exported for the bare-Node harness) ─────────────────────────
 
+/** Why Help the Driver is unusable right now, or null: the round's Help cap is reached. */
+export const HELP_CAP_REASON = "The wheel won't budge any further this round.";
+export function helpGateReason(history, round) {
+  return helpGainedInRound(history, round) >= HELP_CAP_PER_ROUND ? HELP_CAP_REASON : null;
+}
+
 /** Help sections already gained in `round`, read from the clock's history. */
 export function helpGainedInRound(history, round) {
   const pre = `${HELP_CAUSE}:r${round}:`;
@@ -156,7 +166,7 @@ export function cardForTurn({ side, pcTurns = 0, shown = [] } = {}) {
   const has = (k) => shown.includes(k);
   if (side === "enemy") return has("damage") ? null : "damage";
   if (side !== "party") return null;
-  const order = ["actions", "defence", "help", "kit"];
+  const order = ["actions", "defence", "kit"];   // "help" is shown at the start, after the objective card
   const want = order[pcTurns] ?? null;
   return want && !has(want) ? want : null;
 }
@@ -268,6 +278,16 @@ function register() {
 
     objectives: { grant: ["help_driver"], deny: ["clock", "run"] },
 
+    // Dims Help the Driver in the Objective list once this round's Help cap is reached, so nobody
+    // spends a turn on a Help that can't gain anything (read by battle-director/objectives.js).
+    objectiveGate(item, _actor, director) {
+      const isHelp = item?.flags?.[M]?.coreAction === "objective:help_driver" || /help the driver/i.test(String(item?.name ?? ""));
+      if (!isHelp) return null;
+      const clock = ourClock();
+      if (!clock) return null;
+      return helpGateReason(clock.history, Number(director?.dCombat?.round) || 0);
+    },
+
     ruling: {
       color: "#8a6d3b",
       line: "Fill the Free the Carriage clock to win.",
@@ -307,6 +327,7 @@ function register() {
       await writeTut(ctx, { combatId: combatIdOf(ctx), shown: [], said: [], pcTurns: 0 });
       await showCard(ctx, "objective");
       await sayLines(ctx, "start");
+      await showCard(ctx, "help");   // T2 + the Help card, before any PC acts
     },
 
     async onTurnStart(ctx) {

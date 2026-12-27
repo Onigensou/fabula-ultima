@@ -211,6 +211,21 @@ function gateReasonFor(item, actor) {
   return objectiveMeta(item, "objectiveGateReason", "objective_gate_reason") || "Unavailable";
 }
 
+// The scene's conflict event may dim an option for the moment (`objectiveGate(item, actor, director)`
+// returns a reason, or null when usable): Free the Carriage dims Help the Driver once the round's
+// Help cap is reached. Shown dimmed with the reason, like a gate formula.
+function eventGateFor(item, actor, director) {
+  try {
+    const fn = activeConflictEvent(director)?.event?.objectiveGate;
+    if (typeof fn !== "function") return null;
+    const r = fn(item, actor, director);
+    return r ? String(r) : null;
+  } catch (e) {
+    warn(`objectives: conflict-event gate on "${item?.name}" threw — treating as open`, e);
+    return null;
+  }
+}
+
 function costInfoFor(item, actor) {
   const raw = String(item?.system?.props?.cost ?? "").trim();
   if (!raw) return { label: "", reason: null };
@@ -300,7 +315,7 @@ export function collectObjectives({ actor, director = null } = {}) {
     // `objectiveHide`: a formula that, when TRUTHY, takes the option off this actor's list entirely (an option that can never
     // be right for them: the Tamer has Negotiate, so Help Negotiate is never theirs). An explicit grant still shows it.
     if (!(named(grants) || named(plan.grant)) && hiddenFor(item, actor)) continue;
-    const gate = named(plan.allow) ? null : gateReasonFor(item, actor);
+    const gate = named(plan.allow) ? null : (gateReasonFor(item, actor) ?? eventGateFor(item, actor, director));
     const cost = costInfoFor(item, actor);
     rows.push({
       id,
