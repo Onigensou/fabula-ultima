@@ -44,6 +44,8 @@ function sleeping() {
   try { return !!C?.PHASE && C.State?.getPhase?.() === C.PHASE.SLEEPING; } catch { return false; }
 }
 
+const isTitle = (scene = game.scenes?.active) => scene?.flags?.[MOD]?.oniFabula?.general?.sceneMode === "title";
+
 function findSound(name) {
   for (const p of game.playlists ?? []) {
     const s = p.sounds.getName(name);
@@ -62,6 +64,18 @@ async function reconcile(reason = "", fromPeriod = null) {
   if (!S.enabled || !S.content || !isActingGM()) return;
   if (S.busy) { schedule(reason, 300, fromPeriod); return; }
   if (eventRunning() || battleActive() || sleeping()) return;
+  // The title screen plays its own theme (title-stage.js, outside the playlists): a field
+  // track still playing from the last scene would sound under it (Oni 12-27). Stop them.
+  if (isTitle()) {
+    const playing = [];
+    for (const p of game.playlists) for (const s of p.sounds) if (s.playing && channelOf(s) === "music") playing.push(s);
+    if (!playing.length) return;
+    S.busy = true;
+    try { for (const s of playing) await s.update({ playing: false }); log(`${reason || "reconcile"}: title screen, stopped ${playing.map((s) => s.name).join(", ")}`); }
+    catch (e) { warn("title stop failed:", e); }
+    finally { S.busy = false; }
+    return;
+  }
   const name = wanted();
   if (!name) return;
   // A clock change only matters when it changes the track. The camp rest moves the

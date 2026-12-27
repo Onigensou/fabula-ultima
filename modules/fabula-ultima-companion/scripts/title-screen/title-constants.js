@@ -24,6 +24,7 @@
     NEW_GAME_GO:       "TITLE_NEW_GAME_GO",        // GM       → all    (New Game: zoom, then curtain)
     NEW_GAME_ABORT:    "TITLE_NEW_GAME_ABORT",     // GM       → all    (New Game failed: back to the menu)
     NEW_GAME_CURTAIN_DOWN: "TITLE_NEW_GAME_CURTAIN_DOWN", // GM → all (the opening stopped: lift the curtain)
+    NEW_GAME_REQUEST:  "TITLE_NEW_GAME_REQUEST",   // player   → socket (primary GM starts New Game)
   });
 
   console.debug("[TitleScreen] Constants loaded.");

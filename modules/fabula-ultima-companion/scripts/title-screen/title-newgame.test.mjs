@@ -35,7 +35,7 @@ function load(profile, primaryGM) {
 const mist = load("mistilteinn", true);
 eq("mistilteinn opening", mist.NewGame._test.openingOf(mist.Stage.spec()), { scene: "R00 Ravenfall Bridge", event: "cs001-opening" });
 eq("primary GM may start", mist.NewGame.available(), true);
-eq("player may not start", load("mistilteinn", false).NewGame.available(), false);
+eq("player with no GM connected may not start", load("mistilteinn", false).NewGame.available(), false);
 
 // Dragonslayer: no stage, no opening, New Game stays the stub
 const ds = load("dragonslayer", true);
@@ -56,6 +56,14 @@ const scene = { tiles: [
 eq("tile by port tag", findEventTile(scene, "cs001-opening")?.id, "t3");
 eq("no tagged tile", findEventTile(scene, "nope"), null);
 eq("no scene", findEventTile(null, "cs001-opening"), null);
+// a player's New Game asks the primary GM (Oni 12-27)
+const { mayRequest } = mist.NewGame._test;
+const op = { scene: "a", event: "b" };
+eq("player + GM connected may request", mayRequest(op, false, true), true);
+eq("player, no GM connected: greyed", mayRequest(op, false, false), false);
+eq("a GM never requests (runs or stays greyed)", mayRequest(op, true, true), false);
+eq("no opening: no request", mayRequest(null, false, true), false);
+eq("another player connected: greyed until the party vote exists", mayRequest(op, false, true, 1), false);
 
 console.log(`title-newgame: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

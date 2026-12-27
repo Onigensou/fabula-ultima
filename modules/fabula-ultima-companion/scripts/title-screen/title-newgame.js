@@ -2,8 +2,9 @@
 // Title Screen — New Game (a game profile's opening cutscene)
 //
 // A title stage (title-stage.js) may name its opening: { scene, event }. Then
-// "New Game" on the title menu is live for the primary GM (greyed for everyone
-// else) and plays it:
+// "New Game" on the title menu plays it. The primary GM runs it; a player's New
+// Game (confirmed on their own screen) asks the primary GM to run it (greyed when
+// no GM is connected):
 //   1. every client: the title zooms into town and fades to white (Stage.enter,
 //      the same zoom a loaded save gets);
 //   2. at full white every client puts up a white curtain, so the scene change
@@ -40,10 +41,21 @@
     return o && typeof o.scene === "string" && o.scene && typeof o.event === "string" && o.event ? { scene: o.scene, event: o.event } : null;
   }
 
-  /** Whether this client may press New Game. Plain, for the tests. */
+  /** Whether this client runs New Game itself (the primary GM). Plain, for the tests. */
   function mayStart(opening, primaryGM) {
     return !!opening && primaryGM === true;
   }
+
+  /** Whether a player may press New Game: it asks the primary GM to run it (Oni 12-27: a menu a
+   *  player must operate works on THEIR client). Needs a connected GM, and for now ONLY a lone player
+   *  (the solo test case): with other players connected one player must not reset everyone's story;
+   *  the party vote / character-pick lobby replaces this. Plain, for the tests. */
+  function mayRequest(opening, isGM, gmConnected, otherPlayers = 0) {
+    return !!opening && isGM !== true && gmConnected === true && otherPlayers === 0;
+  }
+  const gmConnected = () => (globalThis.game?.users?.some?.((u) => u.isGM && u.active) ?? false);
+  const otherPlayers = () => (globalThis.game?.users?.filter?.((u) => !u.isGM && u.active && u.id !== globalThis.game?.user?.id)?.length ?? 0);
+  const canPress = () => mayStart(opening(), isPrimaryGM()) || mayRequest(opening(), globalThis.game?.user?.isGM, gmConnected(), otherPlayers());
 
   /** The event tile for an opening on its scene: the cutscene port's tag. Plain, for the tests. */
   function findEventTile(scene, eventId) {
@@ -108,6 +120,13 @@
   let running = false;
   /** Title menu: ask first when New Game will reset the world (a clean-start file exists). */
   async function choose() {
+    // A player: confirm on this client, then the primary GM runs it (no second question there).
+    if (!mayStart(opening(), isPrimaryGM()) && mayRequest(opening(), globalThis.game?.user?.isGM, gmConnected(), otherPlayers())) {
+      const send = () => { broadcast(TS.MSG.NEW_GAME_REQUEST); return { ok: true, requested: true }; };
+      if (!TS.ConfirmUI) return send();
+      TS.ConfirmUI.open({ title: "NEW GAME", sub: "STORY PROGRESS IN THIS WORLD STARTS OVER.<br>SAVE SLOTS ARE KEPT.", onConfirm: () => send() });
+      return { ok: true, asked: true };
+    }
     if (!mayStart(opening(), isPrimaryGM()) || running) return start();
     const has = await globalThis.FU?.CleanStart?.has?.().catch(() => false);
     if (!has || !TS.ConfirmUI) return start();
@@ -177,7 +196,7 @@
   }
 
   TS.NewGame = {
-    available: () => mayStart(opening(), isPrimaryGM()),
+    available: () => canPress(),
     start,
     choose,
     // listener (all clients); the primary GM runs its own side in start()
@@ -189,9 +208,14 @@
         if (type === TS.MSG.NEW_GAME_GO) onGo();
         else if (type === TS.MSG.NEW_GAME_ABORT) onAbort();
         else if (type === TS.MSG.NEW_GAME_CURTAIN_DOWN) dropCurtain("event stopped");
+        else if (type === TS.MSG.NEW_GAME_REQUEST && isPrimaryGM()) {
+          // the player already confirmed on their own client
+          console.log(TAG, "New Game requested by a player");
+          start();
+        }
       });
     },
-    _test: { openingOf, mayStart, findEventTile },
+    _test: { openingOf, mayStart, mayRequest, findEventTile },
   };
 
   Hooks.once("ready", () => TS.NewGame.setup());
