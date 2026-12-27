@@ -258,6 +258,34 @@ check("event end: camera glides back and is released", holds.some(([k]) => k ===
   runs.length = 0;
   await pan.execute({ ...row, zoomFrame: false, pastEdge: true }, { tileId: "tile1" });
   check("past the edge means nothing without the 1920 x 1080 frame", !("pastEdge" in runs[0].data));
+
+  // A player's camera is fenced in by the camera authority: here, a pan cannot go left of 240 while the fence is up.
+  let held = 0, openings = 0;
+  const freePan = canvas.pan;
+  canvas.pan = function (v) { return freePan.call(this, held > 0 ? v : { ...v, x: Math.max(240, v.x) }); };
+  globalThis.FUCompanion = { api: { cameraAuthority: { suspend: () => { held++; openings++; }, resume: () => { held = Math.max(0, held - 1); } } } };
+  runCleanups("tile1"); for (let i = 0; i < 80; i++) canvas.app.ticker.frame(1000 / 60);
+  const msg = { mode: "token", name: "Sheep", zoom: 4, zoomFrame: true, durationMs: 0 };
+  openings = 0;
+  send("camera.pan", msg);
+  check("the fence: a framed pan never opens it", openings === 0 && near(canvas.stage.pivot.x, 240, 0.01));
+  send("camera.pan", { ...msg, pastEdge: true });
+  check("the fence: a past-the-edge pan steps over it and closes it again", near(canvas.stage.pivot.x, 150, 0.01) && openings > 0 && held === 0, JSON.stringify({ x: canvas.stage.pivot.x, openings, held }));
+  send("camera.pan", { ...msg, durationMs: 500 });
+  canvas.app.ticker.frame(1000 / 60);
+  check("the fence: still open while the camera glides back", canvas.stage.pivot.x < 155, String(canvas.stage.pivot.x));
+  for (let i = 0; i < 40; i++) canvas.app.ticker.frame(1000 / 60);
+  openings = 0;
+  send("camera.pan", { ...msg, zoomFrame: false });
+  check("the fence: up again for every later pan of the event", openings === 0 && near(canvas.stage.pivot.x, 240, 0.01), String(canvas.stage.pivot.x));
+  send("camera.pan", { ...msg, pastEdge: true });
+  send("camera.pan", { ...msg, zoomFrame: false, durationMs: 200 });
+  for (let i = 0; i < 20; i++) canvas.app.ticker.frame(1000 / 60);
+  openings = 0;
+  send("camera.pan", { ...msg, zoomFrame: false });
+  check("the fence: a row without the frame closes it too, once it has arrived", openings === 0 && held === 0);
+  canvas.pan = freePan;
+  delete globalThis.FUCompanion;
   canvas.tokens.placeables.splice(canvas.tokens.placeables.indexOf(sheep), 1);
   runCleanups("tile1"); for (let i = 0; i < 80; i++) canvas.app.ticker.frame(1000 / 60);
 }

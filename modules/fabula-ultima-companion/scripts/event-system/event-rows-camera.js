@@ -301,8 +301,17 @@
     }
   }
 
+  // A player's camera is also fenced in by the camera authority (every pan runs
+  // through its clamp). A row that asked to go past the map's edge steps over
+  // that fence for its own pans only, one pan at a time.
   function applyView(v) {
-    try { canvas.pan(framed(v)); } catch (_) {}
+    const fence = view?.loose === true ? globalThis.FUCompanion?.api?.cameraAuthority : null;
+    const open = typeof fence?.suspend === "function" && typeof fence?.resume === "function";
+    if (open) fence.suspend();
+    try { canvas.pan(framed(v)); } catch (_) {
+    } finally {
+      if (open) fence.resume();
+    }
   }
 
   // While a framed row has the camera, the view stays on the image.
@@ -454,6 +463,7 @@
     if (pastEdge) view.loose = true;
     view.framed = data.zoomFrame === true && !pastEdge;
     if (data.mode === "token" && data.follow === true) {
+      if (!pastEdge) view.loose = false;
       followToken(data, durationMs);
       return;
     }
@@ -466,7 +476,7 @@
       glideTo(target, durationMs, () => { if (view) { view.framed = true; view.loose = false; } }, data.motion);
       return;
     }
-    glideTo(target, durationMs, null, data.motion);
+    glideTo(target, durationMs, back && !pastEdge ? () => { if (view) view.loose = false; } : null, data.motion);
   });
 
   // ------------------------------------------------------------
