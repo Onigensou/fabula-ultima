@@ -475,7 +475,7 @@
     type: "playBGM",
     label: "Play BGM",
     category: "Audio",
-    defaultData: { type: "playBGM", track: "", untilEnd: true },
+    defaultData: { type: "playBGM", track: "", untilEnd: true, handOver: false },
     summary: (row) => String(row?.track ?? ""),
     mediaOf: (row) => [`bgm:${String(row?.track ?? "").trim()}`],
     execute: async (row, context) => {
@@ -486,6 +486,15 @@
       }
 
       await startBgm(sound);
+
+      // The map's own music coming back after a Stop BGM by name (a held silence, then another track): from here on
+      // it is the map's again. Kept as "the event's track", the next event's Play BGM would believe nothing was
+      // playing before it and leave the map silent afterwards.
+      if (row?.handOver === true) {
+        bgmNow = null;
+        Client.removeCleanup(context?.tileId, "bgm.track");
+        return { ok: true, type: "playBGM", handedOver: true };
+      }
 
       // Also covers the GM pressing End, so a track never outlives its event.
       if (row?.untilEnd !== false) {
@@ -506,12 +515,15 @@
       ),
       kit.field(
         "",
-        `<label><input type="checkbox" class="oni-event-row-bgm-until-end" ${row.untilEnd !== false ? "checked" : ""} /> stop it when the event ends</label>`
+        `<label><input type="checkbox" class="oni-event-row-bgm-until-end" ${row.untilEnd !== false ? "checked" : ""} /> stop it when the event ends</label>
+         <label><input type="checkbox" class="oni-event-row-bgm-hand-over" ${row.handOver === true ? "checked" : ""} /> this is the map's own music coming back</label>`,
+        "The second: the event lets go of the track at once and it plays on. For a map track an earlier Stop BGM faded out."
       )
     ),
     collectFields: (rowEl, kit) => ({
       track: kit.readText(rowEl, ".oni-event-row-bgm-track", "").trim(),
-      untilEnd: !!kit.own(rowEl, ".oni-event-row-bgm-until-end")?.checked
+      untilEnd: !!kit.own(rowEl, ".oni-event-row-bgm-until-end")?.checked,
+      handOver: !!kit.own(rowEl, ".oni-event-row-bgm-hand-over")?.checked
     })
   });
 

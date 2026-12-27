@@ -120,5 +120,28 @@ runs.length = 0;
 await play.execute({ src: "fx/Dust.webm", where: "screen", wait: false }, { tileId: "t1" });
 check("an old row without speed sends 1", runs[0]?.data?.speed === 1);
 
+// --- Play BGM: the map's own music coming back ---------------------------------
+{
+  const list = { id: "p", channel: "music" };
+  const S = (id, name) => ({ id, name, playing: false, parent: list });
+  const hall = S("h", "Hall"), mystery = S("m", "Mystery"), later = S("l", "Later");
+  list.sounds = Object.assign([hall, mystery, later], { getName: (n) => list.sounds.find(s => s.name === n), get: (id) => list.sounds.find(s => s.id === id) });
+  list.playSound = async (s) => { s.playing = true; }; list.stopSound = async (s) => { s.playing = false; };
+  globalThis.game = { playlists: Object.assign([list], { get: () => list }) };
+  const bgm = def("playBGM"), stop = def("stopBGM"), ctx = { tileId: "t9" };
+  const now = () => list.sounds.filter(s => s.playing).map(s => s.name).join();
+  const confession = async (handOver) => {
+    list.sounds.forEach(s => { s.playing = false; }); hall.playing = true;
+    await stop.execute({ track: "Hall", seconds: 0, wait: true }, ctx); const silent = now();
+    await bgm.execute({ track: "Mystery" }, ctx); const mid = now();
+    await stop.execute({ track: "Mystery", seconds: 0, wait: true }, ctx);
+    await bgm.execute({ track: "Hall", untilEnd: false, handOver }, ctx); const back = now();
+    await bgm.execute({ track: "Later" }, ctx); await stop.execute({ track: "", seconds: 0, wait: true }, ctx);   // the next event on this map
+    return [silent, mid, back, now()];
+  };
+  check("Play BGM handed over: silence, the event's track, the map's music, and the next event gives it back",
+    JSON.stringify(await confession(true)) === JSON.stringify(["", "Mystery", "Hall", "Hall"]), JSON.stringify(await confession(true)));
+}
+
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
 process.exit(fail ? 1 : 0);
