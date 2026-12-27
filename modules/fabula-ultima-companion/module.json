@@ -704,7 +704,8 @@
     "scripts/map-system/arrival-layout.js",
     "scripts/title-screen/clean-start.js",
     "scripts/minimap/minimap.js",
-    "scripts/minimap/minimap-ui.js"
+    "scripts/minimap/minimap-ui.js",
+    "scripts/playtest-console/playtest-console.js"
   ],
   "styles": [
     "styles/style.css",

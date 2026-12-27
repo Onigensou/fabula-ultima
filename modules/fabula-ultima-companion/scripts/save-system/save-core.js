@@ -100,43 +100,9 @@
     _inFlight = "save";
     try {
       console.log(TAG, `Saving to slot ${slotId}…`);
-      const ctx = await buildContext();
-      console.debug(TAG, "context →", {
-        currentGame: ctx.currentGame?.name ?? "none",
-        partyActor:  ctx.partyActor?.name  ?? "none",
-        members:     ctx.memberUuids,
-      });
-
-      const data   = {};
-      const failed = [];
-      for (const ext of SS.getExtractors()) {
-        try {
-          data[ext.key] = await ext.extract(ctx);
-          console.debug(TAG, `  ✓ extracted [${ext.key}]`);
-        } catch (e) {
-          console.error(TAG, `  ✗ extract failed [${ext.key}]:`, e);
-          data[ext.key] = null;
-          failed.push(ext.key);
-        }
-      }
-
-      // A save with a null domain silently restores nothing for that domain on
-      // load. Refuse to write it rather than hand back a save that looks fine.
-      if (failed.length) {
-        const error = `extract failed: ${failed.join(", ")}`;
-        console.error(TAG, `Save aborted — ${error}`);
-        return { ok: false, error, failed };
-      }
-
-      const activeScene = game.scenes.active;
-      const gameName    = ctx.partyActor?.system?.props?.game_name ?? "Unknown";
-      const blob = {
-        version:   SS.SAVE_VERSION,
-        savedAt:   new Date().toISOString(),
-        label:     `${gameName} — ${activeScene?.name ?? "?"}`,
-        thumbnail: activeScene?.background?.src ?? "",
-        data,
-      };
+      const built = await _buildBlob();
+      if (!built.ok) return built;
+      const blob = built.blob;
 
       await SS.Storage.setSlot(slotId, blob);
       ui.notifications?.info?.(`[Save System] Saved to Slot ${slotId}: "${blob.label}"`);
@@ -145,6 +111,64 @@
     } finally {
       _inFlight = null;
     }
+  }
+
+  // The same save, kept in memory instead of written to a slot. For callers
+  // that store it elsewhere (the Mistilteinn playtest console's own snapshot
+  // folder): same guard, same extractors, same blob shape as a slot file.
+  async function capture() {
+    const blocked = _guard("save");
+    if (blocked) return { ok: false, error: blocked };
+
+    _inFlight = "save";
+    try {
+      return await _buildBlob();
+    } finally {
+      _inFlight = null;
+    }
+  }
+
+  // Runs every extractor; returns { ok: true, blob } or { ok: false, error, failed }.
+  async function _buildBlob() {
+    const ctx = await buildContext();
+    console.debug(TAG, "context →", {
+      currentGame: ctx.currentGame?.name ?? "none",
+      partyActor:  ctx.partyActor?.name  ?? "none",
+      members:     ctx.memberUuids,
+    });
+
+    const data   = {};
+    const failed = [];
+    for (const ext of SS.getExtractors()) {
+      try {
+        data[ext.key] = await ext.extract(ctx);
+        console.debug(TAG, `  ✓ extracted [${ext.key}]`);
+      } catch (e) {
+        console.error(TAG, `  ✗ extract failed [${ext.key}]:`, e);
+        data[ext.key] = null;
+        failed.push(ext.key);
+      }
+    }
+
+    // A save with a null domain silently restores nothing for that domain on
+    // load. Refuse to write it rather than hand back a save that looks fine.
+    if (failed.length) {
+      const error = `extract failed: ${failed.join(", ")}`;
+      console.error(TAG, `Save aborted — ${error}`);
+      return { ok: false, error, failed };
+    }
+
+    const activeScene = game.scenes.active;
+    const gameName    = ctx.partyActor?.system?.props?.game_name ?? "Unknown";
+    const blob = {
+      version:   SS.SAVE_VERSION,
+      savedAt:   new Date().toISOString(),
+      label:     `${gameName} — ${activeScene?.name ?? "?"}`,
+      thumbnail: activeScene?.background?.src ?? "",
+      data,
+    };
+
+    return { ok: true, blob };
   }
 
   // ── Load ───────────────────────────────────────────────────────────────────
@@ -168,6 +192,17 @@
   }
 
   async function load(slotId) {
+    return _load(slotId, () => SS.Storage.getSlotFull(slotId), { log: `slot ${slotId}`, ui: `Slot ${slotId}` });
+  }
+
+  // Load a blob the caller already holds (one made by capture()), through the
+  // same guard, timeout, clamp hold and extractor apply as a slot load. `name`
+  // stands in for "Slot N" in the log, the notification and _lastLoadReport.
+  async function restore(blob, name = "snapshot") {
+    return _load(name, async () => blob, { log: name, ui: name });
+  }
+
+  async function _load(reportId, getBlob, names) {
     const blocked = _guard("load");
     if (blocked) return { ok: false, error: blocked };
 
@@ -175,13 +210,13 @@
     // Pools, items and effects come back in stages: no HP/MP clamp meanwhile.
     const releaseClamp = globalThis.FUCompanionMaxPoolClamp?.hold?.() ?? (() => {});
     try {
-      const blob = await SS.Storage.getSlotFull(slotId);
+      const blob = await getBlob();
       if (!blob) return { ok: false, error: "empty slot" };
       if (blob.version > SS.SAVE_VERSION) {
         return { ok: false, error: `save version ${blob.version} not supported` };
       }
 
-      console.log(TAG, `Loading slot ${slotId}: "${blob.label}"…`);
+      console.log(TAG, `Loading ${names.log}: "${blob.label}"…`);
       const ctx = await buildContext();
       SS._diffReport = []; // per-actor embed diff summaries, filled during apply
       const loadStart = performance.now();
@@ -234,10 +269,10 @@
         console.warn(TAG, `Loaded with cosmetic misses: ${failedCosmetic.join(", ")}`);
         ui.notifications?.warn?.(`[Save System] Loaded — some visuals didn't fully restore: ${failedCosmetic.join(", ")}`);
       } else {
-        ui.notifications?.info?.(`[Save System] Loaded Slot ${slotId}: "${blob.label}"`);
+        ui.notifications?.info?.(`[Save System] Loaded ${names.ui}: "${blob.label}"`);
       }
-      _reportDiff(slotId, blob.label, Math.round(performance.now() - loadStart));
-      console.log(TAG, `Loaded slot ${slotId}`);
+      _reportDiff(reportId, blob.label, Math.round(performance.now() - loadStart));
+      console.log(TAG, `Loaded ${names.log}`);
       return { ok: true, label: blob.label, warnings: failedCosmetic };
     } finally {
       releaseClamp();
@@ -330,6 +365,10 @@
   SS.Core = {
     save,
     load,
+    // Snapshot in memory / load from a held blob (the Mistilteinn playtest
+    // console's snapshots; slots and index.json are never touched by these).
+    capture,
+    restore,
     buildContext,
     findCurrentGameActor,
     resolveActorUuid,
