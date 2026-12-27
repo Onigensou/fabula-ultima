@@ -156,6 +156,18 @@ check("tint: ends exact and clamps", RT.mixColor(0x07060c, 0xffffff, 1) === 0xff
   check("facing: the party toward itself passes over", r.ok === false);
   r = await facing.execute({ target: "party", direction: "left" }, ctx());
   check("facing: a fixed direction still works", r.ok && runs.at(-1)?.data?.turns?.[0]?.direction === "left");
+  // Spread out: "party" is the hidden party token, "members" is everybody's copy on screen (another party's copy stays put).
+  r = await facing.execute({ target: "members", direction: "left" }, ctx());
+  check("facing: everybody, not spread -> the party token", r.ok && runs.at(-1)?.data?.turns?.map(t => t.tokenId).join() === "party");
+  const copy = (id, x, of) => ({ id, name: id, x, y: 400, width: 1, height: 1, actor: null, parent: scene, getFlag: (m, k) => (k === "spreadParty" ? { party: of } : undefined) });
+  scene.tokens.contents.push(copy("hina", 100, "party"), copy("zarg", 900, "party"), copy("other", 900, "party2"));
+  for (const d of scene.tokens.contents) d.getFlag ??= () => undefined;
+  r = await facing.execute({ target: "members", name: "Rakshasa", direction: "towardToken" }, ctx());
+  const all = runs.at(-1)?.data?.turns ?? [];
+  check("facing: everybody on screen turns, each their own way", r.ok && all.map(t => `${t.tokenId}:${t.direction}`).join(" ") === "hina:downRight zarg:downLeft", JSON.stringify(all));
+  r = await facing.execute({ target: "party", direction: "left" }, ctx());
+  check("facing: the party alone is still the party token", runs.at(-1)?.data?.turns?.map(t => t.tokenId).join() === "party");
+  reset();
   check("facing: summaries", facing.summary({ target: "token", name: "Rakshasa", direction: "towardParty" }) === "Rakshasa: toward the party"
     && facing.summary({ target: "party", name: "Rakshasa", direction: "towardToken" }) === "the party: toward Rakshasa");
 }

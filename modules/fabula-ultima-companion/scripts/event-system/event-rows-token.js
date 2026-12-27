@@ -1181,6 +1181,8 @@
     ["source", "This event's token"],
     ["token", "A named token"]
   ];
+  // Set Facing only: while the party is spread, "The party" is the hidden party token; this is every member on screen.
+  const FACING_WHO = [FACING_TARGETS[0], ["members", "Everybody in the party"], ...FACING_TARGETS.slice(1)];
   const FACINGS = [
     ["up", "Up (back to the screen)"],
     ["upRight", "Up and right"],
@@ -1195,6 +1197,7 @@
   ];
   const pickFacing = (value) => (FACINGS.some(([key]) => key === value) ? value : "up");
   const pickFacingTarget = (value) => (FACING_TARGETS.some(([key]) => key === value) ? value : "party");
+  const pickFacingWho = (value) => (FACING_WHO.some(([key]) => key === value) ? value : "party");
   const facingApi = () => globalThis.__ONI_SPRITE_FACING_RUNTIME__ ?? null;
 
   // Toward a point: the eight slices, 0 = right, clockwise on screen (y down).
@@ -1218,10 +1221,11 @@
   }
 
   function facingDocs(row, scene, context) {
-    const target = pickFacingTarget(row?.target);
-    if (target === "party") {
+    const target = pickFacingWho(row?.target);
+    if (target === "party" || target === "members") {
       const doc = scene?.tokens?.get(context?.tokenId);
-      return doc ? [doc] : [];
+      const copies = target === "members" ? spreadCopies(scene).filter(t => t.getFlag(MODULE_ID, SPREAD_FLAG).party === context?.tokenId) : [];
+      return copies.length ? copies : doc ? [doc] : [];
     }
     if (target === "source") {
       return context?.sourceDoc?.documentName === "Token" ? [context.sourceDoc] : [];
@@ -1244,7 +1248,7 @@
   // Who a toward row turns, and what each looks at. Toward a named token: the
   // name field holds the token looked at, so the party or this event's token turn.
   function towardTurns(row, scene, context, direction) {
-    const target = pickFacingTarget(row?.target);
+    const target = pickFacingWho(row?.target);
     let lookAt = null;
     let docs = [];
     if (direction === "towardParty") {
@@ -1264,9 +1268,10 @@
   }
 
   function facingWho(row) {
-    const target = pickFacingTarget(row?.target);
+    const target = pickFacingWho(row?.target);
     if (target === "source") return "this token";
     if (target === "party") return "the party";
+    if (target === "members") return "everybody in the party";
     return String(row?.name ?? "").trim() || "(no token)";
   }
 
@@ -1313,7 +1318,7 @@
       const body = kit.fields(
         kit.field(
           "Who",
-          `<select class="oni-event-row-facing-target">${kit.options(FACING_TARGETS, pickFacingTarget(row.target))}</select>`
+          `<select class="oni-event-row-facing-target">${kit.options(FACING_WHO, pickFacingWho(row.target))}</select>`
         ),
         `<div class="oni-event-row-facing-name-wrap">${kit.field(
           "Token names",
@@ -1338,7 +1343,7 @@
       return body;
     },
     collectFields: (rowEl, kit) => ({
-      target: pickFacingTarget(kit.readText(rowEl, ".oni-event-row-facing-target", "party")),
+      target: pickFacingWho(kit.readText(rowEl, ".oni-event-row-facing-target", "party")),
       name: kit.readText(rowEl, ".oni-event-row-facing-name", "").trim(),
       direction: pickFacing(kit.readText(rowEl, ".oni-event-row-facing-direction", "up"))
     })
