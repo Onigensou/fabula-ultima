@@ -1403,6 +1403,9 @@
       const live = canvas?.tokens?.get(tokenId);
       const doc = live?.document;
       if (!doc?.isOwner) return;
+      // A party member's copy that faded out as it walked back into the party is about to be deleted:
+      // a save landing on the deleted token showed the GM a red "Token ... does not exist!".
+      if (doc.getFlag(MODULE_ID, "spreadParty") && doc._source.alpha === 0) return;
 
       // Only at rest: any update that lands during a walk makes Foundry
       // restart the walk animation with its own timing.
