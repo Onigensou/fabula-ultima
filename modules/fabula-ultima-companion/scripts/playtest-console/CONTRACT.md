@@ -121,7 +121,23 @@ await PT.files.write("checkpoints/registry.json", obj);   // fu-saves/playtest/<
 const obj = await PT.files.read("checkpoints/registry.json");   // null when missing
 ```
 
-Names: `.json`, at most one sub-folder, `[A-Za-z0-9._-]`. The shell's own
+Extension (PT-C, additive, v1 unchanged):
+
+```js
+await PT.files.write("feedback/2026-12-27_1530/N-001.json", obj);        // lane files may sit two sub-folders deep
+await PT.files.writeImage("feedback/2026-12-27_1530/N-001-gm.webp", blob); // an image Blob (.webp/.png/.jpg only)
+PT.files.pathOf("feedback/x/package.json")   // "worlds/<world>/fu-saves/playtest/feedback/x/package.json" (Data-relative)
+```
+
+`Core.safeFileName(name)` itself is unchanged (one sub-folder, `.json`);
+`PT.files.*` passes `{ maxParts: 3 }` (and `{ binary: true }` for images).
+
+Shared hook (PT-C): `event-eventRegistry.js` fires
+`Hooks.callAll("oniPlaytestRow", { phase: "start" | "done", row, context, result })`
+around every executed event row, ONLY while `window.oni.Playtest` exists
+(Mistilteinn GM). Read-only: a listener must not change `row` or `result`.
+
+Names: `.json`, at most one sub-folder (two through `PT.files`, see above), `[A-Za-z0-9._-]`. The shell's own
 names (`state.json`, `origin.json`, `rp-N.json`) are refused. The folder is
 gitignored (world `.gitignore`: `fu-saves/`). Keep your files bounded: reuse
 fixed names (quick-1..3, PT-0001…), do not write one new file per click.

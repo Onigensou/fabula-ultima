@@ -114,6 +114,15 @@
     return typeof value === "function" ? value : null;
   }
 
+  // Playtest Console (lane PT-C, dialogue history): tells the console a row
+  // started / finished. window.oni.Playtest exists only for a GM in Mystery of
+  // Mistilteinn (playtest-console.js), so anywhere else this is one property
+  // read and nothing more. Never throws, never changes the row or its result.
+  function playtestRow(phase, row, context, result) {
+    if (!window.oni?.Playtest) return;
+    try { Hooks.callAll("oniPlaytestRow", { phase, row, context, result: result ?? null }); } catch (_) {}
+  }
+
   function buildUnknownResult(type) {
     return {
       ok: false,
@@ -286,7 +295,9 @@
       DBG.verboseLog(DEBUG_SCOPE, "Execution context:", context);
 
       try {
+        playtestRow("start", rawRow, context);
         const result = await def.execute(rawRow, context);
+        playtestRow("done", rawRow, context, result);
 
         DBG.log(DEBUG_SCOPE, "Event row finished.", {
           rowId: rawRow?.id ?? null,
