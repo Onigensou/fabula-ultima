@@ -62,6 +62,10 @@ const route = (p) => (globalThis.foundry?.utils?.getRoute ? foundry.utils.getRou
 const refreshAll = () => { for (const fn of [...S.refreshers]) { try { fn(); } catch { /* panel closed */ } } };
 const notify = (lvl, msg) => ui.notifications?.[lvl]?.(`Playtest: ${msg}`);
 
+function eventRunningId(id) {
+  try { return !!Flow()?.state?.running?.has?.(id); } catch { return false; }
+}
+
 function eventRunning() {
   try { return (Flow()?.state?.running?.size ?? 0) > 0; } catch { return false; }
 }
@@ -298,6 +302,10 @@ async function onBeforeEvent(info = {}) {
   try { once = !!ES?.Logic?.usesRunMemory?.(data?.eventRows ?? [], data, peek); } catch { /* */ }
   const cls = C.classifyEvent({ types, usesRunMemory: once, preset });
   if (!cls.major) return;
+  // An event that starts DURING one of this lane's loads (a checkpoint's time step opens an eager tile, e.g. the First
+  // Fog) waits here until the load is done, then gets its point. The event has not run a row yet, so that point is the
+  // true pre-event state. Only this lane's own operations are waited for (they never await an event), capped at 20 s.
+  if (S.busy) { const t0 = Date.now(); while (S.busy && Date.now() - t0 < 20000) await sleep(250); }
   if (!C.autoDecision("event", autoCtx("event")).take) return;
   const name = docName(doc);
   await takeAuto("event", `Before event: ${name}`, { sourceId, sceneId, sceneName: game.scenes?.get?.(sceneId)?.name ?? null, name, why: cls.why });
@@ -345,7 +353,12 @@ function onProgress(p = {}) {
   if (!hit) return;
   S.journal = journal;
   schedulePersist();
+  laneTick();
 }
+
+// The Rewind buttons depend on the running event: redraw this lane (debounced) when one starts, ends or records a choice.
+let laneTimer = null;
+function laneTick() { clearTimeout(laneTimer); laneTimer = setTimeout(refreshAll, 300); }
 
 // ── rewind / replay ─────────────────────────────────────────────────────────
 function running() {
@@ -362,6 +375,8 @@ async function restartEvent(t) {
   for (let i = 0; i < 80 && !(canvas?.ready && canvas.scene?.id === t.sceneId); i++) await sleep(250);
   if (canvas?.scene?.id !== t.sceneId) return { ok: false, error: "the event's map did not open; press the event yourself" };
   await sleep(1500);
+  // A step-in tile may already have started by itself on the restored map (its pre-event point is the one just restored).
+  if (eventRunningId(t.sourceId)) return { ok: true };
   S.suppress = { sourceId: t.sourceId, until: Date.now() + 30000 };
   const core = window.oni?.EventSystem?.Core;
   if (!core?.requestExecute) return { ok: false, error: "event system not loaded" };
@@ -373,11 +388,14 @@ async function rewind(mode) {
   const t = target(mode);
   if (!t) return { ok: false, error: "No restore point for that yet." };
   await stopForLoad();
+  const replay = t.kind === "event" && mode !== "map";
+  // Suppress before the restore: an eager tile can start by itself as soon as the restored map opens.
+  if (replay) S.suppress = { sourceId: t.sourceId, until: Date.now() + 60000 };
   const r = await S.PT.restorePoint(t.seq);
   S.lastConsoleAt = Date.now();
-  if (!r.ok) return r;
+  if (!r.ok) { if (replay) S.suppress = null; return r; }
   S.lastMapSceneId = game.scenes?.active?.id ?? null;
-  if (t.kind === "event" && mode !== "map") {
+  if (replay) {
     const s = await restartEvent(t);
     if (!s.ok) return { ok: true, note: s.error };
   }
@@ -419,7 +437,8 @@ async function confirm(title, html) {
 }
 
 async function runOp(label, fn) {
-  if (S.busy) { notify("warn", `${S.busy} in progress`); return null; }
+  const busy = S.busy || S.PT.status().busy;
+  if (busy) { notify("warn", `${busy} in progress`); return null; }
   S.busy = label; refreshAll();
   try {
     const r = await fn();
@@ -433,7 +452,9 @@ async function runOp(label, fn) {
   } finally { S.busy = null; refreshAll(); }
 }
 
-const blockReason = () => (!S.PT.isActive() ? "Enter playtest mode first" : (S.PT.status().busy || S.busy) ? `${S.PT.status().busy || S.busy} in progress` : null);
+// Lane buttons follow the mode and this lane's own busy flag only. The shell does not redraw lanes when ITS busy flag
+// clears, which left them stuck on "enter in progress". A shell operation still running is caught at click time (runOp).
+const blockReason = () => (!S.PT.isActive() ? "Enter playtest mode first" : S.busy ? `${S.busy} in progress` : null);
 
 function btn(text, { cls = "", title = "", disabled = false, onClick } = {}) {
   const b = document.createElement("button");
@@ -660,6 +681,8 @@ async function install(PT) {
   PT.registerBefore("battle", onBeforeBattle);
   Hooks.on("canvasReady", onCanvasReady);
   Hooks.on("oniEventProgress", onProgress);
+  Hooks.on("oniEventExecuteStart", laneTick);
+  Hooks.on("oniEventExecuteDone", laneTick);
   PT.onModeChange(({ active }) => { if (active) { S.lastMapSceneId = canvas?.scene?.id ?? null; S.lastAutoAt = 0; } refreshAll(); });
 
   // Test/inspection handle (GM console only; not part of the contract).

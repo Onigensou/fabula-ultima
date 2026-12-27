@@ -162,6 +162,10 @@ const actor = (sw, vars, day, period, evid = []) => ({
   check("journal: decisions start empty", j.every((e) => Array.isArray(e.decisions) && !e.decisions.length));
   const dd = C.journalDecision(j, "e1", { label: "Show Choices" });
   check("journal: decision noted on its event", dd.hit && dd.journal.find((e) => e.seq === 2).decisions.length === 1);
+  { const once = C.journalDecision(j, "e1", { label: "Show Choices", row: 3, summary: "A / B" }).journal;
+    const twice = C.journalDecision(once, "e1", { label: "Show Choices", row: 3, summary: "A / B", at: 9 }).journal;
+    const e = twice.find((x) => x.sourceId === "e1");
+    check("journal: the same choice menu reached again (replay) is recorded once", e.decisions.filter((d) => d.row === 3).length === 1 && e.decisions.at(-1).at === 9); }
   check("journal: decision for an event without a point is ignored", !C.journalDecision(j, "zz", { label: "x" }).hit);
   j = dd.journal;
   const live = new Set([1, 2, 3, 4]);

@@ -310,7 +310,10 @@ export function journalDecision(journal, sourceId, decision) {
   const j = [...(journal ?? [])];
   for (let i = j.length - 1; i >= 0; i--) {
     if (j[i].kind === "event" && j[i].sourceId === sourceId) {
-      j[i] = { ...j[i], decisions: [...(j[i].decisions ?? []), decision].slice(-5) };
+      // A replay reaches the same choice menu again: refresh that record instead of listing it twice.
+      const same = (d) => d.label === decision.label && d.row === decision.row && d.summary === decision.summary;
+      const rest = (j[i].decisions ?? []).filter((d) => !same(d));
+      j[i] = { ...j[i], decisions: [...rest, decision].slice(-5) };
       return { journal: j, hit: true };
     }
   }

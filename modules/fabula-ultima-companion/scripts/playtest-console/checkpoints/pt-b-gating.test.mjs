@@ -84,7 +84,7 @@ for (const [cell, profile, role, label] of [["A", "dragonslayer", 4, "Dragonslay
   const r = F.rec;
   const PT = globalThis.oni?.Playtest;
   check("C Mistilteinn GM: PT-B installed", !!globalThis.oni?.PlaytestPTB && !!PT);
-  check("C Mistilteinn GM: canvasReady + oniEventProgress hooks", (r.hooks.canvasReady?.length ?? 0) === 1 && (r.hooks.oniEventProgress?.length ?? 0) === 2)   // + the shell's home refresh;
+  check("C Mistilteinn GM: canvasReady + oniEventProgress hooks", (r.hooks.canvasReady?.length ?? 0) === 1 && (r.hooks.oniEventProgress?.length ?? 0) === 2 && (r.hooks.oniEventExecuteStart?.length ?? 0) === 2 && (r.hooks.oniEventExecuteDone?.length ?? 0) === 2)   // + the shell's home refresh;
   const want = ["/worlds/mystery-of-mistilteinn/fu-saves/playtest/state.json", "/worlds/mystery-of-mistilteinn/fu-saves/playtest/rewind/journal.json",
     "/worlds/mystery-of-mistilteinn/fu-saves/playtest/quick/index.json", "/worlds/mystery-of-mistilteinn/content/playtest-checkpoints.json"];
   const got = r.fetches.map((u) => u.split("?")[0]);
