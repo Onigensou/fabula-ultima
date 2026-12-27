@@ -549,6 +549,12 @@
 
       gmActiveExecutions.add(safeTileId);
       started = true;
+      // Playtest Console (Mistilteinn GM only: window.oni.Playtest exists nowhere else) takes its
+      // restore point before a story event starts. Absent console: one property check, no await.
+      const playtest = window.oni?.Playtest;
+      if (playtest?.before) {
+        try { await playtest.before("event", { sceneId: playSceneId, sourceId: safeTileId, doc: tileDoc, data, preset }); } catch (_) {}
+      }
       markTileRunning(safeTileId);
       // Sockets do not echo, so the GM running it never gets its own "start":
       // take this event's "!" off this GM's screen here, as other clients do.

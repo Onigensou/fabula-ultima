@@ -165,3 +165,35 @@ keep the state and end the playtest.
 
 `PT.version === 1`. Additive changes keep the number; anything that breaks a
 call above bumps it and is announced to the lanes first.
+
+## 8. PT-B extensions (additive, v1)
+
+```js
+// Load + follow-up in ONE mutate (one recovery point): checkpoint setup steps.
+PT.restoreBlob(blob, label, { after: async ({ label, point, restored }) => ({ ok: true }) });
+//   after() runs only when the load succeeded; { ok:false, error } fails the op.
+
+// A restore point of NOW without changing anything (automatic points).
+PT.markPoint(label, { reason: "auto-event" })   // → { ok, point } | { ok:false, reason: "mode-off"|"busy"|"snapshot-failed"|"unavailable" }
+
+// Awaited callbacks before an event or a battle starts (only while playtest mode is on).
+PT.registerBefore("event" | "battle", async (info) => { … })   // → unregister()
+PT.before(kind, info)   // called by the engine hooks below; never throws; returns at once when the mode is off
+```
+
+Engine hooks that call `PT.before` (both: `const playtest = window.oni?.Playtest;
+if (playtest?.before) { try { await playtest.before(…) } catch (_) {} }`, so a
+client without the console does one property check and no await):
+
+- `event-system/event-executeCore.js` `gmExecuteEventTile`, right after the run is
+  claimed (`started = true`), before `markTileRunning` / `Flow.begin`:
+  `before("event", { sceneId, sourceId, doc, data, preset })`
+- `battle-director/director-boot.js` `start()`, after the main-GM forward, before
+  `preflightCleanup`: `before("battle", { arg })`
+
+A callback delays the event / battle start by what it awaits (PT-B: one
+snapshot, ~2 s, only for major events and only in playtest mode). Keep them
+short and never prompt the user from one.
+
+PT-B's own files: `checkpoints/<id>.json` (checkpoint saves), `quick/{quick,
+named-1..3}.json` + `quick/index.json`, `rewind/journal.json`.

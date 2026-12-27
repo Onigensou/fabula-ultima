@@ -218,10 +218,47 @@ export function createPlaytest(deps) {
     return mutate("Back to the original session (still in playtest)", () => saves.restore(blob, "playtest original session"), { reason: "rewind" });
   }
 
-  /** Load any save-shaped blob (PT-B checkpoints / quick saves) the safe way. */
-  function restoreBlob(blob, label = "Load snapshot") {
+  /**
+   * Load any save-shaped blob (PT-B checkpoints / quick saves) the safe way.
+   * opts.after(ctx) (PT-B extension): runs inside the SAME mutate after a
+   * successful load (checkpoint setup steps), so the load and its follow-up
+   * writes cost one recovery point. An after() returning { ok:false } fails it.
+   */
+  function restoreBlob(blob, label = "Load snapshot", { after = null } = {}) {
     if (!blob?.data) return Promise.resolve(fail("bad-blob", "restoreBlob needs a save blob ({ version, data })."));
-    return mutate(label, () => saves.restore(blob, `playtest: ${label}`), { reason: "load" });
+    return mutate(label, async (ctx) => {
+      const r = await saves.restore(blob, `playtest: ${label}`);
+      if (!r?.ok || typeof after !== "function") return r;
+      const a = await after({ ...ctx, restored: r });
+      return a && typeof a === "object" && a.ok === false ? a : r;
+    }, { reason: "load" });
+  }
+
+  // ── PT-B extensions: automatic restore points (CONTRACT §8) ───────────────
+  /** A restore point of NOW, changing nothing (automatic points before an event / battle / on a map change). */
+  function markPoint(label, { reason = "auto" } = {}) {
+    return guarded("point", async () => {
+      if (!Core.isActive(R.state)) return fail("mode-off", "Enter playtest mode first.");
+      try { return { ok: true, point: await writePoint(label, reason) }; }
+      catch (e) { return fail("snapshot-failed", e); }
+    });
+  }
+
+  const BEFORE_KINDS = new Set(["event", "battle"]);
+  const befores = new Map();   // kind -> Set(fn)
+  /** A lane's awaited callback before an event / battle starts (engine calls PT.before). */
+  function registerBefore(kind, fn) {
+    if (!BEFORE_KINDS.has(kind) || typeof fn !== "function") throw new Error(`playtest: registerBefore(${[...BEFORE_KINDS].join("|")}, fn)`);
+    if (!befores.has(kind)) befores.set(kind, new Set());
+    befores.get(kind).add(fn);
+    return () => befores.get(kind)?.delete(fn);
+  }
+  /** Called (awaited) by the engine's profile-gated hooks. Does nothing unless playtest mode is on; never throws. */
+  async function before(kind, info = {}) {
+    if (gate() || !Core.isActive(R.state)) return;
+    for (const fn of [...(befores.get(kind) ?? [])]) {
+      try { await fn(info); } catch (e) { console.warn(`[ONI][Playtest] before(${kind}) callback failed`, e); }
+    }
   }
 
   /** A save blob of the current game, in memory (PT-B quick saves). Read-only. */
@@ -315,6 +352,10 @@ export function createPlaytest(deps) {
     restoreOrigin,
     restoreBlob,
     files,
+    // PT-B extensions (CONTRACT §8)
+    markPoint,
+    registerBefore,
+    before,
     // registries
     registerTab: reg(R.tabs, Core.normalizeTab, "tabs"),
     registerSection: reg(R.sections, Core.normalizeSection, "sections"),
