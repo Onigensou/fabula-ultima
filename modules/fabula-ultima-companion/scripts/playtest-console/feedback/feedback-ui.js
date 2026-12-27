@@ -10,6 +10,8 @@
 //   Note box     : small floating box; Enter saves, Shift+Enter new line, Esc cancels
 // ============================================================================
 
+import { anyCheats, cheatLines } from "./feedback-load-core.js";
+
 const NOTE_ID = "oni-pt-note";
 const STYLE_ID = "oni-pt-feedback-style";
 // (LS key "oni.playtest.fb.withSave" retired 12-27: the attach-save tick is no longer remembered)
@@ -106,7 +108,7 @@ export function installUI(GM, FB) {
     el.innerHTML = `
       <div class="h"><span class="grow">${esc(m.title)}</span><span style="font-weight:400;font-size:11px">${esc(session)}</span></div>
       <div class="b">
-        <div class="meta">${esc(where)}<br>${esc(evText)}${context.chapter?.quest ? `<br>Quest: ${esc(context.chapter.quest)}${context.chapter.objective ? ` — ${esc(context.chapter.objective)}` : ""}` : ""}</div>
+        <div class="meta">${esc(where)}<br>${esc(evText)}${context.chapter?.quest ? `<br>Quest: ${esc(context.chapter.quest)}${context.chapter.objective ? ` — ${esc(context.chapter.objective)}` : ""}` : ""}${anyCheats(context.cheats) ? `<br><span style="color:#f0c674">Console overrides now: ${esc(cheatLines(context.cheats).join(" · "))}</span>` : ""}</div>
         ${line ? `<div class="line"><span class="ptc-id">${esc(FB.lineRef(line))}</span> <b>${esc(line.speaker || "")}</b>${line.speaker ? ": " : ""}${esc(line.text)}</div>` : ""}
         <div class="row"><span>Type</span><select data-f="category">${FB.CATEGORIES.map((c) => `<option value="${c.id}"${c.id === m.category ? " selected" : ""}>${esc(c.label)}</option>`).join("")}</select>
           <span class="grow"></span><span class="meta">Enter saves · Shift+Enter new line · Esc cancels</span></div>
@@ -117,7 +119,8 @@ export function installUI(GM, FB) {
           <div class="cap" data-cap="player"><div class="ph">${playerId ? "Player view…" : "No player client chosen (Feedback tab)"}</div></div>
           <div class="cap" data-cap="manual"><div class="ph"><label style="cursor:pointer">Attach image…<input type="file" accept="image/*" hidden></label></div></div>
         </div>
-        <label class="row"><input type="checkbox" data-f="withSave"${withSave ? " checked" : ""}> <span>Attach a restorable save of this moment (a few seconds, ~1 save file)</span></label>
+        <label class="row"><input type="checkbox" data-f="withSave"${withSave ? " checked" : ""}> <span>Attach a <b>restorable save</b> of this moment (a few seconds, ~12 MB): the note can be loaded later to reproduce it</span></label>
+        <div class="meta">Unticked, the note is <b>diagnostic only</b>: context and pictures, nothing to load.</div>
         <div class="row"><span class="grow err" data-f="msg"></span><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Save note</button></div>
       </div>`;
     el.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -173,7 +176,7 @@ export function installUI(GM, FB) {
       }
       closeNote();
       const n = r.item.images.length;
-      notify("info", `Feedback ${r.item.localId} saved${n ? ` with ${n} picture${n > 1 ? "s" : ""}` : ""}${r.item.problems.length ? ` (${r.item.problems.length} problem${r.item.problems.length > 1 ? "s" : ""}, see the note)` : ""}.`);
+      notify("info", `Feedback ${r.item.localId} saved${r.item.save?.file ? " with a restorable save" : " (diagnostic)"}${n ? `, ${n} picture${n > 1 ? "s" : ""}` : ""}${r.item.problems.length ? ` (${r.item.problems.length} problem${r.item.problems.length > 1 ? "s" : ""}, see the note)` : ""}.`);
       refreshNotes?.();
     }
 
@@ -269,7 +272,7 @@ export function installUI(GM, FB) {
       if (!alive) return;
       const ex = S.lastExport?.session === session ? S.lastExport : null;
       el.innerHTML = `
-        ${items.length ? `<ul class="pt-list">${items.slice().reverse().map((it) => `<li><span class="grow" title="${esc(it.note)}">${esc(FB.itemTitle(it))} — ${esc(it.note || it.suggestion || "")}</span><span class="pt-muted">${esc(hhmm(it.createdAt))}</span></li>`).join("")}</ul>`
+        ${items.length ? `<ul class="pt-list">${items.slice().reverse().map((it) => `<li><span class="ptf-kind ${it.save?.file ? "restorable" : "diagnostic"}" title="${it.save?.file ? "A restorable save is attached (Load a note's save, below)" : "Diagnostic only: context and pictures, nothing to load"}">${it.save?.file ? "Save" : "Diag"}</span><span class="grow" title="${esc(it.note)}">${esc(FB.itemTitle(it))} — ${esc(it.note || it.suggestion || "")}</span><span class="pt-muted">${esc(hhmm(it.createdAt))}</span></li>`).join("")}</ul>`
           : `<div class="pt-muted">No notes in session ${esc(session)} yet.</div>`}
         <div class="pt-row" style="margin-top:4px"><button type="button" class="pt-btn" data-a="export"${items.length ? "" : " disabled"}>Export session</button><span class="grow pt-muted">${items.length} note${items.length === 1 ? "" : "s"}</span></div>
         ${ex ? `<div class="pt-muted">Package written (${ex.count} notes). Folder, under Foundry's Data folder:</div><div class="ptc-path">${esc(ex.folder)}</div>

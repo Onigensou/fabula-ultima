@@ -31,6 +31,8 @@ import * as PTCore from "../playtest-core.js";
 import * as FB from "./feedback-core.js";
 import { captureCanvasBlob, blobToDataUrl, dataUrlToBlob, imageFileToBlob } from "./feedback-capture.js";
 import { installUI } from "./feedback-ui.js";
+import * as FBL from "./feedback-load-core.js";
+import { installLoader } from "./feedback-load.js";
 
 const TAG = "[ONI][Playtest][Feedback]";
 const MODULE_ID = PTCore.MODULE_ID;
@@ -297,6 +299,18 @@ function installGM(PT) {
     };
   }
 
+  // PT-F (Console v2): what the console had changed about this playtest when the note was taken.
+  function readCheats() {
+    try {
+      const st = PT.status();
+      const ptd = window.oni?.PlaytestPtD ?? null;
+      let pace = null, battle = null;
+      try { pace = ptd?.events?.state?.() ?? null; } catch { pace = null; }
+      try { battle = ptd?.battle?.state?.() ?? null; } catch { battle = null; }
+      return FBL.readCheats({ active: st.active, enteredAt: st.enteredAt, pace, battle, log: PT.getLog(100) });
+    } catch { return null; }
+  }
+
   function gather() {
     const pt = readPlaytest();
     const s = canvas?.scene ?? game.scenes?.active ?? null;
@@ -312,6 +326,7 @@ function installGM(PT) {
       log: PT.getLog(15),
       overrides: readOverrides(pt.enteredAt),
       playtest: pt,
+      cheats: readCheats(),
     };
   }
 
@@ -366,9 +381,11 @@ function installGM(PT) {
         if (cap?.ok && cap.blob) {
           const name = FB.stateFile(session, localId);
           try {
-            cap.blob.playtest = { kind: "feedback-save", localId, session, savedAt: new Date().toISOString() };
+            // PT-F stamp: where the save was made (world, engine, content, save format) + the cheats in force.
+            const savedAt = new Date().toISOString();
+            cap.blob.playtest = FBL.saveStamp({ localId, session, savedAt, versions: draft.context?.versions ?? versions(), saveVersion: cap.blob.version ?? null, cheats: draft.context?.cheats ?? readCheats() });
             await PT.files.write(name, cap.blob);
-            save = { file: name.split("/").pop(), label: cap.blob.label ?? null };
+            save = { file: name.split("/").pop(), label: cap.blob.label ?? null, kind: FBL.RESTORABLE, savedAt, made: cap.blob.playtest.made, scene: cap.blob.data?.activeScene?.sceneName ?? null };
           } catch (e) { problems.push(`save not written: ${e.message ?? e}`); }
         } else problems.push(`save not taken: ${cap?.error ?? cap?.reason ?? "?"}`);
       }
@@ -409,12 +426,14 @@ function installGM(PT) {
 
   GM = {
     PT, history, interactions,
-    sessionNow, saveNote, listItems, exportSession, loadIndex,
+    sessionNow, saveNote, listItems, exportSession, loadIndex, versions, readCheats, sessionState,
     gather, captureGm, capturePlayer, imageFileToBlob,
     captureUserId, setCaptureUserId, playerChoices,
     openNote: (opts) => view.openNote(opts),
   };
   const view = installUI(GM, FB);
+  // PT-F (Console v2): load a note's attached save (Feedback tab), with version + cheat checks.
+  try { GM.loader = installLoader(GM, FB); } catch (e) { console.error(TAG, "feedback-save loader failed to install", e); }
   loadIndex().then((n) => console.info(TAG, `Ready (F9). Line index: ${n ? `${n} authored lines` : "none (runtime row ids only)"}.`));
 }
 
