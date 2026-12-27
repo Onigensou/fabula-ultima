@@ -671,8 +671,15 @@ export const ReactionMenu = {
     // Start of Conflict opens before the HUD has built the plate, so your own
     // character qualifies without one: the hand holds the window for the plate
     // and falls back to the token blades if it never comes.
+    // "Your own" = any hero this player owns, not only their assigned character:
+    // a player running several heroes (a solo playtest party) gets the plate for
+    // one of them, and the others' windows used to fall through to the old token
+    // blades (Oni 12-27, Nemu's Akromorphosis at Start of Turn). The action-card
+    // hand already deals every reaction the player owns; this matches it. On a
+    // player client this menu only arrives when the host picked them to decide.
     const actorId = token?.actor?.id ?? token?.document?.actorId ?? null;
-    const isMyCharacter = !game.user?.isGM && !!actorId && game.user?.character?.id === actorId;
+    const isMyCharacter = !game.user?.isGM && !!actorId
+      && (game.user?.character?.id === actorId || !!token?.actor?.isOwner);
     const handRec = (host || isMyCharacter) ? mountHandReaction({
       candidates: visible, onPick, onPass, label: label ?? "Reaction", disabledLabels, token,
       fallback: () => spawnMenuInternal({ director, token, combatId, candidates: visible, onPick, onPass, label, trigger, passLabel, disabledLabels }),
