@@ -1083,6 +1083,12 @@
         if (stepInStart && await (flow?.isAutoStarter?.() ?? true)) this.requestExecute(stepInStart);
         if (seq !== this._scanSeq || !this.running) return;
 
+        // A cutscene that holds the party (a locked event) owns the screen: no "!" or talk button for
+        // OTHER points nearby until it ends (Oni 12-27: the "!" stayed over the party through the Town
+        // Hall's first-visit scene). Free (unlocked) events keep them. A scan runs again when it ends.
+        const holding = [...(flow?.state?.active?.values?.() ?? [])].some((e) => e?.locked);
+        if (holding) { best = null; bestTalk = null; }
+
         this._activeCandidate = best;
         this._activeTalkCandidate = bestTalk;
         this.ui?.setInteractive?.(window.oni.EventSystem.Flow?.isLocalUserInteractor?.() ?? true);
