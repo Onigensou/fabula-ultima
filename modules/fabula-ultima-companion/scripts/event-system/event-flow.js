@@ -211,9 +211,11 @@
   // End an event on this client without word from the GM running it: its
   // time limit ran out, or that GM dropped out. The core clears its own state
   // and announces the end, which frees movement and undoes screen effects.
-  function forceEnd(sourceId) {
+  // reason: why this GM's own run is cut ("timeout": the lock's time limit,
+  // nobody chose it; event-recovery.js offers it like an interruption).
+  function forceEnd(sourceId, reason = "timeout") {
     const id = String(sourceId || "");
-    if (state.running.has(id)) abort(id);
+    if (state.running.has(id)) abort(id, { reason });
 
     const core = window.oni.EventSystem.Core;
     if (typeof core?.forceEndLocal === "function") core.forceEndLocal(id);
@@ -489,7 +491,9 @@
   // On the GM running the event: stop it where it stands. Whatever is waiting
   // (a line, a wait, a menu) is told through onAbort. On any other GM: ask the
   // GM running it.
-  function abort(sourceId) {
+  // opts.reason: "end" (default: the GM's End, the console's Emergency End) or
+  // "timeout" (forceEnd). Read back with abortReason() until the run ends.
+  function abort(sourceId, opts = {}) {
     const id = String(sourceId || "");
     const run = state.running.get(id);
 
@@ -501,6 +505,7 @@
 
     if (run.aborted) return true;
     run.aborted = true;
+    run.abortReason = String(opts?.reason || "end");
 
     for (const fn of [...run.aborters]) {
       try { fn(); } catch (e) { console.warn(INSTALL_TAG, "An abort handler threw.", e); }
@@ -515,6 +520,11 @@
 
   function isAborted(sourceId) {
     return state.running.get(String(sourceId || ""))?.aborted === true;
+  }
+
+  function abortReason(sourceId) {
+    const run = state.running.get(String(sourceId || ""));
+    return run?.aborted ? (run.abortReason ?? "end") : null;
   }
 
   // fn runs once if the event is ended early. Returns a function that takes
@@ -817,6 +827,7 @@
 
     abort,
     isAborted,
+    abortReason,
     onAbort,
     wait,
     hold,
@@ -888,7 +899,7 @@
   Hooks.on("userConnected", (user, connected) => {
     if (connected || !user?.id) return;
     for (const [sourceId, entry] of [...state.active]) {
-      if (entry.gmUserId && entry.gmUserId === user.id) forceEnd(sourceId);
+      if (entry.gmUserId && entry.gmUserId === user.id) forceEnd(sourceId, "gmLeft");
     }
   });
 
