@@ -86,13 +86,14 @@ export function ringRect(r, vw, vh, pad = PAD) {
   return { x: Math.round(x), y: Math.round(y), w: Math.max(0, Math.round(w)), h: Math.max(0, Math.round(h)) };
 }
 
-/** An element's box plus its direct children's (a clock's name tab overhangs its panel). */
+/** An element's box plus its direct children's (a clock's name tab overhangs its panel).
+ *  Only what shows: the Contest card keeps an invisible WIN! stamp above itself. */
 function outerRect(el) {
   const r = el.getBoundingClientRect();
   let { left, top, right, bottom } = r;
   for (const c of el.children) {
+    if (!isShown(c)) continue;
     const q = c.getBoundingClientRect();
-    if (q.width < 1 || q.height < 1) continue;
     left = Math.min(left, q.left); top = Math.min(top, q.top); right = Math.max(right, q.right); bottom = Math.max(bottom, q.bottom);
   }
   return { left, top, right, bottom };
