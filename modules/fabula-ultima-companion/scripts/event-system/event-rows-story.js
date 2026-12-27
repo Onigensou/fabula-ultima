@@ -410,14 +410,32 @@
     return { x: (dest.width ?? 1000) / 2, y: (dest.height ?? 1000) / 2 };
   }
 
-  // Door sound (door-sound.js decides): through the Play Sound row's channel, so every client hears it once.
+  // Door sound (door-sound.js decides, on the GM running the event). Every client on the scene is told once (the
+  // event client channel) and plays it itself as ITS curtain closes (its canvasTearDown): the party move before the
+  // activation can take a couple of seconds, and the door should creak as the screen goes black, not before.
+  const KIND_DOOR = "scene.doorSound";
+  const DOOR_ARM_MS = 15000;   // no scene change by then (the move failed): stay quiet
+  Client.register(KIND_DOOR, (data) => {
+    const media = window.oni?.EventSystem?.RowsMedia;
+    const src = String(data?.src || "");
+    if (!src || !media?.playSound) return;
+    media.preloadSound?.(src);
+    let hookId = null, timer = null;
+    const fire = () => {
+      clearTimeout(timer);
+      media.playSound(src, data.volume).catch((e) => console.warn(INSTALL_TAG, "door sound could not play", e));
+    };
+    hookId = Hooks.once("canvasTearDown", fire);
+    timer = setTimeout(() => Hooks.off("canvasTearDown", hookId), DOOR_ARM_MS);
+  });
+
   function playDoorSound(row, sourceId, from, to) {
     try {
       const DS = window.oni?.DoorSound, media = window.oni?.EventSystem?.RowsMedia;
-      if (!DS || !media?.broadcastSound) return;
+      if (!DS) return;
       const staged = (Client.getMarkers?.(sourceId) ?? []).length > 0;
-      const d = DS.decide({ row, from, to, staged, recentSoundMs: media.msSinceSound?.(sourceId) ?? null });
-      if (d.play) media.broadcastSound(sourceId, DS.DOOR_SFX, DS.DOOR_VOLUME);
+      const d = DS.decide({ row, from, to, staged, recentSoundMs: media?.msSinceSound?.(sourceId) ?? null });
+      if (d.play) Client.run(sourceId, KIND_DOOR, { src: DS.DOOR_SFX, volume: DS.DOOR_VOLUME });
       console.debug(INSTALL_TAG, `Change Scene door sound: ${d.play ? "play" : "none"} (${d.why})`);
     } catch (e) { console.warn(INSTALL_TAG, "door sound failed", e); }
   }
