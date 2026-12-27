@@ -348,6 +348,8 @@
   // ------------------------------------------------------------
   // Play Sound
   // ------------------------------------------------------------
+  const lastSoundAt = new Map();   // event source id -> when its last Play Sound row ran (this GM)
+
   Client.register(KIND_SOUND, (data) => {
     const src = String(data.src || "").trim();
     if (!src) return;
@@ -369,6 +371,8 @@
       if (!src) return { ok: false, reason: "noSoundFile" };
 
       Client.run(context?.tileId, KIND_SOUND, { src, volume: clampNumber(row?.volume, 0, 1, 0.6) });
+      // Change Scene's door sound (door-sound.js) stays quiet when the event just played its own
+      lastSoundAt.set(String(context?.tileId || ""), Date.now());
 
       if (row?.wait === true) {
         const ms = Math.min(SOUND_WAIT_CAP_MS, await soundDurationMs(src));
@@ -1761,6 +1765,10 @@ body.${HUD.bodyClass} :is(${list}), body.${HUD.lockClass} :is(${explore}) { opac
     animationWaitMs,
     // Also used by the config window's preview button.
     playSound,
+    // Every client, once (the Play Sound row's channel): Change Scene's door sound.
+    broadcastSound: (sourceId, src, volume = 0.6) => Client.run(sourceId, KIND_SOUND, { src, volume: clampNumber(volume, 0, 1, 0.6) }),
+    // ms since this event's last Play Sound row ran here, or null.
+    msSinceSound: (sourceId) => { const t = lastSoundAt.get(String(sourceId || "")); return t ? Date.now() - t : null; },
     preloadSound: (src) => { loadSound(src).catch(() => {}); },
     // Through the track's own Sound: that is what the playlist will play, and a
     // long track streams instead of decoding into memory. Fails while audio is locked.

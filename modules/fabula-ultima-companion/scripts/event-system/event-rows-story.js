@@ -388,6 +388,7 @@
   // Change Scene
   // ------------------------------------------------------------
   const ARRIVALS = [["token", "On a marker token"], ["point", "At a point"], ["spawn", "The scene's spawn point"], ["theatre", "Theatre scene (no party token)"]];
+  const DOOR_SOUNDS = [["auto", "Auto: indoor <-> outdoor walks"], ["on", "Always"], ["off", "Never"]];
 
   function prepareScene(row) {
     row.scene = String(row.scene ?? "");
@@ -395,6 +396,7 @@
     row.mark = String(row.mark ?? "");
     row.x = Logic.toNumber(row.x, 0);
     row.y = Logic.toNumber(row.y, 0);
+    row.doorSound = DOOR_SOUNDS.some(([k]) => k === row.doorSound) ? row.doorSound : "auto";
   }
 
   function arrivalPoint(row, dest) {
@@ -406,6 +408,18 @@
     const sp = dest.flags?.[MODULE_ID]?.oniFabula?.general?.spawnPoint;
     if (sp && Number.isFinite(sp.x)) return { x: sp.x, y: sp.y };
     return { x: (dest.width ?? 1000) / 2, y: (dest.height ?? 1000) / 2 };
+  }
+
+  // Door sound (door-sound.js decides): through the Play Sound row's channel, so every client hears it once.
+  function playDoorSound(row, sourceId, from, to) {
+    try {
+      const DS = window.oni?.DoorSound, media = window.oni?.EventSystem?.RowsMedia;
+      if (!DS || !media?.broadcastSound) return;
+      const staged = (Client.getMarkers?.(sourceId) ?? []).length > 0;
+      const d = DS.decide({ row, from, to, staged, recentSoundMs: media.msSinceSound?.(sourceId) ?? null });
+      if (d.play) media.broadcastSound(sourceId, DS.DOOR_SFX, DS.DOOR_VOLUME);
+      console.debug(INSTALL_TAG, `Change Scene door sound: ${d.play ? "play" : "none"} (${d.why})`);
+    } catch (e) { console.warn(INSTALL_TAG, "door sound failed", e); }
   }
 
   async function executeScene(row, context) {
@@ -426,6 +440,8 @@
 
     // The screen as it stands (a whiteout, the letterbox) carries over to the new map.
     f?.travel?.(id, { keepScreen: true });
+    // A walk through a door (indoor <-> outdoor) sounds like one, on every client once, as the curtain closes.
+    playDoorSound(row, id, game.scenes.get(fromId) ?? null, dest);
     try {
       const TP = globalThis.TeleporterSystem?.api;
       if (row.arrival === "theatre" || !actorId || !TP?.executeCrossSceneTeleport) {
@@ -440,6 +456,9 @@
       }
       const ok = await waitForCanvas(dest.id);
       if (!ok) return { ok: false, reason: "sceneNotReady" };
+      // The curtain waits for the map's set-up (painted-look art...): the rest of the event waits with it, so its
+      // first beats never play behind the curtain. At once on a map with nothing to wait for (as before).
+      try { await window.oni?.ScreenTransition?.whenReady?.(); } catch (_) { /* optional */ }
       await f?.arrive?.(id);
       return { ok: true, type: "changeScene", sceneId: dest.id };
     } catch (e) {
@@ -453,7 +472,7 @@
     label: "Change Scene",
     category: "Story",
     critical: true,
-    defaultData: { type: "changeScene", scene: "", arrival: "token", mark: "", x: 0, y: 0 },
+    defaultData: { type: "changeScene", scene: "", arrival: "token", mark: "", x: 0, y: 0, doorSound: "auto" },
     prepare: prepareScene,
     summary: (row) => `→ ${row?.scene || "(no scene)"}${row?.arrival === "token" && row?.mark ? ` at ${row.mark}` : ""}`,
     execute: executeScene,
@@ -463,7 +482,9 @@
           "The rest of this event carries on there."),
         kit.field("Arrive", `<select class="oni-cs-arrival">${kit.options(ARRIVALS, row.arrival)}</select>`),
         kit.field("Marker token", `<input type="text" class="oni-cs-mark oni-grow" value="${kit.escapeHTML(row.mark)}" placeholder="Name of a (hidden) token on that scene" />`),
-        kit.field("Point", `<div class="oni-event-inline-row">${kit.numberInput("oni-cs-x", row.x, { step: 1 })}${kit.numberInput("oni-cs-y", row.y, { step: 1 })}</div>`)
+        kit.field("Point", `<div class="oni-event-inline-row">${kit.numberInput("oni-cs-x", row.x, { step: 1 })}${kit.numberInput("oni-cs-y", row.y, { step: 1 })}</div>`),
+        kit.field("Door sound", `<select class="oni-cs-door">${kit.options(DOOR_SOUNDS, row.doorSound ?? "auto")}</select>`,
+          "Auto: a walk between an indoor and an outdoor map plays the door sound, unless this event plays its own sound just before or has the screen staged (a cutscene).")
       );
       const sel = body.querySelector(".oni-cs-arrival");
       const markF = body.querySelector(".oni-cs-mark").closest(".oni-event-inline-grid");
@@ -477,7 +498,8 @@
       arrival: kit.readText(rowEl, ".oni-cs-arrival", "token"),
       mark: kit.readText(rowEl, ".oni-cs-mark", "").trim(),
       x: kit.readNumber(rowEl, ".oni-cs-x", 0),
-      y: kit.readNumber(rowEl, ".oni-cs-y", 0)
+      y: kit.readNumber(rowEl, ".oni-cs-y", 0),
+      doorSound: kit.readText(rowEl, ".oni-cs-door", "auto")
     })
   });
 
