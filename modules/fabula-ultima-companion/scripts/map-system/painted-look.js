@@ -142,7 +142,12 @@ function setFilter(obj, f, on) {
   if (on && !list.includes(f)) obj.filters = [...list, f];
   if (!on && list.includes(f)) { const n = list.filter((x) => x !== f); obj.filters = n.length ? n : null; }
 }
-function overlays() { return (canvas?.primary?.children ?? []).filter((c) => String(c.name ?? "").startsWith("oniOccluderOverlay:")); }
+// The interior grade also goes on open-state tiles (flag stateSwitch: a door / cell drawn open over the painting),
+// or they show ungraded at morning / evening / night (Lane N5, 12-27).
+function stateTileMeshes() {
+  return (canvas?.tiles?.placeables ?? []).filter((t) => t?.document?.flags?.["fabula-ultima-companion"]?.stateSwitch && t.mesh && !t.mesh.destroyed).map((t) => t.mesh);
+}
+function overlays() { return [...(canvas?.primary?.children ?? []).filter((c) => String(c.name ?? "").startsWith("oniOccluderOverlay:")), ...stateTileMeshes()]; }
 function applyInterior(want) {
   const mm = mapMatrix(want);
   if (mm) { intState.mapFilter ??= new PIXI.ColorMatrixFilter(); intState.mapFilter.matrix = mm; }
