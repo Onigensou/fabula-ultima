@@ -179,19 +179,25 @@ export function appendLog(state, entry, at) {
 
 // ── namespace ───────────────────────────────────────────────────────────────
 
+// Images a lane may store (PT-C feedback screenshots), only through files.writeImage.
+export const IMAGE_EXT = /\.(webp|png|jpe?g)$/i;
+
 /**
  * A file name inside fu-saves/playtest/. One optional sub-folder ("feedback/PT-0001.json").
  * Throws on anything that could leave the folder or hit a real slot/index name.
+ * Extension (PT-C, additive): { maxParts: 3 } allows two sub-folders
+ * ("feedback/<session>/N-001.json"); { binary: true } takes an image name
+ * (.webp/.png/.jpg) instead of a .json one. The defaults are unchanged.
  */
-export function safeFileName(name) {
+export function safeFileName(name, { maxParts = 2, binary = false } = {}) {
   const s = String(name ?? "").trim();
   const parts = s.split("/");
-  if (!s || parts.length > 2) throw new Error(`playtest: bad file name "${s}"`);
+  if (!s || parts.length > Math.min(3, Math.max(1, Number(maxParts) || 2))) throw new Error(`playtest: bad file name "${s}"`);
   for (const p of parts) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(p) || p.includes("..")) throw new Error(`playtest: bad file name "${s}"`);
   }
   const leaf = parts[parts.length - 1];
-  if (!/\.json$/i.test(leaf)) throw new Error(`playtest: only .json files ("${s}")`);
+  if (binary ? !IMAGE_EXT.test(leaf) : !/\.json$/i.test(leaf)) throw new Error(`playtest: only ${binary ? ".webp/.png/.jpg" : ".json"} files ("${s}")`);
   if (parts.length === 1 && FORBIDDEN.test(leaf)) throw new Error(`playtest: reserved name "${s}"`);
   return s;
 }

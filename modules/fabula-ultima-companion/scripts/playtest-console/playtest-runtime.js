@@ -233,16 +233,28 @@ export function createPlaytest(deps) {
   }
 
   // ── files in the namespace (other lanes' own files) ───────────────────────
+  // Lane files may sit up to two sub-folders deep ("feedback/<session>/N-001.json", PT-C extension).
+  const DEEP = { maxParts: 3 };
   const files = {
     async write(name, obj) {
       const g = gate(); if (g) throw new Error(g);
-      const n = Core.safeFileName(name);
+      const n = Core.safeFileName(name, DEEP);
       if (!n.includes("/") && SHELL_FILES.test(n)) throw new Error(`playtest: "${n}" belongs to the console shell`);
-      return storage.writeJson(n, obj);
+      return storage.writeJson(n, obj, DEEP);
     },
     async read(name) {
       const g = gate(); if (g) throw new Error(g);
-      return storage.readJson(Core.safeFileName(name));
+      return storage.readJson(Core.safeFileName(name, DEEP), DEEP);
+    },
+    // PT-C extension: an image (Blob, .webp/.png/.jpg name) beside a lane's JSON files.
+    async writeImage(name, blob) {
+      const g = gate(); if (g) throw new Error(g);
+      if (!storage.writeBlob) throw new Error("playtest: image writes not supported here");
+      return storage.writeBlob(Core.safeFileName(name, { ...DEEP, binary: true }), blob, DEEP);
+    },
+    // Where a lane file lives, relative to the Foundry Data folder ("worlds/<id>/fu-saves/playtest/…").
+    pathOf(name, { binary = false } = {}) {
+      return storage.pathOf ? storage.pathOf(name, { ...DEEP, binary }) : null;
     },
   };
 
