@@ -789,10 +789,16 @@
 
   // A load or a New Game replaces the state: nothing to recover any more.
   function dropAll(why) {
-    if (!mem.pending.size && !mem.ended && !mem.notices.size) return;
+    if (!mem.pending.size && !mem.ended && !mem.notices.size && !mem.prompted.size) return;
     console.info(INSTALL_TAG, `Event notes dropped (${why}).`);
-    for (const id of [...mem.pending.keys()]) {
-      if (ES().Flow?.state?.running?.has?.(id)) continue;   // a run in progress keeps its own
+    for (const [id, rec] of [...mem.pending]) {
+      // A run still going after a load (an eager step-in tile the load made
+      // available started halfway through it): what stood before it is gone;
+      // its Undo goes back to the state as loaded.
+      if (ES().Flow?.state?.running?.has?.(id)) {
+        try { rec.snap = capture(Object.keys(rec.snap?.scenes ?? {})) ?? rec.snap; } catch (_) {}
+        continue;
+      }
       mem.pending.delete(id);
     }
     mem.prompted.clear();
