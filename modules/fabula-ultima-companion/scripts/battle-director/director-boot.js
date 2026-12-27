@@ -411,6 +411,13 @@ async function start(arg) {
     if (forwarded !== undefined) return forwarded;
   }
 
+  // Playtest Console (Mistilteinn GM only: window.oni.Playtest exists nowhere else) takes its
+  // restore point before a battle starts. Absent console: one property check, no await.
+  const playtest = window.oni?.Playtest;
+  if (playtest?.before) {
+    try { await playtest.before("battle", { arg }); } catch (_) {}
+  }
+
   // Pre-flight: scrub any leftover state from a prior wedged/aborted run so a
   // fresh start always begins on a clean slate. Auto-recovers from cases like
   // the rate-limiter self-stop where `_instance` lingered without a live FSM.
