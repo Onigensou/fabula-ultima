@@ -195,5 +195,21 @@ A callback delays the event / battle start by what it awaits (PT-B: one
 snapshot, ~2 s, only for major events and only in playtest mode). Keep them
 short and never prompt the user from one.
 
+PT-QA extensions (additive, v1):
+
+- **Cancel a stale event start.** An `"event"` callback may return `false`;
+  `PT.before("event", …)` then returns `false` and the engine hook refuses the
+  start (`reason: "playtestStale"`, the asking client gets the usual refusal).
+  Anything but an explicit `false` runs the event as before. Battles are never
+  cancelled. The shell itself returns `false` for a start asked for while one of
+  its loads runs (`restoreSave`), judged once the load is done: stale when the
+  event's map is no longer the active scene (presets never). PT-B does the same
+  after waiting out its own load. Why: a load ends the running event, and the
+  walking client, standing in another eager step-in tile, asks for that one at
+  once; started after the load it ran over the loaded state (PT-B cell 10).
+- **Every shell load ends the running event / battle first** (`deps.stopActivity`:
+  Flow.abort, ≤ 10 s, then the Battle Director stop): leave with restore,
+  Rewind, Start over, `restoreBlob`. Leaving with "keep" changes nothing.
+
 PT-B's own files: `checkpoints/<id>.json` (checkpoint saves), `quick/{quick,
 named-1..3}.json` + `quick/index.json`, `rewind/journal.json`.

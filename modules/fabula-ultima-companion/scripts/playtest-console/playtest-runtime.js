@@ -31,12 +31,14 @@ export function createPlaytest(deps) {
     onChange = () => {},     // (why) => void : UI refresh, badge, other GMs
     ringSize = Core.RING_SIZE,
     stopActivity = async () => {},   // ends a running event / battle before a load (PT-QA)
+    eventStale = () => false,        // (info) => true: an event start asked for during a load no longer fits the loaded state (PT-QA)
   } = deps;
 
   const R = {
     state: Core.initialState(),
     loaded: false,
     busy: null,
+    loading: 0,                // > 0 while a console load (restoreSave) runs
     modeListeners: new Set(),
     tabs: new Map(Core.BUILTIN_TABS.map((t) => [t.id, { ...t }])),
     sections: new Map(),
@@ -105,9 +107,12 @@ export function createPlaytest(deps) {
   // Fog waiting on the GM, to play over the restored session). Best effort: a
   // failure to stop is logged, the load still runs.
   async function restoreSave(blob, name) {
-    try { await stopActivity(); }
-    catch (e) { addLog({ kind: "warn", ok: false, text: `Could not end the running event/battle before the load: ${e?.message ?? e}` }); }
-    return saves.restore(blob, name);
+    R.loading += 1;
+    try {
+      try { await stopActivity(); }
+      catch (e) { addLog({ kind: "warn", ok: false, text: `Could not end the running event/battle before the load: ${e?.message ?? e}` }); }
+      return await saves.restore(blob, name);
+    } finally { R.loading -= 1; }
   }
 
   // ── loading ───────────────────────────────────────────────────────────────
@@ -265,12 +270,33 @@ export function createPlaytest(deps) {
     befores.get(kind).add(fn);
     return () => befores.get(kind)?.delete(fn);
   }
-  /** Called (awaited) by the engine's profile-gated hooks. Does nothing unless playtest mode is on; never throws. */
+  /**
+   * Called (awaited) by the engine's profile-gated hooks. Never throws.
+   * Returns false to CANCEL an event start (PT-QA, additive): only (a) when the start was
+   * asked for while a console load ran and, once that load is done, deps.eventStale(info)
+   * says it belongs to the state the load replaced (its map is no longer the table's), or
+   * (b) when a lane's callback returns false. Otherwise undefined, as before.
+   * Does nothing else unless playtest mode is on.
+   */
   async function before(kind, info = {}) {
-    if (gate() || !Core.isActive(R.state)) return;
-    for (const fn of [...(befores.get(kind) ?? [])]) {
-      try { await fn(info); } catch (e) { console.warn(`[ONI][Playtest] before(${kind}) callback failed`, e); }
+    if (gate()) return;
+    if (R.loading > 0) {
+      // A step-in request sent while the load ended the running event (the walking client
+      // stood in another eager tile): wait the load out, then judge it on the loaded state.
+      const t0 = Date.now();
+      while (R.loading > 0 && Date.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 200));
+      if (kind === "event") {
+        let stale = false;
+        try { stale = !!eventStale(info); } catch { /* unreadable: let it run */ }
+        if (stale) { addLog({ kind: "warn", ok: false, text: `Event start dropped: asked for during a load, its map is no longer the table's (${info?.sourceId ?? "?"})` }); changed("log"); return false; }
+      }
     }
+    if (!Core.isActive(R.state)) return;
+    let cancel = false;
+    for (const fn of [...(befores.get(kind) ?? [])]) {
+      try { if ((await fn(info)) === false && kind === "event") cancel = true; } catch (e) { console.warn(`[ONI][Playtest] before(${kind}) callback failed`, e); }
+    }
+    return cancel ? false : undefined;
   }
 
   /** A save blob of the current game, in memory (PT-B quick saves). Read-only. */

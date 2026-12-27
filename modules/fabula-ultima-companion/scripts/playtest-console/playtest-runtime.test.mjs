@@ -292,5 +292,42 @@ check("after leave: mutate refused", (await w.api.mutate("x", () => {})).reason 
   check("stop throws: logged", k3.api.getLog(10).some((e) => /Could not end the running event/.test(e.text)));
 }
 
+// ── 19. PT-QA regression: an event start asked for during a load is judged on the loaded state ──
+// Live bug (PT-B cell 10, sbx8 12-27): the rewind aborted the First Fog on R-SOUTH; the walking client,
+// standing in the R-SOUTH fog tile, asked for it at once; the GM started it AFTER the restore had put
+// the table back on T01. It ran beside the replayed event and pulled the GM off the replay's Change Scene.
+{
+  let releaseLoad; const loadGate = new Promise((r) => { releaseLoad = r; });
+  let activeScene = "R-SOUTH";
+  // the fake save system's restore is instant: the load is held open through stopActivity, and moves the table to T01
+  const k2 = world({ eventStale: (i) => !i.preset && i.sceneId !== activeScene, stopActivity: async () => { await loadGate; activeScene = "T01"; } });
+  await k2.internal.load(); await k2.api.enter(); await k2.api.mutate("a", () => {});
+  const p2 = k2.api.status().points[0].seq;
+  const rewinding = k2.api.restorePoint(p2);
+  await new Promise((r) => setTimeout(r, 30));
+  const staleAsk = k2.api.before("event", { sceneId: "R-SOUTH", sourceId: "sdqe8" });
+  const freshAsk = k2.api.before("event", { sceneId: "T01", sourceId: "Ruai3" });
+  const presetAsk = k2.api.before("event", { sceneId: "THEATRE", sourceId: "slate", preset: true });
+  const battleAsk = k2.api.before("battle", { sceneId: "R-SOUTH" });
+  setTimeout(() => releaseLoad(), 300);
+  const [stale, fresh, preset, battle] = await Promise.all([staleAsk, freshAsk, presetAsk, battleAsk]);
+  await rewinding;
+  check("start asked during a load, map left by the load → cancelled (false)", stale === false, String(stale));
+  check("start asked during a load, on the loaded map → runs", fresh === undefined, String(fresh));
+  check("preset during a load → runs", preset === undefined, String(preset));
+  check("battle is never cancelled", battle === undefined, String(battle));
+  check("dropped start logged", k2.api.getLog(10).some((e) => /Event start dropped/.test(e.text)));
+  // no load running: never cancelled, even off-map (the engine's own rules decide)
+  check("no load: off-map start not judged here", (await k2.api.before("event", { sceneId: "ELSEWHERE", sourceId: "x" })) === undefined);
+  // a lane callback returning false cancels an event (CONTRACT §8 extension)
+  const off = k2.api.registerBefore("event", async () => false);
+  check("lane callback false → cancelled", (await k2.api.before("event", { sceneId: "T01", sourceId: "y" })) === false);
+  off();
+  // mode off, no load: inert as before
+  await k2.api.leave({ restore: false });
+  check("mode off, no load → inert", (await k2.api.before("event", { sceneId: "ELSEWHERE", sourceId: "z" })) === undefined);
+
+}
+
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
 process.exit(fail ? 1 : 0);

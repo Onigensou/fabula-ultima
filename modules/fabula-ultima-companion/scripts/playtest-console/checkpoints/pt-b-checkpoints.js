@@ -305,7 +305,16 @@ async function onBeforeEvent(info = {}) {
   // An event that starts DURING one of this lane's loads (a checkpoint's time step opens an eager tile, e.g. the First
   // Fog) waits here until the load is done, then gets its point. The event has not run a row yet, so that point is the
   // true pre-event state. Only this lane's own operations are waited for (they never await an event), capped at 20 s.
-  if (S.busy) { const t0 = Date.now(); while (S.busy && Date.now() - t0 < 20000) await sleep(250); }
+  if (S.busy) {
+    const t0 = Date.now(); while (S.busy && Date.now() - t0 < 20000) await sleep(250);
+    // PT-QA: a start asked for while this lane's load ran whose map the load left is a leftover of
+    // the old state (the rewind's abort let the walking client step into another eager tile, e.g. the
+    // First Fog's R-SOUTH variant while the replay restored T01): cancel it (CONTRACT §8, before → false).
+    if (!preset && sceneId && game.scenes?.active && game.scenes.active.id !== sceneId) {
+      console.info(TAG, `event ${sourceId} dropped: asked for during a load, its map is no longer the table's`);
+      return false;
+    }
+  }
   if (!C.autoDecision("event", autoCtx("event")).take) return;
   const name = docName(doc);
   await takeAuto("event", `Before event: ${name}`, { sourceId, sceneId, sceneName: game.scenes?.get?.(sceneId)?.name ?? null, name, why: cls.why });

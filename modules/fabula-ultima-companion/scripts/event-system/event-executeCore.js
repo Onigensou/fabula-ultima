@@ -553,7 +553,11 @@
       // restore point before a story event starts. Absent console: one property check, no await.
       const playtest = window.oni?.Playtest;
       if (playtest?.before) {
-        try { await playtest.before("event", { sceneId: playSceneId, sourceId: safeTileId, doc: tileDoc, data, preset }); } catch (_) {}
+        // It may cancel (=== false, nothing else): a start asked for during a console load whose
+        // map the load left (PT-QA). The asking client gets the usual refusal and frees its hold.
+        let cancel = false;
+        try { cancel = (await playtest.before("event", { sceneId: playSceneId, sourceId: safeTileId, doc: tileDoc, data, preset })) === false; } catch (_) {}
+        if (cancel) return { ok: false, reason: "playtestStale", tileId: safeTileId };
       }
       markTileRunning(safeTileId);
       // Sockets do not echo, so the GM running it never gets its own "start":

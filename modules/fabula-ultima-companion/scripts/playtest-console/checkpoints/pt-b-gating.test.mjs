@@ -104,7 +104,16 @@ for (const [cell, profile, role, label] of [["A", "dragonslayer", 4, "Dragonslay
     const end = lines.findIndex((l) => l.trim() === "}");
     const block = end < 0 ? "" : lines.slice(0, end + 1).join("\n");
     const code = block.split("\n").filter((l) => !l.trim().startsWith("//")).map((l) => l.trim()).join(" ");
-    const okShape = new RegExp(`^const playtest = window\\.oni\\?\\.Playtest; if \\(playtest\\?\\.before\\) \\{ try \\{ await playtest\\.before\\("${kind}", \\{[^}]*\\}\\); \\} catch \\(_\\) \\{\\} \\}$`).test(code);
+    // PT-QA: the event hook may also cancel a start, on an explicit `false` only (stale start after a console load).
+    const okShape = kind === "event"
+      ? /^const playtest = window\.oni\?\.Playtest; if \(playtest\?\.before\) \{ let cancel = false; try \{ cancel = \(await playtest\.before\("event", \{[^}]*\}\)\) === false; \} catch \(_\) \{\} if \(cancel\) return \{ ok: false, reason: "playtestStale", tileId: safeTileId \}; \}$/.test(code)
+      : new RegExp(`^const playtest = window\\.oni\\?\\.Playtest; if \\(playtest\\?\\.before\\) \\{ try \\{ await playtest\\.before\\("${kind}", \\{[^}]*\\}\\); \\} catch \\(_\\) \\{\\} \\}$`).test(code);
+    if (kind === "event") {
+      // Executed copy of the cancel rule: only `false` cancels; undefined / anything else / a throw run the event.
+      const run = new Function("window", `return (async () => { const playtest = window.oni?.Playtest; if (playtest?.before) { let cancel = false; try { cancel = (await playtest.before("event", {})) === false; } catch (_) {} if (cancel) return "cancelled"; } return "runs"; })();`);
+      const outs = await Promise.all([run({}), run({ oni: { Playtest: { before: async () => undefined } } }), run({ oni: { Playtest: { before: async () => 0 } } }), run({ oni: { Playtest: { before: async () => { throw new Error("x"); } } } }), run({ oni: { Playtest: { before: async () => false } } })]);
+      check("E event hook: only an explicit false cancels", outs.join() === "runs,runs,runs,runs,cancelled", outs.join());
+    }
     check(`E ${f}: hook is the guarded one-liner`, okShape, code);
     check(`E ${f}: exactly one Playtest reference`, (src.match(/oni\?\.Playtest/g) ?? []).length === 1);
     // Executed copy of the guard: absent console → no call, no await (sync return).

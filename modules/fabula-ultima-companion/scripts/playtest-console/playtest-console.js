@@ -147,6 +147,9 @@ async function install() {
     userName: () => game.user?.name ?? null,
     sceneName: () => canvas?.scene?.name ?? game.scenes?.active?.name ?? null,
     stopActivity,
+    // An event asked for during a load, judged once the load is done: stale when its map is no
+    // longer the active scene (presets play anywhere and are never stale).
+    eventStale: (i) => !i?.preset && !!i?.sceneId && !!game.scenes?.active && game.scenes.active.id !== i.sceneId,
     onChange: (why) => {
       setBadge(RT?.api.isActive() ?? false, () => panel?.open("play"));
       panel?.render({ lanes: LANE_REDRAW.has(why) });
