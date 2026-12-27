@@ -85,6 +85,59 @@
     return store.partyActorId ? (game.actors?.get(store.partyActorId) ?? null) : null;
   }
 
+  // ------------------------------------------------------------
+  // The party's name
+  // ------------------------------------------------------------
+  // In a game whose party names itself (GameProfile feature "partyNaming") the
+  // name belongs to the playthrough: the prototype token and every placed party
+  // token follow the actor, saves carry it, and New Game puts back the name
+  // from before the first renaming (PARTY_NAME_FLAG). In any other game only
+  // the Name Input row's own actor rename happens, as it always did, and no
+  // load or New Game ever touches the name.
+  const PARTY_NAME_FLAG = "partyNameDefault";
+  const partyNaming = () => globalThis.FU?.GameProfile?.feature?.("partyNaming", false) === true;
+
+  // Every placed token of the party carries the party's name.
+  async function syncPartyTokens(party = partyActor()) {
+    if (!party || !partyNaming()) return 0;
+    let changed = 0;
+    for (const scene of game.scenes?.contents ?? []) {
+      const updates = (scene.tokens?.contents ?? [])
+        .filter(t => t.actorId === party.id && t.name !== party.name)
+        .map(t => ({ _id: t.id, name: party.name }));
+      if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
+      changed += updates.length;
+    }
+    return changed;
+  }
+
+  async function renameParty(name, party = partyActor()) {
+    if (!party || !String(name ?? "").trim()) return false;
+    if (!partyNaming()) {
+      await party.update({ name });
+      return true;
+    }
+    const next = String(name).trim();
+    const update = {};
+    if (next !== party.name) {
+      update.name = next;
+      if (party.flags?.[MODULE_ID]?.[PARTY_NAME_FLAG] === undefined) update[`flags.${MODULE_ID}.${PARTY_NAME_FLAG}`] = party.name;
+    }
+    if (party.prototypeToken?.name !== next) update["prototypeToken.name"] = next;
+    if (Object.keys(update).length) await party.update(update);
+    await syncPartyTokens(party);
+    return true;
+  }
+
+  // New Game: the name from before the first renaming.
+  async function resetPartyName(party = partyActor()) {
+    const base = party?.flags?.[MODULE_ID]?.[PARTY_NAME_FLAG];
+    if (!partyNaming() || base === undefined) return false;
+    await renameParty(base, party);
+    await party.update({ [`flags.${MODULE_ID}.-=${PARTY_NAME_FLAG}`]: null });
+    return true;
+  }
+
   function table(name) {
     return partyActor()?.system?.props?.[name] ?? {};
   }
@@ -516,6 +569,10 @@
 
     refresh,
     partyActor,
+    partyNaming,
+    renameParty,
+    resetPartyName,
+    syncPartyTokens,
 
     getSwitch,
     getVariable,

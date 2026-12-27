@@ -52,6 +52,7 @@
         },
         partyActorData: {
           uuid:   pa.uuid ?? null,
+          ...(blob.data?.partyName?.name ? { name: blob.data.partyName.name } : {}),
           system: { props: previewProps },
         },
       },

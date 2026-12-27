@@ -62,6 +62,9 @@
         minimap: true,
         // Scene music by place + time of day (scripts/scene-music, world content/music.json).
         sceneMusic: true,
+        // The party names itself in play: its tokens follow the name, saves carry it, New Game puts the
+        // default back (event-gameState.js renameParty).
+        partyNaming: true,
       },
       // Per-system settings blocks, read with config(key).
       config: {

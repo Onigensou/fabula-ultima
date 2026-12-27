@@ -17,7 +17,8 @@
 // What a clean start resets:
 //   - party (DB) actor: every story switch gone (as before any event ran), the
 //     variables, event memory, and the story flags below; the baked story props
-//     (key items, inventory lists, zenit, guests);
+//     (key items, inventory lists, zenit, guests); in a game whose party names
+//     itself, the name it had before the first renaming, tokens included;
 //   - the clock: Day 1, first period (the time system's own reset);
 //   - every scene: token hidden / position / picture, tile hidden / alpha /
 //     picture, door states, the background picture, as baked.
@@ -206,6 +207,8 @@ async function apply() {
   for (const [k, v] of Object.entries(p.props)) upd[`system.props.${k}`] = v;
   for (const f of STORY_FLAGS) if (f !== "eventState" && pa.flags?.[MOD]?.[f] !== undefined) upd[`flags.${MOD}.-=${f}`] = null;
   if (Object.keys(upd).length) await pa.update(upd);
+  // The party is called what it was called before it named itself.
+  await GS().resetPartyName?.(pa);
   // 3. The clock.
   try { if (globalThis.FU?.Time?.enabled) await FU.Time.request("reset"); } catch (e) { console.warn(TAG, "clock reset failed", e); }
   // 4. Scenes.

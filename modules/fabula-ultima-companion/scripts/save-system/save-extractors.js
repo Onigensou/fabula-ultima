@@ -18,6 +18,7 @@
 //   11. sceneTokenData      – full Token document per Dungeon/Exploration/Camp scene;
 //                             extra tokens deleted, missing tokens recreated on load;
 //                             token visibility (hidden) is part of the snapshot
+//   11b. partyName          – the party's name, only in a game whose party names itself
 //   12. campState           – CampSystem world settings
 //   13. encyclopediaData    – Monster Encyclopedia journal page flags + content
 //   14. journalOwnership    – ownership map of every journal entry
@@ -1381,6 +1382,30 @@
           }
         })
       );
+    },
+  });
+
+  // ── 11b. Party Name ───────────────────────────────────────────────────────
+  // Only in a game whose party names itself (GameProfile "partyNaming", see
+  // event-gameState.js): elsewhere nothing is stored and a load renames nobody.
+  // After the tokens: a save from before the name was stored holds tokens with
+  // the older name, and then the party keeps the name it has now.
+  SS.registerExtractor({
+    key:   "partyName",
+    label: "Party Name",
+
+    async extract({ partyActor }) {
+      if (!partyActor || !window.oni?.GameState?.partyNaming?.()) return undefined;
+      return { uuid: partyActor.uuid, name: partyActor.name };
+    },
+
+    async apply(ctx, data) {
+      const GS = window.oni?.GameState;
+      if (!GS?.partyNaming?.()) return;
+      const pa = data?.uuid ? actorFromUuid(data.uuid) : ctx?.partyActor;
+      if (!pa) return;
+      if (data?.name) await GS.renameParty(data.name, pa);
+      else await GS.syncPartyTokens(pa);
     },
   });
 

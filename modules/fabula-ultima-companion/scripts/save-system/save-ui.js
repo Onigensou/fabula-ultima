@@ -573,7 +573,9 @@
           // Party/database actor name via live UUID lookup
           const paUuid   = d.data?.partyActorData?.uuid;
           const paRawId  = paUuid?.startsWith("Actor.") ? paUuid.slice(6) : paUuid;
-          const partyActorName = paRawId ? (game.actors?.get(paRawId)?.name ?? "") : "";
+          // (a game whose party names itself keeps the name in the save)
+          const partyActorName = d.data?.partyActorData?.name || d.data?.partyName?.name
+            || (paRawId ? (game.actors?.get(paRawId)?.name ?? "") : "");
 
           // Token images of active party members at save time (member_id_N only, not bench)
           const partyProps = d.data?.partyActorData?.system?.props ?? {};

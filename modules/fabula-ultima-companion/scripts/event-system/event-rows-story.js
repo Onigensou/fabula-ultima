@@ -675,7 +675,9 @@
   // Name Input
   // ------------------------------------------------------------
   // Two kinds. The party (as it always was): the main controller types, and the
-  // name can rename the party database actor. One party member: that member's
+  // name can rename the party database actor (event-gameState.js renameParty: in
+  // a game whose party names itself, its tokens follow). "An empty name keeps
+  // the current one" lets the typer clear the box and still press OK. One party member: that member's
   // player types on their own client (the others watch the panel; the GM types
   // for a player who is not online, or takes over with "Type for them"), it
   // starts from the character's current name, and can rename that character.
@@ -805,7 +807,7 @@
     if (value.length > prev.length) nameSfx("type"); else if (value.length < prev.length) nameSfx("erase");
     el.__prev = value;
     if (inp.value !== value) inp.value = value;
-    okB.disabled = !value.trim();
+    okB.disabled = !value.trim() && !el.__emptyKeeps;
     const b = value.length ? el.querySelector(`.g [data-l="${CSS.escape(value.slice(-1))}"]`) : null;
     if (b) { b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 160); }
     if (echo && sourceId) Client.run(sourceId, KIND_NAME_TYPE, { text: value, from: game.user?.id ?? "" });
@@ -819,6 +821,7 @@
     const max = data.max ?? 16, initial = String(data.initial ?? "");
     const el = document.createElement("div");
     el.id = "oni-story-name";
+    el.__emptyKeeps = data.emptyKeeps === true;
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
     el.innerHTML = `<div class="nw">
       <div class="hd"><div class="t">Name Entry<span class="s"></span></div><span class="chip"></span></div>
@@ -833,7 +836,8 @@
     el.querySelector(".chip").textContent = member ? `Party member ${member.slot} / ${member.of}` : "";
     if (member?.img) el.querySelector(".pt img").src = member.img;
     el.querySelector(".pr").textContent = member ? "Please enter your name." : (data.prompt || "Please enter a name.");
-    el.querySelector(".hint").textContent = initial ? `Default: ${initial}. Type with the keyboard or pick letters below.` : "Type with the keyboard or pick letters below.";
+    el.querySelector(".hint").textContent = (initial ? `Default: ${initial}. Type with the keyboard or pick letters below.` : "Type with the keyboard or pick letters below.")
+      + (el.__emptyKeeps && initial ? " Leave it empty to keep the default." : "");
     const who = el.querySelector(".who"), take = el.querySelector("[data-take]"), inp = el.querySelector("input");
     const whoName = member ? member.name : "the main controller";
     const setMode = () => {
@@ -850,7 +854,7 @@
     setMode();
     el.__prev = mayType ? initial : "";
     inp.value = el.__prev;
-    el.querySelector("[data-ok]").disabled = !inp.value.trim();
+    el.querySelector("[data-ok]").disabled = !inp.value.trim() && !el.__emptyKeeps;
     // The mockup's size on a 1080p screen, never past 96% of the window (Oni, port watch 2: cropped in a 1600 x 917 window).
     const fit = () => {
       const nw = el.querySelector(".nw"); if (!nw) return;
@@ -864,7 +868,7 @@
     const send = () => {
       if (!mayType || sent) return;
       const v = inp.value.trim();
-      if (!v) return;
+      if (!v && !el.__emptyKeeps) return;
       sent = true;
       nameSfx("decide");
       flow()?.request?.(REQUEST_NAME, { sourceId: info.sourceId, name: v });
@@ -877,7 +881,7 @@
       if (!b) { inp.focus(); return; }
       if (b.dataset.l && inp.value.length < max) nameTick(el, inp.value + b.dataset.l, { echo: true, sourceId: info.sourceId });
       else if (b.hasAttribute("data-del")) nameTick(el, inp.value.slice(0, -1), { echo: true, sourceId: info.sourceId });
-      else if (b.hasAttribute("data-def")) { el.__prev = initial; inp.value = initial; nameSfx("cursor"); el.querySelector("[data-ok]").disabled = !initial.trim(); Client.run(info.sourceId, KIND_NAME_TYPE, { text: initial, from: game.user?.id ?? "", quiet: true }); }
+      else if (b.hasAttribute("data-def")) { el.__prev = initial; inp.value = initial; nameSfx("cursor"); el.querySelector("[data-ok]").disabled = !initial.trim() && !el.__emptyKeeps; Client.run(info.sourceId, KIND_NAME_TYPE, { text: initial, from: game.user?.id ?? "", quiet: true }); }
       else if (b.hasAttribute("data-ok")) send();
       inp.focus();
     });
@@ -894,7 +898,7 @@
     const el = document.getElementById("oni-story-name");
     if (!el || data.from === game.user?.id) return;
     const text = String(data.text ?? "");
-    if (data.quiet) { el.__prev = text; el.querySelector("input").value = text; el.querySelector("[data-ok]").disabled = !text.trim(); return; }
+    if (data.quiet) { el.__prev = text; el.querySelector("input").value = text; el.querySelector("[data-ok]").disabled = !text.trim() && !el.__emptyKeeps; return; }
     nameTick(el, text);
   });
 
@@ -908,7 +912,8 @@
   Hooks.once("ready", () => flow()?.onRequest?.(REQUEST_NAME, async (data, userId) => {
     const entry = pendingNames.get(String(data?.sourceId || ""));
     if (!(await nameSenderAllowed(entry, userId, game.users?.get(userId), flow()?.isUserInteractor))) return;
-    entry.resolve(String(data?.name ?? "").slice(0, 32));
+    // The name is printed inside event lines, which read <b> and {var:...}: those characters never make it into a name.
+    entry.resolve(String(data?.name ?? "").replace(/[<>{}]/g, "").trim().slice(0, 32));
   }));
 
   function prepareName(row) {
@@ -921,6 +926,7 @@
     row.target = row.target === "member" ? "member" : "party";
     row.member = Math.max(1, Math.min(MAX_MEMBERS, Math.round(Logic.toNumber(row.member, 1))));
     row.renameMember = row.renameMember !== false;
+    row.emptyKeeps = row.emptyKeeps === true;
   }
 
   function currentPartyName(suffix) {
@@ -969,23 +975,25 @@
 
     f.hold(id);
     let offAbort = null;
-    const name = await new Promise((resolve) => {
+    const typed = await new Promise((resolve) => {
       pendingNames.set(id, { resolve, member: !!member, typerId: memberInfo?.typerId ?? null });
       offAbort = f.onAbort(id, () => resolve(null));
-      Client.run(id, KIND_NAME_OPEN, { prompt: row.prompt, initial, max: row.max, member: memberInfo });
+      Client.run(id, KIND_NAME_OPEN, { prompt: row.prompt, initial, max: row.max, member: memberInfo, emptyKeeps: row.emptyKeeps === true });
     });
     offAbort?.();
     pendingNames.delete(id);
     f.release(id);
     Client.run(id, KIND_NAME_CLOSE);
-    if (name === null) return { ok: true, type: "nameInput", aborted: true };
+    if (typed === null) return { ok: true, type: "nameInput", aborted: true };
+    // Emptied: the name they already have stays, and the variable still holds it for the lines after.
+    const name = typed || (row.emptyKeeps === true ? (stored || current) : "");
+    if (!name) return { ok: true, type: "nameInput", name: "" };
 
     await gameState()?.setVariableText?.(row.variable, name);
     if (member) {
       if (row.renameMember) await renameMember(member, name, game.scenes?.get(context?.sceneId) ?? canvas?.scene ?? null);
     } else if (row.renameParty) {
-      const party = gameState()?.partyActor?.();
-      if (party) await party.update({ name: `${name}${row.suffix}` });
+      await gameState()?.renameParty?.(`${name}${row.suffix}`);
     }
     return { ok: true, type: "nameInput", name };
   }
@@ -996,7 +1004,7 @@
     category: "Party",
     defaultData: {
       type: "nameInput", prompt: "Please enter your party's name", variable: "Party Name", initialFrom: "party", renameParty: true, suffix: " Party", max: 16,
-      target: "party", member: 1, renameMember: true
+      target: "party", member: 1, renameMember: true, emptyKeeps: false
     },
     prepare: prepareName,
     summary: (row) => {
@@ -1023,6 +1031,7 @@
         `<div class="oni-ni-rename-member-wrap">${kit.field("Character",
           `<label><input type="checkbox" class="oni-ni-rename-member" ${row.renameMember !== false ? "checked" : ""} /> rename the character to the name</label>`,
           "Its tokens on this scene that carry the old name are renamed too.")}</div>`,
+        kit.field("Empty box", `<label><input type="checkbox" class="oni-ni-empty" ${row.emptyKeeps ? "checked" : ""} /> OK works on an empty box and keeps the current name</label>`),
         kit.field("Max letters", kit.numberInput("oni-ni-max", row.max, { min: 1, max: 32, step: 1 }))
       );
       const targetEl = body.querySelector(".oni-ni-target");
@@ -1045,6 +1054,7 @@
       initialFrom: kit.readText(rowEl, ".oni-ni-initial", "party"),
       renameParty: !!kit.own(rowEl, ".oni-ni-rename")?.checked,
       suffix: kit.readText(rowEl, ".oni-ni-suffix", " Party"),
+      emptyKeeps: !!kit.own(rowEl, ".oni-ni-empty")?.checked,
       max: kit.readNumber(rowEl, ".oni-ni-max", 16)
     })
   });
