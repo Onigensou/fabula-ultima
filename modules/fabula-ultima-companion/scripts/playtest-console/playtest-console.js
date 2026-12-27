@@ -120,6 +120,20 @@ async function finishLeave(restore) {
   return r;
 }
 
+// Before any console load: end a running event (GM chip End path, Flow.abort) and a
+// running battle, so neither carries on over the loaded state. Waits up to 10 s for
+// the events to settle (the same bound as PT-B's stopForLoad).
+async function stopActivity() {
+  const F = window.oni?.EventSystem?.Flow;
+  if (F?.state?.running?.size) {
+    for (const id of [...F.state.running.keys()]) { try { F.abort(id); } catch { /* gone */ } }
+    for (let i = 0; i < 40 && F.state.running.size; i++) await new Promise((r) => setTimeout(r, 250));
+  }
+  const BD = globalThis.FUCompanion?.api?.experimental?.battleDirector;
+  const d = BD?.getActiveDirector?.();
+  if (d && d.state !== "STOPPED" && !d._stopped) await BD.stop?.({ reason: "playtest load" });
+}
+
 async function install() {
   const inf = info();
   RT = createPlaytest({
@@ -132,6 +146,7 @@ async function install() {
     isAvailable: availableNow,
     userName: () => game.user?.name ?? null,
     sceneName: () => canvas?.scene?.name ?? game.scenes?.active?.name ?? null,
+    stopActivity,
     onChange: (why) => {
       setBadge(RT?.api.isActive() ?? false, () => panel?.open("play"));
       panel?.render({ lanes: LANE_REDRAW.has(why) });

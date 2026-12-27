@@ -30,6 +30,7 @@ export function createPlaytest(deps) {
     sceneName = () => null,
     onChange = () => {},     // (why) => void : UI refresh, badge, other GMs
     ringSize = Core.RING_SIZE,
+    stopActivity = async () => {},   // ends a running event / battle before a load (PT-QA)
   } = deps;
 
   const R = {
@@ -98,6 +99,17 @@ export function createPlaytest(deps) {
     return Core.findPoint(R.state, plan.seq);
   }
 
+  // Every load the shell makes (leave with restore, Rewind, Start over, restoreBlob)
+  // ends a running event or battle first: left running, it carries on over the
+  // loaded state (PT-QA: leaving with "restore original" mid-event kept the First
+  // Fog waiting on the GM, to play over the restored session). Best effort: a
+  // failure to stop is logged, the load still runs.
+  async function restoreSave(blob, name) {
+    try { await stopActivity(); }
+    catch (e) { addLog({ kind: "warn", ok: false, text: `Could not end the running event/battle before the load: ${e?.message ?? e}` }); }
+    return saves.restore(blob, name);
+  }
+
   // ── loading ───────────────────────────────────────────────────────────────
   async function load() {
     R.state = Core.revive(await storage.readJson(Core.STATE_FILE));
@@ -146,7 +158,7 @@ export function createPlaytest(deps) {
           // fresh snapshot succeeding, or a broken extractor would trap the GM.
           try { await writePoint("Before restoring the original session", "leave"); }
           catch (e) { addLog({ kind: "warn", ok: false, text: `No recovery point before restore: ${e.message ?? e}` }); }
-          const r = await saves.restore(originBlob, "playtest original session");
+          const r = await restoreSave(originBlob, "playtest original session");
           if (!r?.ok) throw new Error(r?.error ?? "restore failed");
         }
         let next = Core.reduce(R.state, { type: "leave:done", at: now(), by: userName(), restored: restore });
@@ -206,7 +218,7 @@ export function createPlaytest(deps) {
     // Read BEFORE mutate: its own recovery point may reuse this ring file.
     const blob = await readBlob(p.file, (b) => b.playtest?.seq === p.seq);
     if (!blob) return fail("point-unreadable", `Restore point #${seq} is gone or was overwritten.`);
-    return mutate(`Rewind to #${p.seq}: ${p.label}`, () => saves.restore(blob, `playtest restore point #${p.seq}`), { reason: "rewind" });
+    return mutate(`Rewind to #${p.seq}: ${p.label}`, () => restoreSave(blob, `playtest restore point #${p.seq}`), { reason: "rewind" });
   }
 
   /** Back to the origin but STAY in playtest mode (start the test over). */
@@ -215,7 +227,7 @@ export function createPlaytest(deps) {
     if (!R.state.origin) return fail("no-origin", "No original session saved.");
     const blob = await readBlob(Core.ORIGIN_FILE);
     if (!blob) return fail("origin-unreadable", "The original session file could not be read.");
-    return mutate("Back to the original session (still in playtest)", () => saves.restore(blob, "playtest original session"), { reason: "rewind" });
+    return mutate("Back to the original session (still in playtest)", () => restoreSave(blob, "playtest original session"), { reason: "rewind" });
   }
 
   /**
@@ -227,7 +239,7 @@ export function createPlaytest(deps) {
   function restoreBlob(blob, label = "Load snapshot", { after = null } = {}) {
     if (!blob?.data) return Promise.resolve(fail("bad-blob", "restoreBlob needs a save blob ({ version, data })."));
     return mutate(label, async (ctx) => {
-      const r = await saves.restore(blob, `playtest: ${label}`);
+      const r = await restoreSave(blob, `playtest: ${label}`);
       if (!r?.ok || typeof after !== "function") return r;
       const a = await after({ ...ctx, restored: r });
       return a && typeof a === "object" && a.ok === false ? a : r;

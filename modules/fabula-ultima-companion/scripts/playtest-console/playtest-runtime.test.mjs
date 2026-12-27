@@ -19,7 +19,7 @@ const check = (name, ok, detail = "") => {
   if (!ok) fail++;
 };
 
-function world() {
+function world(extra = {}) {
   const disk = new Map();                 // path → text
   const dirs = new Set();
   const game = { sw: false, n: 0 };       // the "game state" a snapshot captures
@@ -45,6 +45,7 @@ function world() {
     userName: () => "Gamemaster",
     sceneName: () => "Sleeping Sheep Inn",
     onChange: (why) => changes.push(why),
+    ...extra,
   });
   return {
     ...rt, disk, game, calls, changes,
@@ -259,6 +260,36 @@ check("after leave: mutate refused", (await w.api.mutate("x", () => {})).reason 
   off();
   check("unregister", k.internal.sections("story").length === 0);
   check("registry changes announced", ["sections", "actions", "widgets", "tabs"].every((x) => k.changes.includes(x)));
+}
+
+// ── 18. PT-QA regression: every shell load ends the running event / battle FIRST ──
+// Live bug (sbx8, 12-27): leave({ restore: true }) while the First Fog ran left the event
+// alive ("Waiting for the GM") over the restored original session, mode OFF.
+{
+  const order = [];
+  let running = true;                     // a fake running event
+  const k = world({ stopActivity: async () => { order.push("stop"); running = false; } });
+  await k.internal.load();
+  await k.api.enter();
+  const restoreOrig = k.calls.restore.push.bind(k.calls.restore);
+  k.calls.restore.push = (name) => { order.push(`restore:${running ? "event-still-running" : "clean"}`); return restoreOrig(name); };
+  await k.api.mutate("a", () => {});
+  const seq = k.api.status().points[0].seq;
+  running = true; await k.api.restorePoint(seq);
+  running = true; await k.api.restoreOrigin();
+  running = true; await k.api.restoreBlob({ version: 1, data: { sw: true } }, "checkpoint");
+  running = true; await k.api.leave({ restore: true });
+  check("stop before every load (rewind, start over, restoreBlob, leave+restore)", order.join() === "stop,restore:clean,stop,restore:clean,stop,restore:clean,stop,restore:clean", order.join());
+  // leave(keep) changes nothing: no stop, no load
+  const k2 = world({ stopActivity: async () => { order.push("stop2"); } });
+  await k2.internal.load(); await k2.api.enter(); await k2.api.leave({ restore: false });
+  check("leave(keep) does not end the running event", !order.includes("stop2"));
+  // a stop that throws: logged, the load still runs
+  const k3 = world({ stopActivity: async () => { throw new Error("abort failed"); } });
+  await k3.internal.load(); await k3.api.enter();
+  const r3 = await k3.api.leave({ restore: true });
+  check("stop throws: the restore still runs", r3.ok && k3.calls.restore.length === 1);
+  check("stop throws: logged", k3.api.getLog(10).some((e) => /Could not end the running event/.test(e.text)));
 }
 
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
