@@ -948,13 +948,27 @@
       // old rule: replace only what the save holds.
       const savedFu = data.flags?.["fabula-ultima-companion"] ?? {};
       const storyClockSave = savedFu.timeState !== undefined;
-      for (const k of ["timeState", "investigation", "fieldMonsters", "minimap", "quests", "fieldTutorialSeen"]) {
-        if (pa.flags?.["fabula-ultima-companion"]?.[k] === undefined) continue;
-        if (savedFu[k] !== undefined || storyClockSave) {
-          await pa.update({ [`flags.fabula-ultima-companion.-=${k}`]: null }, { fuTimeInternal: true });
+      // The quest log rewrites its flag as delete-then-set. A quest op in flight here
+      // (a sweep after a switch change, a talk signal) could empty the flag just as it
+      // is checked below, then set the old log back before the saved one merges in:
+      // the old run's quests survived the load (QA2 12-27). Hold the quest queue until
+      // the saved flags are in; 5 s cap so a stuck op cannot stall the load.
+      const holdQuests = globalThis.FU?.Quests?.hold;
+      const held = typeof holdQuests === "function" ? holdQuests().catch(() => null) : null;
+      const release = held ? await Promise.race([held, new Promise((r) => setTimeout(() => r(null), 5000))]) : null;
+      // timed out: the hold still comes through later; open it at once so the queue never sticks
+      if (held && typeof release !== "function") held.then((r) => { if (typeof r === "function") r(); });
+      try {
+        for (const k of ["timeState", "investigation", "fieldMonsters", "minimap", "quests", "fieldTutorialSeen"]) {
+          if (pa.flags?.["fabula-ultima-companion"]?.[k] === undefined) continue;
+          if (savedFu[k] !== undefined || storyClockSave) {
+            await pa.update({ [`flags.fabula-ultima-companion.-=${k}`]: null }, { fuTimeInternal: true });
+          }
         }
+        await pa.update({ system: data.system, flags: data.flags });
+      } finally {
+        if (typeof release === "function") release();
       }
-      await pa.update({ system: data.system, flags: data.flags });
       await applyActorEmbeds(pa, data);
     },
   });
