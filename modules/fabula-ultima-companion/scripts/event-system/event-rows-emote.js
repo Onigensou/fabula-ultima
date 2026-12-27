@@ -44,6 +44,7 @@
 
   const TARGETS = [
     ["party", "The party"],
+    ["members", "Everybody in the party (one bubble each)"],
     ["source", "This event's token"],
     ["token", "A named token"]
   ];
@@ -97,6 +98,18 @@
     ) ?? null) : null;
   }
 
+  // "Everybody in the party": each member's copy while the party is spread out, else the party token.
+  function findTokens(row, context) {
+    if (pick(TARGETS, row?.target, "party") !== "members") {
+      const token = findToken(row, context);
+      return token ? [token] : [];
+    }
+    const party = canvas.tokens?.get(context?.tokenId) ?? null;
+    const copies = (canvas.tokens?.placeables ?? []).filter(t => party && t.document?.getFlag?.(MODULE_ID, "spreadParty")?.party === party.id
+      && !t.document.hidden && Number(t.document.alpha ?? 1) > 0.05);
+    return copies.length ? copies : (party ? [party] : []);
+  }
+
   // -1 left of the head, 1 right. The players' view is worked out from the scene,
   // not read from this GM's camera, which an event never moves.
   function autoSide(token) {
@@ -137,30 +150,32 @@
     label: "Show Emote",
     category: "Token",
     defaultData: { type: "showEmote", target: "party", name: "", emote: DEFAULT_EMOTE, side: "auto", seconds: DEFAULT_HOLD_SECONDS, wait: true },
-    summary: (row) => `${String(row?.emote ?? DEFAULT_EMOTE)} on ${row?.target === "token" ? (row?.name || "(no token)") : (row?.target === "source" ? "this token" : "the party")}`,
+    summary: (row) => `${String(row?.emote ?? DEFAULT_EMOTE)} on ${row?.target === "token" ? (row?.name || "(no token)") : (row?.target === "source" ? "this token" : (row?.target === "members" ? "everybody in the party" : "the party"))}`,
     execute: async (row, context) => {
       const api = emoteApi();
       if (!api?.playEmote) return { ok: false, type: "showEmote", reason: "noEmoteSystem" };
 
-      const token = findToken(row, context);
-      if (!token) {
+      const tokens = findTokens(row, context);
+      if (!tokens.length) {
         console.warn(INSTALL_TAG, "Show Emote: no token to show it on; passed over.", row);
         return { ok: false, type: "showEmote", reason: "notFound" };
       }
 
       const emoteId = String(row?.emote ?? DEFAULT_EMOTE);
       const holdMs = holdSeconds(row) * 1000;
-      const { headShiftX, flipX } = placement(row, token, emoteData()?.getTail?.(emoteId));
-
-      const played = await api.playEmote({
-        emoteId,
-        tokenUuid: token.document.uuid,
-        requestSource: "eventSystem",
-        holdMs,
-        headAnchor: true,
-        headShiftX,
-        flipX
-      });
+      const results = await Promise.all(tokens.map((token) => {
+        const { headShiftX, flipX } = placement(row, token, emoteData()?.getTail?.(emoteId));
+        return api.playEmote({
+          emoteId,
+          tokenUuid: token.document.uuid,
+          requestSource: "eventSystem",
+          holdMs,
+          headAnchor: true,
+          headShiftX,
+          flipX
+        });
+      }));
+      const played = results.find((r) => r?.ok) ?? results[0];
       if (!played?.ok) return { ok: false, type: "showEmote", reason: played?.reason ?? "playFailed" };
 
       // The emote system returns when it has sent the emote, not when it is over.

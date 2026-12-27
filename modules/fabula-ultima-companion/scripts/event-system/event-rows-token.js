@@ -1457,11 +1457,13 @@
   // member tokens are named after their actors, so later rows (Jump To, Move
   // Token, Run Code) find them by name. Spread clears any left from an event
   // that ended before its Gather. Author a Gather before the event ends, or
-  // before a Start Battle, so the map isn't left with copies on it.
-  const SPREAD_FLAG = "spreadParty";          // on each member copy: { party: party token id }
+  // before a Start Battle, so the map isn't left with copies on it. An event the GM ends halfway gathers
+  // them by itself (tidyParty, called by event-executeCore.js).
+  const SPREAD_FLAG = "spreadParty";          // on each member copy: { party: party token id, waiting?: true (made, not in yet) }
   const SPREAD_HOME_FLAG = "spreadPartyHome"; // on the party token while spread: { alpha } to restore
   const SPREAD_MODES = [
     ["spread", "Spread out"],
+    ["enter", "Come in one by one from a point"],
     ["gather", "Gather back"],
     ["seat", "Sit down on the scene's sit spots"],
     ["hide", "Out of sight (the party token hides)"]
@@ -1510,6 +1512,18 @@
       await party.unsetFlag(MODULE_ID, SPREAD_HOME_FLAG);
     }
     return copies.length;
+  }
+
+  // An event that stops halfway (the GM's End, "Keep changes" after a reload): no copies left on the map and one
+  // visible party token, standing where the event last had it. Nothing to do: nothing is written.
+  async function tidyParty(scene) {
+    if (!scene || !game.user?.isGM) return 0;
+    const copies = spreadCopies(scene);
+    const homed = (t) => t.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG) !== undefined;
+    const party = scene.tokens?.get(copies[0]?.getFlag?.(MODULE_ID, SPREAD_FLAG)?.party) ?? (scene.tokens?.contents ?? []).find(homed) ?? null;
+    if (!copies.length && !(party && homed(party))) return 0;
+    await gatherParty(scene, party, 0);
+    return copies.length || 1;
   }
 
   // Gather back with a walk (the mockup's r12, PS1 Final Fantasy style): the
@@ -1568,6 +1582,9 @@
     return copies.length;
   }
 
+  // Come in one by one: how long after the last member the next one comes in, and the slowest walk.
+  const ENTER = { staggerMs: 650, minSpeed: 40 };
+  const staggerOf = (value) => Math.max(0, Math.min(5000, Logic.toNumber(value, ENTER.staggerMs)));
   const spreadWalkOf = (value) => Math.max(0, Math.min(600, Logic.toNumber(value, 0)));
   const NO_HUD = () => CONST.TOKEN_DISPLAY_MODES?.NONE ?? 0;
 
@@ -1602,11 +1619,12 @@
   async function spreadParty(scene, party, row, sourceId, opts = {}) {
     const ms = spreadFadeOf(row?.fadeMs);
     const seats = opts.seat ? sitSpotsOf(scene) : [];
-    const speed = opts.seat ? 0 : spreadWalkOf(row?.walkSpeed);
+    const speed = opts.seat ? 0 : opts.enter ? Math.max(ENTER.minSpeed, spreadWalkOf(row?.walkSpeed)) : spreadWalkOf(row?.walkSpeed);
     const direction = NAMED_FACINGS.includes(row?.facing) ? row.facing : "up";
     // Out of sight (mode "hide", e.g. the party still inside a carriage): the members come out
     // without the party sprite showing first; its home alpha stays the one kept when it hid.
-    const outOfSight = !spreadCopies(scene).length && !!party.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG);
+    const waiting = spreadCopies(scene).filter(t => t.getFlag(MODULE_ID, SPREAD_FLAG).waiting);
+    const outOfSight = spreadCopies(scene).length === waiting.length && !!party.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG);
     if (!outOfSight) await gatherParty(scene, party, 0);
     const members = window.oni.EventSystem.GameState?.partyMembers?.() ?? [];
     if (!members.length) return 0;
@@ -1617,8 +1635,15 @@
     const slots = spreadSlots(members.length, cx, cy, gap)
       .map((slot, i) => (seats[i] ? { x: seats[i].spot.place.x, y: seats[i].spot.place.y } : slot));
     const walk = speed > 0;
+    // Already made behind a fade ("Out of sight" with "ready to come in")? Then those come in. Else they are made now.
+    const ready = opts.enter && outOfSight ? members.map(m => waiting.find(t => t.actorId === m.id)).filter(Boolean) : [];
+    const useReady = ready.length === members.length;
+    if (outOfSight && waiting.length && !useReady) await scene.deleteEmbeddedDocuments("Token", waiting.map(t => t.id));
+    const door = opts.enter || opts.prepare ? { x: Logic.toNumber(row?.fromX, cx), y: Logic.toNumber(row?.fromY, cy) } : null;
+    // Copies that come in later are made below the map: a token's picture can show for a frame before its alpha counts.
+    const outside = { x: cx, y: Logic.toNumber(scene.dimensions?.sceneY, 0) + Logic.toNumber(scene.dimensions?.sceneHeight, Logic.toNumber(scene.height, 0)) + grid * 4 };
     const data = [];
-    for (let i = 0; i < members.length; i += 1) {
+    for (let i = 0; i < members.length && !useReady; i += 1) {
       const actor = members[i];
       const t = (await actor.getTokenDocument({ hidden: false })).toObject();
       // Same size on the map as the party sprite they step out of (user 12-12: the members came out
@@ -1627,10 +1652,10 @@
       const psx = Math.abs(Number(party.texture?.scaleX ?? 1)) || 1, psy = Math.abs(Number(party.texture?.scaleY ?? 1)) || 1;
       t.texture = { ...(t.texture ?? {}), scaleX: Math.sign(Number(t.texture?.scaleX ?? 1) || 1) * psx, scaleY: Math.sign(Number(t.texture?.scaleY ?? 1) || 1) * psy };
       // Walking out: every copy starts on the party sprite. Fading in: at its place.
-      const at = walk ? { x: cx, y: cy } : slots[i];
+      const at = door ? outside : (walk ? { x: cx, y: cy } : slots[i]);
       t.x = Math.round(at.x - (t.width * grid) / 2);
       t.y = Math.round(at.y - (t.height * grid) / 2);
-      t.alpha = walk ? 1 : 0;
+      t.alpha = walk && !door ? 1 : 0;
       t.name = actor.name;
       // No name plate, bars or other token HUD on a map: they are sprites in a scene.
       t.displayName = NO_HUD();
@@ -1645,16 +1670,17 @@
           b.gmVisibility = 0; b.ownerVisibility = 0; b.otherVisibility = 0;
         }
       }
-      t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id } } });
+      t.flags = foundry.utils.mergeObject(t.flags ?? {}, { [MODULE_ID]: { [SPREAD_FLAG]: { party: party.id, ...(door ? { waiting: true } : {}) } } });
       data.push(t);
     }
     // An instant swap hides the party sprite at once, in the same update that keeps its alpha: making the
     // copies takes a round trip or two, and the party sprite stood there meanwhile (Oni, port watch 3:
     // a standing Hina showed for half a second before the seated rookies in CS001).
-    if (!outOfSight && !walk && ms <= 0) {
+    if (!outOfSight && (door || (!walk && ms <= 0))) {
       await party.update({ alpha: 0, [`flags.${MODULE_ID}.${SPREAD_HOME_FLAG}`]: { alpha: party.alpha ?? 1 } }, { animate: false });
     } else if (!outOfSight) await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
-    const made = await scene.createEmbeddedDocuments("Token", data);
+    const made = useReady ? ready : await scene.createEmbeddedDocuments("Token", data);
+    if (opts.prepare) return made.length;
     // Seated: each copy wears its spot's pose (sprite-facing-runtime draws sprite_sit), as if it had taken the seat.
     const seated = [];
     made.forEach((doc, i) => { if (seats[i]) seated.push({ _id: doc.id, ...window.oni.PoseSpots.poseUpdate(doc, seats[i].doc, seats[i].spot) }); });
@@ -1665,6 +1691,32 @@
         fadeAlpha(scene, made.map(t => ({ _id: t.id, alpha: 1 })), ms)
       ]);
       if (!seated.length) await faceAll(scene, made, direction, sourceId);
+      return made.length;
+    }
+    if (door) {
+      // One by one through a door: each member shows there and walks to their place, the next one a moment later.
+      // Stopped halfway (the GM's End): nobody else starts; tidyParty gathers whoever is out.
+      const flow = window.oni.EventSystem.Flow;
+      const pass = async (time) => (flow?.wait ? flow.wait(sourceId, time) : (await sleep(time), true));
+      if (!useReady) await sleep(350);                       // every client has drawn the copies
+      await scene.updateEmbeddedDocuments("Token", made.map(d => ({ _id: d.id, x: Math.round(door.x - (d.width * grid) / 2), y: Math.round(door.y - (d.height * grid) / 2),
+        [`flags.${MODULE_ID}.${SPREAD_FLAG}.waiting`]: false })), { animate: false, pan: false });
+      await faceAll(scene, made, direction, sourceId);
+      const walks = [];
+      for (let i = 0; i < made.length; i += 1) {
+        if (flow?.isAborted?.(sourceId)) break;
+        const doc = made[i], from = performance.now();
+        await fadeAlpha(scene, [{ _id: doc.id, alpha: 1 }], ms);
+        if (flow?.isAborted?.(sourceId)) break;
+        const to = slots[i];
+        const duration = Math.max(200, Math.round(Math.hypot(to.x - door.x, to.y - door.y) / speed * 1000));
+        await doc.update({ x: Math.round(to.x - (doc.width * grid) / 2), y: Math.round(to.y - (doc.height * grid) / 2) },
+          { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false });
+        walks.push(pass(duration + 60).then(async (on) => { if (on !== false) await faceAll(scene, [doc], direction, sourceId); }));
+        // The next one a moment after this one showed, however long the writes took: never two on one spot.
+        if (i < made.length - 1 && (await pass(Math.max(0, staggerOf(row?.staggerMs) - (performance.now() - from)))) === false) break;
+      }
+      await Promise.all(walks);
       return made.length;
     }
     // JRPG step-out: the party sprite becomes the members, who walk slowly to their places.
@@ -1692,9 +1744,10 @@
     type: "spreadParty",
     label: "Spread Party",
     category: "Token",
-    defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 0, facing: "up" },
+    defaultData: { type: "spreadParty", mode: "spread", gapPx: 64, fadeMs: 300, walkSpeed: 0, facing: "up", fromX: 0, fromY: 0, staggerMs: ENTER.staggerMs, ready: false },
     summary: (row) => {
       if (pickSpreadMode(row?.mode) === "seat") return "each member sits on a sit spot, left to right";
+      if (pickSpreadMode(row?.mode) === "enter") return `they come in one by one from ${Logic.toNumber(row?.fromX, 0)}, ${Logic.toNumber(row?.fromY, 0)}`;
       if (pickSpreadMode(row?.mode) === "hide") return "the party token goes out of sight";
       if (pickSpreadMode(row?.mode) !== "gather") return `spread out, ${Logic.toNumber(row?.gapPx, 64)} px apart`;
       const speed = spreadWalkOf(row?.walkSpeed);
@@ -1719,9 +1772,10 @@
         // Kept like a spread's home alpha: the next Spread or Gather back brings the party token back.
         if (!party.getFlag?.(MODULE_ID, SPREAD_HOME_FLAG)) await party.setFlag(MODULE_ID, SPREAD_HOME_FLAG, { alpha: party.alpha ?? 1 });
         await fadeAlpha(scene, [{ _id: party.id, alpha: 0 }], spreadFadeOf(row?.fadeMs));
+        if (row?.ready === true) await spreadParty(scene, party, row, context?.tileId, { prepare: true });
         return { ok: true, type: "spreadParty", hidden: true };
       }
-      const n = await spreadParty(scene, party, row, context?.tileId, { seat: mode === "seat" });
+      const n = await spreadParty(scene, party, row, context?.tileId, { seat: mode === "seat", enter: mode === "enter" });
       return { ok: n > 0, type: "spreadParty", spread: n, seated: mode === "seat" };
     },
     buildFields: (row, kit) => {
@@ -1729,8 +1783,21 @@
         kit.field(
           "Do",
           `<select class="oni-event-row-spread-mode">${kit.options(SPREAD_MODES, pickSpreadMode(row.mode))}</select>`,
-          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Sit down: like Spread out, but member 1, 2, 3, 4 appear seated on the scene's sit spots (pose spot tiles), left to right; Gather back stands them up. Out of sight: the party token hides (the party is inside a carriage, say); the next Spread out brings the members out without the party sprite showing first, and Gather back brings the party token back. Gather before the event ends or a battle starts."
+          "Spread out: each party member appears as their own token, named after them, side by side where the party stands, and the party token fades out. Gather back: those tokens go and the party token returns. Sit down: like Spread out, but member 1, 2, 3, 4 appear seated on the scene's sit spots (pose spot tiles), left to right; Gather back stands them up. Out of sight: the party token hides (the party is inside a carriage, say); the next Spread out brings the members out without the party sprite showing first, and Gather back brings the party token back. Come in one by one: each member shows at the point below (a door) and walks to their place beside the others, one after the last; hide the party token first (Out of sight) and put it where they should stand. Gather before the event ends or a battle starts."
         ),
+        `<div class="oni-event-row-spread-ready-wrap">${kit.field(
+          "Ready to come in",
+          `<label><input type="checkbox" class="oni-event-row-spread-ready" ${row.ready === true ? "checked" : ""} /> make their tokens now, outside the picture</label>`,
+          "For a later Come in one by one: behind a black screen, so the first one walks in with no delay."
+        )}</div>`,
+        `<div class="oni-event-row-spread-enter-wrap">${kit.field(
+          "They come in at (x, y)",
+          `${kit.numberInput("oni-event-row-spread-fromx", Logic.toNumber(row.fromX, 0))} ${kit.numberInput("oni-event-row-spread-fromy", Logic.toNumber(row.fromY, 0))}`,
+          "Map pixels, as Set Token Position. Their places are side by side around the party token."
+        )}${kit.field(
+          "The next one after (ms)",
+          kit.numberInput("oni-event-row-spread-stagger", staggerOf(row.staggerMs))
+        )}</div>`,
         kit.field(
           "Walk (px a second)",
           kit.numberInput("oni-event-row-spread-walk", spreadWalkOf(row.walkSpeed)),
@@ -1746,7 +1813,11 @@
         kit.field("Fade (ms)", kit.numberInput("oni-event-row-spread-fade", spreadFadeOf(row.fadeMs)))
       );
       const modeEl = body.querySelector(".oni-event-row-spread-mode");
-      const sync = () => { body.querySelector(".oni-event-row-spread-gap-wrap").hidden = modeEl.value !== "spread"; };
+      const sync = () => {
+        body.querySelector(".oni-event-row-spread-gap-wrap").hidden = modeEl.value !== "spread" && modeEl.value !== "enter";
+        body.querySelector(".oni-event-row-spread-enter-wrap").hidden = modeEl.value !== "enter";
+        body.querySelector(".oni-event-row-spread-ready-wrap").hidden = modeEl.value !== "hide";
+      };
       modeEl.addEventListener("change", sync);
       sync();
       return body;
@@ -1756,7 +1827,11 @@
       gapPx: kit.readNumber(rowEl, ".oni-event-row-spread-gap", 64),
       fadeMs: spreadFadeOf(kit.readNumber(rowEl, ".oni-event-row-spread-fade", 300)),
       walkSpeed: spreadWalkOf(kit.readNumber(rowEl, ".oni-event-row-spread-walk", 0)),
-      facing: kit.readText(rowEl, ".oni-event-row-spread-facing", "up")
+      facing: kit.readText(rowEl, ".oni-event-row-spread-facing", "up"),
+      fromX: kit.readNumber(rowEl, ".oni-event-row-spread-fromx", 0),
+      fromY: kit.readNumber(rowEl, ".oni-event-row-spread-fromy", 0),
+      staggerMs: staggerOf(kit.readNumber(rowEl, ".oni-event-row-spread-stagger", ENTER.staggerMs)),
+      ready: !!kit.own(rowEl, ".oni-event-row-spread-ready")?.checked
     })
   });
 
@@ -1789,6 +1864,7 @@
     slamSteps,
     slamTip,
     gatherSpot,
+    tidyParty,
     GATHER,
     KIND_MOTION
   };

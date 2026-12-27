@@ -605,8 +605,16 @@
     return result?.ok ? { ok: true } : { ok: false, error: result?.reason ?? "it did not start" };
   }
 
+  // No undo: whatever was out of a spread party goes back into one party token.
+  async function tidyParties(rec) {
+    for (const sceneId of Object.keys(rec?.snap?.scenes ?? {})) {
+      try { await ES().RowsToken?.tidyParty?.(game.scenes?.get(sceneId)); } catch (e) { console.warn(INSTALL_TAG, "Could not gather the party.", e); }
+    }
+  }
+
   function keep(rec) {
     const id = String(rec?.sourceId || "");
+    tidyParties(rec);
     mem.pending.delete(id);
     mem.prompted.delete(id);
     persist();
@@ -778,6 +786,7 @@
       try { diff = compare(rec.snap, liveFor(rec)); } catch (_) {}
       if (diff && !hasChanges(diff)) {
         mem.pending.delete(id);
+        await tidyParties(rec);
         ES().Core?.rearm?.(id, rec.sceneId);
         ui.notifications?.info?.(`"${rec.name}" was cut off before it changed anything. It can start again.`);
         continue;

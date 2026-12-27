@@ -23,6 +23,8 @@
  *   them across, and from the higher head to the lower feet up and down.
  * - The GM's camera is not moved (see event-client.js). The GM status chip
  *   shows "camera away" instead.
+ * - "Zoom for a 1920 x 1080 frame" keeps the view on the map image; "The view may pass
+ *   the map's edge" (pastEdge) lets that one pan centre something in a corner.
  * - "Keep following" (a named token): the camera rides with the token while it
  *   moves, eased as the CS001 mockup (1 - e^(-6 dt) of the way each frame),
  *   until the next Camera Pan, the event's end, or the token is gone. The row's
@@ -447,12 +449,24 @@
     }
 
     takeCamera(info.sourceId);
-    view.framed = data.zoomFrame === true;
+    const pastEdge = data.zoomFrame === true && data.pastEdge === true;
+    const back = view.loose === true;      // the camera is, or may still be, past the edge
+    if (pastEdge) view.loose = true;
+    view.framed = data.zoomFrame === true && !pastEdge;
     if (data.mode === "token" && data.follow === true) {
       followToken(data, durationMs);
       return;
     }
-    glideTo(resolveTarget(data, info.sourceId), durationMs, null, data.motion);
+    let target = resolveTarget(data, info.sourceId);
+    if (back && view.framed) {
+      // Coming back from past the edge: glide to the framed spot, and hold the edge again once there
+      // (held from the first frame, the picture would jump to the edge).
+      target = framed(target);
+      view.framed = false;
+      glideTo(target, durationMs, () => { if (view) { view.framed = true; view.loose = false; } }, data.motion);
+      return;
+    }
+    glideTo(target, durationMs, null, data.motion);
   });
 
   // ------------------------------------------------------------
@@ -482,6 +496,7 @@
       follow: false,
       followDy: 0,
       zoomFrame: false,
+      pastEdge: false,
       wait: true
     },
     summary: (row) => {
@@ -507,6 +522,7 @@
         partyTokenId: context?.tokenId ?? null,
         zoom: Logic.toNumber(row?.zoom, 0),
         ...(row?.zoomFrame === true ? { zoomFrame: true } : {}),
+        ...(row?.zoomFrame === true && row?.pastEdge === true ? { pastEdge: true } : {}),
         durationMs,
         motion: pickMotion(row?.motion)
       });
@@ -567,6 +583,11 @@
           `<label><input type="checkbox" class="oni-event-row-cam-frame" ${row.zoomFrame === true ? "checked" : ""} /> each player's window shows the same framing (a cutscene mockup's zoom)</label>`,
           "The zoom is scaled to each player's window, and the view stays on the map image like the mockup's camera."
         ),
+        `<div class="oni-event-row-cam-edge-wrap">${kit.field(
+          "Past the map's edge",
+          `<label><input type="checkbox" class="oni-event-row-cam-edge" ${row.pastEdge === true ? "checked" : ""} /> the view may pass the map's edge</label>`,
+          "For something in a corner that should stand in the middle of the screen: what is past the edge shows the scene's background."
+        )}</div>`,
         kit.field(
           "Duration (s)",
           kit.numberInput("oni-event-row-cam-seconds", seconds(row), { min: 0, max: MAX_SECONDS, step: 0.1 })
@@ -581,15 +602,18 @@
 
       const modeEl = body.querySelector(".oni-event-row-cam-mode");
       const followEl = body.querySelector(".oni-event-row-cam-follow");
+      const frameEl = body.querySelector(".oni-event-row-cam-frame");
       const sync = () => {
         body.querySelector(".oni-event-row-cam-offset").hidden = modeEl.value !== "offset";
         body.querySelector(".oni-event-row-cam-point").hidden = modeEl.value !== "point";
         body.querySelector(".oni-event-row-cam-token").hidden = !(modeEl.value === "token" || modeEl.value === "twoShot");
         body.querySelector(".oni-event-row-cam-follow-wrap").hidden = modeEl.value !== "token";
         body.querySelector(".oni-event-row-cam-follow-dy").hidden = !(modeEl.value === "token" && followEl?.checked);
+        body.querySelector(".oni-event-row-cam-edge-wrap").hidden = !frameEl?.checked;
       };
       modeEl.addEventListener("change", sync);
       followEl?.addEventListener("change", sync);
+      frameEl?.addEventListener("change", sync);
       sync();
 
       return body;
@@ -607,6 +631,7 @@
       follow: !!kit.own(rowEl, ".oni-event-row-cam-follow")?.checked,
       followDy: kit.readNumber(rowEl, ".oni-event-row-cam-followdy", 0),
       zoomFrame: !!kit.own(rowEl, ".oni-event-row-cam-frame")?.checked,
+      pastEdge: !!kit.own(rowEl, ".oni-event-row-cam-edge")?.checked,
       wait: kit.readWait(rowEl, true)
     })
   });

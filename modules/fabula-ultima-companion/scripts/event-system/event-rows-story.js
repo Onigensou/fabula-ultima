@@ -532,6 +532,7 @@
     row.name = String(row.name ?? "");
     row.path = String(row.path ?? "");
     row.speed = Math.max(40, Math.min(2000, Logic.toNumber(row.speed, 240)));
+    row.repeat = row.repeat === true;
     row.wait = row.wait !== false;
     row.dust = row.dust === "landing" ? "landing" : "none";
   }
@@ -540,6 +541,22 @@
     if (row.target === "party") return scene?.tokens?.get(context?.tokenId) ?? null;
     if (row.target === "source") return context?.sourceDoc?.documentName === "Token" ? context.sourceDoc : null;
     return tokensNamed(scene, row.name)[0] ?? null;
+  }
+
+  // "Again and again" (an NPC pacing while they talk): token uuid -> the walk that is on, on the GM running the
+  // event. The next Move Token for the same token stops it where it is; the event's end puts the token back.
+  const PACES = new Map();
+  const drawnCenterOf = (doc, scene) => {
+    const o = doc.object;
+    if (!o || o.destroyed || !Number.isFinite(o.x)) return centerOf(doc, scene);
+    return { x: o.x + (doc.width * scene.grid.size) / 2, y: o.y + (doc.height * scene.grid.size) / 2 };
+  };
+  function stopPace(doc) {
+    const p = PACES.get(doc?.uuid);
+    if (!p) return null;
+    PACES.delete(doc.uuid);
+    p.stop();
+    return p;
   }
 
   async function executeMove(row, context) {
@@ -552,7 +569,9 @@
     const g = scene.grid.size;
     const w = doc.width * g, h = doc.height * g;
 
-    let cur = centerOf(doc, scene);
+    // Halfway along a repeated walk the document already stands at the leg's end: measure from the drawn sprite.
+    const paced = stopPace(doc);
+    let cur = paced ? drawnCenterOf(doc, scene) : centerOf(doc, scene);
     const steps = [];
     for (const wp of parseWaypoints(row.path)) {
       let to = null;
@@ -581,8 +600,10 @@
     const baseLift = turn ? (turn.baseH * g) / 2 : 0;
     let feet = turn ? { x: cur.x, y: doc.y + doc.height * g } : null;
 
+    let pace = null;
     const run = async () => {
       for (const to of steps) {
+        if (pace && !pace.on) return;
         const dist = Math.hypot(to.x - cur.x, to.y - cur.y);
         const duration = Math.max(80, Math.round(dist / row.speed * 1000));
         const opts = { animate: true, animation: { duration }, dungeonPathing: true, teleporter: true, oniEventMove: true, pan: false };
@@ -604,7 +625,8 @@
           ], opts);
         } else await doc.update({ x: Math.round(to.x - w / 2), y: Math.round(to.y - h / 2) }, opts);
         // The players' walk stands still during a freeze frame: the next leg waits for it.
-        await (window.oni.EventSystem.RowsMedia?.sceneSleep?.(context?.tileId, duration + 40) ?? sleep(duration + 40));
+        const leg = window.oni.EventSystem.RowsMedia?.sceneSleep?.(context?.tileId, duration + 40) ?? sleep(duration + 40);
+        await (pace ? Promise.race([leg, pace.stopped]) : leg);
         cur = to;
       }
       // A heavy landing: Jump To's dust at its feet, on every screen.
@@ -613,6 +635,21 @@
         if (kind) Client.run(context?.tileId, kind, { tokenId: doc.id, landing: true });
       }
     };
+    if (row.repeat && row.target !== "party") {
+      const start = paced?.start ?? { x: doc.x, y: doc.y };
+      let release = null;
+      pace = { start, on: true, stopped: new Promise(r => { release = r; }), stop() { this.on = false; release(); } };
+      PACES.set(doc.uuid, pace);
+      const mine = pace;
+      const over = () => {
+        if (PACES.get(doc.uuid) !== mine) return;      // another Move Token has it
+        stopPace(doc);
+        if (scene.tokens?.get(doc.id)) doc.update(start, { animate: false, pan: false }).catch(() => {});
+      };
+      Client.addCleanup?.(context?.tileId, `pace:${doc.id}`, over);
+      (async () => { while (mine.on) await run(); })().catch(e => { stopPace(doc); console.warn(INSTALL_TAG, "Move Token (again and again) failed.", e); });
+      return { ok: true, type: "moveToken", steps: steps.length, repeat: true };
+    }
     if (row.wait) await run(); else run().catch(e => console.warn(INSTALL_TAG, "Move Token failed.", e));
     return { ok: true, type: "moveToken", steps: steps.length };
   }
@@ -638,9 +675,9 @@
     type: "moveToken",
     label: "Move Token",
     category: "Token",
-    defaultData: { type: "moveToken", target: "token", name: "", path: "", speed: 240, dust: "none", wait: true },
+    defaultData: { type: "moveToken", target: "token", name: "", path: "", speed: 240, dust: "none", repeat: false, wait: true },
     prepare: prepareMove,
-    summary: (row) => `${row?.target === "party" ? "the party" : row?.target === "source" ? "this token" : (row?.name || "(no token)")} → ${String(row?.path || "").slice(0, 40)}`,
+    summary: (row) => `${row?.target === "party" ? "the party" : row?.target === "source" ? "this token" : (row?.name || "(no token)")} → ${String(row?.path || "").slice(0, 40)}${row?.repeat && row?.target !== "party" ? ", again and again" : ""}`,
     execute: executeMove,
     buildFields: (row, kit) => {
       const body = kit.fields(
@@ -653,11 +690,13 @@
         kit.field("Speed", `<div class="oni-event-inline-row">${kit.numberInput("oni-mt-speed", row.speed, { min: 40, max: 2000, step: 10 })}
             <span>px per second (240 walk, 600+ run)</span>
             <label><input type="checkbox" class="oni-mt-wait" ${row.wait ? "checked" : ""} /> wait until it arrives</label></div>`),
+        `<div class="oni-mt-repeat-wrap">${kit.field("Again and again", `<label><input type="checkbox" class="oni-mt-repeat" ${row.repeat ? "checked" : ""} /> walks the path over and over while the event goes on</label>`,
+          "For someone pacing up and down. The next Move Token for the same token stops them where they are; if none comes, the event's end puts them back where they started. It never waits.")}</div>`,
         kit.field("Dust on arrival", `<select class="oni-mt-dust">${kit.options(MOVE_DUST, row.dust === "landing" ? "landing" : "none")}</select>`,
           "Guilty Gear dust at its feet when it gets there, sized to the token, as Jump To's landing.")
       );
       const sel = body.querySelector(".oni-mt-target"), nm = body.querySelector(".oni-mt-name");
-      const sync = () => { nm.hidden = sel.value !== "token"; };
+      const sync = () => { nm.hidden = sel.value !== "token"; body.querySelector(".oni-mt-repeat-wrap").hidden = sel.value === "party"; };
       sel.addEventListener("change", sync); sync();
       return body;
     },
@@ -667,6 +706,7 @@
       path: kit.readText(rowEl, ".oni-mt-path", "").trim(),
       speed: kit.readNumber(rowEl, ".oni-mt-speed", 240),
       dust: kit.readText(rowEl, ".oni-mt-dust", "none") === "landing" ? "landing" : "none",
+      repeat: !!kit.own(rowEl, ".oni-mt-repeat")?.checked,
       wait: !!kit.own(rowEl, ".oni-mt-wait")?.checked
     })
   });
@@ -852,6 +892,7 @@
       }
     };
     setMode();
+    el.querySelector("[data-def]").hidden = !initial;   // nothing to go back to
     el.__prev = mayType ? initial : "";
     inp.value = el.__prev;
     el.querySelector("[data-ok]").disabled = !inp.value.trim() && !el.__emptyKeeps;
@@ -919,7 +960,7 @@
   function prepareName(row) {
     row.prompt = String(row.prompt ?? "Please enter your party's name");
     row.variable = String(row.variable ?? "Party Name");
-    row.initialFrom = row.initialFrom === "blank" ? "blank" : "party";
+    row.initialFrom = ["blank", "empty"].includes(row.initialFrom) ? row.initialFrom : "party";
     row.renameParty = row.renameParty === true;
     row.suffix = String(row.suffix ?? " Party");
     row.max = Math.max(1, Math.min(32, Math.round(Logic.toNumber(row.max, 16))));
@@ -971,7 +1012,8 @@
 
     const stored = String(gameState()?.getVariableText?.(row.variable) ?? "").trim();
     const current = member ? String(member.name ?? "") : currentPartyName(row.suffix);
-    const initial = stored || (row.initialFrom === "party" ? current : "");
+    // "empty": they have to type one, whatever is stored or on the sheet (OK stays off until they do).
+    const initial = row.initialFrom === "empty" ? "" : stored || (row.initialFrom === "party" ? current : "");
 
     f.hold(id);
     let offAbort = null;
@@ -1023,8 +1065,8 @@
           "One party member: the panel opens for that character's player (the party sheet's member slot); everyone else watches it. If that player is not online, the GM types; the GM can also take over with Type for them."),
         kit.field("Prompt", `<input type="text" class="oni-ni-prompt oni-grow" value="${kit.escapeHTML(row.prompt)}" />`),
         kit.field("Store in", kit.nameInput("oni-ni-var", row.variable, "variable"), "A text variable; print it in any line with {var:Party Name}."),
-        kit.field("Start from", `<select class="oni-ni-initial">${kit.options([["party", "The current name (the party's, or the member's)"], ["blank", "Blank"]], row.initialFrom)}</select>`,
-          "A name already stored in the variable comes first."),
+        kit.field("Start from", `<select class="oni-ni-initial">${kit.options([["party", "The current name (the party's, or the member's)"], ["blank", "Blank"], ["empty", "Always an empty box"]], row.initialFrom)}</select>`,
+          "A name already stored in the variable comes first, except with Always an empty box."),
         `<div class="oni-ni-party-wrap">${kit.field("Party", `<div class="oni-event-inline-row">
           <label><input type="checkbox" class="oni-ni-rename" ${row.renameParty ? "checked" : ""} /> rename the party database actor to the name +</label>
           <input type="text" class="oni-ni-suffix" value="${kit.escapeHTML(row.suffix)}" style="max-width:8em" /></div>`)}</div>`,

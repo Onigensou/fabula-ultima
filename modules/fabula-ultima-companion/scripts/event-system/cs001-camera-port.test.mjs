@@ -231,6 +231,37 @@ check("event end: follow stops", C.isFollowing() === false);
 for (let i = 0; i < 80; i++) canvas.app.ticker.frame(1000 / 60);
 check("event end: camera glides back and is released", holds.some(([k]) => k === "release") && C.isHolding() === false);
 
+// ===========================================================================
+// Camera Pan: past the map's edge
+// ===========================================================================
+{
+  // A 1600 x 1000 map, a sheep in its lower left corner; the window is 1920 x 1080.
+  Object.assign(canvas.dimensions, { sceneWidth: 1600, sceneHeight: 1000 });
+  const sheep = token("sheep", "Sheep", 100, 700, 100, 100);   // centre (150, 750)
+  canvas.tokens.placeables.push(sheep);
+  const row = { type: "cameraPan", mode: "token", name: "Sheep", zoom: 4, zoomFrame: true, seconds: 1, wait: false };
+  runs.length = 0;
+  await pan.execute(row, { tileId: "tile1" });
+  check("past the edge: an old framed row sends the same message as before", runs[0].data.zoomFrame === true && !("pastEdge" in runs[0].data));
+  send("camera.pan", { ...runs[0].data, durationMs: 0 });
+  check("framed: the view stops at the map's left edge", near(canvas.stage.pivot.x, 240, 0.01) && near(canvas.stage.pivot.y, 750, 0.01), JSON.stringify(canvas.stage.pivot));
+  runs.length = 0;
+  await pan.execute({ ...row, pastEdge: true }, { tileId: "tile1" });
+  check("past the edge: the row says so to every client", runs[0].data.pastEdge === true);
+  send("camera.pan", { ...runs[0].data, durationMs: 0 });
+  check("past the edge: the token is in the middle of the picture", near(canvas.stage.pivot.x, 150, 0.01) && near(canvas.stage.pivot.y, 750, 0.01), JSON.stringify(canvas.stage.pivot));
+  send("camera.pan", { ...runs[0].data, pastEdge: undefined, durationMs: 1000, motion: "smooth" });
+  canvas.app.ticker.frame(1000 / 60);
+  check("coming back: the picture glides in, no jump to the edge on the first frame", canvas.stage.pivot.x < 155, String(canvas.stage.pivot.x));
+  for (let i = 0; i < 70; i++) canvas.app.ticker.frame(1000 / 60);
+  check("coming back: it ends at the edge", near(canvas.stage.pivot.x, 240, 0.01), String(canvas.stage.pivot.x));
+  runs.length = 0;
+  await pan.execute({ ...row, zoomFrame: false, pastEdge: true }, { tileId: "tile1" });
+  check("past the edge means nothing without the 1920 x 1080 frame", !("pastEdge" in runs[0].data));
+  canvas.tokens.placeables.splice(canvas.tokens.placeables.indexOf(sheep), 1);
+  runCleanups("tile1"); for (let i = 0; i < 80; i++) canvas.app.ticker.frame(1000 / 60);
+}
+
 // The GM (not presenting) is not moved.
 presents = false;
 const gmPans = canvas.pans;

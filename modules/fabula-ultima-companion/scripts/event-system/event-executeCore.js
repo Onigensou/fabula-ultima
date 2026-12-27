@@ -714,6 +714,12 @@
       const outcome = await runList(resume ? normalizeEventRows(resume.rows) : data.eventRows);
       // Read before the run is cleared below: End (the GM) or a time limit.
       const endReason = outcome?.aborted ? (flow?.abortReason?.(safeTileId) ?? "end") : null;
+      // Ended by the GM while Spread Party had the party out: the copies go and the party token is back. (A time
+      // limit is offered for "Continue": event-recovery.js tidies if the GM keeps it as it is.)
+      if (outcome?.aborted && endReason !== "timeout") {
+        try { await window.oni.EventSystem.RowsToken?.tidyParty?.(game.scenes?.get(flow?.stageOf?.(safeTileId) ?? playSceneId)); }
+        catch (e) { DBG.warn(DEBUG_SCOPE, "Could not gather the party after the event was ended.", e); }
+      }
 
       if (!outcome?.ok) {
         Recovery?.finish?.(safeTileId, { outcome: "done" });

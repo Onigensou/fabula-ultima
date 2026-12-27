@@ -481,5 +481,121 @@ check("sender: nothing pending", await RS.nameSenderAllowed(undefined, "gm", { i
   delete window.oni.PoseSpots;
 }
 
+// ---------------------------------------------------------------------------
+// Spread Party "Come in one by one" and what a cut-off event leaves behind
+// ---------------------------------------------------------------------------
+{
+  const spread = registered.get("spreadParty");
+  const FU_FLAG = (o) => o.flags?.[MODULE_ID] ?? {};
+  let made = [];
+  const setup = () => {
+    reset(); made = [];
+    scene.createEmbeddedDocuments = async (kind, data) => {
+      const docs = data.map((d, i) => ({ ...structuredClone(d), id: `in${i}`, parent: scene, getFlag(m, k) { return this.flags?.[m]?.[k]; },
+        async update(change, options) { docUpdates.push({ id: this.id, change, options, alpha: this.alpha }); Object.assign(this, change); } }));
+      scene.tokens.contents.push(...docs); made.push(...docs); return docs;
+    };
+    const party = scene.tokens.get("party");
+    party.setFlag = async (m, k, v) => { ((party.flags ??= {})[m] ??= {})[k] = v; };
+    const member = (id, name) => ({ id, name, getTokenDocument: async () => ({ toObject: () => ({ name, actorId: id, width: 1, height: 1, texture: { scaleX: 1, scaleY: 1 }, flags: {} }) }) });
+    partyMembers = [member("aHina", "Hina"), member("aZarg", "Zarg"), member("aKeren", "Keren")];
+    return party;
+  };
+  const flow = window.oni.EventSystem.Flow;
+  let party = setup();
+  await spread.execute({ mode: "hide", fadeMs: 0 }, ctx());
+  check("come in: the party token is out of sight first", party.alpha === 0 && FU_FLAG(party).spreadPartyHome?.alpha === 1);
+  const r = await spread.execute({ mode: "enter", fromX: 1050, fromY: 1850, gapPx: 70, fadeMs: 0, walkSpeed: 170, staggerMs: 650, facing: "up" }, ctx());
+  const walks = docUpdates.filter(x => x.id.startsWith("in"));
+  check("come in: everybody is made at the door, out of sight", r.ok && r.spread === 3 && walks.length === 3);
+  check("come in: they walk to their places side by side around the party token", J(walks.map(w => [w.change.x, w.change.y])) === J([[930, 1000], [1000, 1000], [1070, 1000]]), J(walks.map(w => w.change)));
+  check("come in: each is visible before the walk starts (its steps are heard), in walk art, no camera pan", walks.every(w => w.alpha === 1 && w.options.oniEventMove === true && w.options.pan === false && w.options.animation.duration === Math.round(Math.hypot(w.change.x + 50 - 1050, 800) / 170 * 1000)), J(walks.map(w => w.options.animation)));
+  check("come in: the next one starts 650 ms after the last", waits.filter(w => w > 550 && w <= 650).length === 2, J(waits));
+  check("come in: the party token stays out of sight in the middle", party.alpha === 0 && party.x === 1000);
+  check("come in: summary", spread.summary({ mode: "enter", fromX: 790, fromY: 905 }) === "they come in one by one from 790, 905");
+
+  const n = await RT.tidyParty(scene);
+  check("cut off: tidying leaves one visible party token and no copies", n === 3 && party.alpha === 1 && FU_FLAG(party).spreadPartyHome === undefined && !scene.tokens.contents.some(t => t.id.startsWith("in")));
+  updates.length = 0;
+  check("cut off: with nothing out, tidying writes nothing", (await RT.tidyParty(scene)) === 0 && updates.length === 0);
+
+  // The GM presses End while the second member still waits outside.
+  party = setup();
+  await spread.execute({ mode: "hide", fadeMs: 0 }, ctx());
+  const oldWait = flow.wait;
+  let ended = false;
+  flow.isAborted = () => ended;
+  flow.wait = async (id, ms) => { if (ms > 550 && ms <= 650) ended = true; return !ended; };
+  await spread.execute({ mode: "enter", fromX: 1050, fromY: 1850, gapPx: 70, fadeMs: 0, walkSpeed: 170, staggerMs: 650, facing: "up" }, ctx());
+  check("ended halfway: nobody else comes in", docUpdates.filter(x => x.id.startsWith("in")).length <= 1, String(docUpdates.filter(x => x.id.startsWith("in")).length));
+  await RT.tidyParty(scene);
+  check("ended halfway: tidied to one visible party token", party.alpha === 1 && !scene.tokens.contents.some(t => t.id.startsWith("in")));
+  flow.wait = oldWait; delete flow.isAborted;
+
+  // Made ready behind a fade: out of the picture, and nothing is made again when they come in.
+  party = setup();
+  scene.dimensions.sceneY = 0; scene.dimensions.sceneHeight = 2000;
+  await spread.execute({ mode: "hide", fadeMs: 0, ready: true }, ctx());
+  check("ready: the members are made below the map, unseen", made.length === 3 && made.every(m => m.y >= 2300 && m.alpha === 0), J(made.map(m => [m.x, m.y, m.alpha])));
+  await spread.execute({ mode: "enter", fromX: 1050, fromY: 1850, gapPx: 70, fadeMs: 0, walkSpeed: 170, staggerMs: 20, facing: "up" }, ctx());
+  const doorway = updates.find(u => u.changes.length === 3 && u.changes.every(c => c.x === 1000 && c.y === 1800));
+  check("ready: those same tokens are put in the doorway at once and walk in", made.length === 3 && doorway?.options.animate === false && J(made.map(m => m.x)) === J([930, 1000, 1070]) && made.every(m => m.alpha === 1));
+  check("ready: the party token is still the one to come back", (await RT.tidyParty(scene)) === 3 && party.alpha === 1);
+  party = setup();
+  await spread.execute({ mode: "hide", fadeMs: 0, ready: true }, ctx());
+  await RT.tidyParty(scene);
+  check("ended while they wait outside: they are gone and the party token is back", party.alpha === 1 && !scene.tokens.contents.some(t => t.id.startsWith("in")));
+
+  // Only hidden, nobody out yet.
+  party = setup();
+  await spread.execute({ mode: "hide", fadeMs: 0 }, ctx());
+  await RT.tidyParty(scene);
+  check("ended while the party was out of sight: it is back", party.alpha === 1);
+}
+
+// ---------------------------------------------------------------------------
+// Move Token "Again and again"
+// ---------------------------------------------------------------------------
+{
+  const mv = registered.get("moveToken");
+  const cleanups = new Map();
+  const Client = window.oni.EventSystem.Client;
+  const oldAdd = Client.addCleanup;
+  Client.addCleanup = (id, key, fn) => cleanups.set(key, fn);
+  const row = { type: "moveToken", target: "token", name: "Zarg", path: "750, 610; 750, 660", speed: 2000, repeat: true, wait: true };
+  reset();
+  scene.tokens.get("zarg").uuid = "Z"; scene.tokens.get("zarg").y = 610 - 50;
+  const t0 = Date.now();
+  const r = await mv.execute(row, ctx());
+  check("again and again: the event goes on at once, also with wait on", r.ok && r.repeat === true && Date.now() - t0 < 60);
+  await new Promise(f => setTimeout(f, 420));
+  const legs = docUpdates.filter(x => x.id === "zarg").map(x => x.change.y);
+  check("again and again: it goes up and down", legs.length >= 3 && new Set(legs).size === 2, J(legs));
+  // Halfway through a leg the drawn sprite is behind its document: the next walk's time is measured from the drawing.
+  const zarg = scene.tokens.get("zarg");
+  zarg.object = { x: 700, y: 585, destroyed: false };
+  docUpdates.length = 0;
+  await mv.execute({ ...row, repeat: false, path: "750, 835", speed: 1000 }, ctx());
+  check("the next Move Token stops it and starts from where it is drawn", docUpdates.length === 1 && docUpdates[0].change.y === 785 && docUpdates[0].options.animation.duration === 200, J(docUpdates.map(d => [d.change, d.options.animation])));
+  await new Promise(f => setTimeout(f, 300));
+  check("and it stays stopped", docUpdates.length === 1);
+  cleanups.get("pace:zarg")();
+  check("the event's end leaves it where the later Move Token put it", docUpdates.length === 1 && zarg.y === 785);
+
+  reset();
+  const z2 = scene.tokens.get("zarg"); z2.uuid = "Z";
+  await mv.execute(row, ctx());
+  await new Promise(f => setTimeout(f, 150));
+  cleanups.get("pace:zarg")();
+  await new Promise(f => setTimeout(f, 20));
+  const last = docUpdates.at(-1);
+  check("no later Move Token: the event's end (or the GM's End) puts it back at its start", last.change.x === 700 && last.change.y === 600 && last.options.animate === false, J(last));
+  const count = docUpdates.length;
+  await new Promise(f => setTimeout(f, 300));
+  check("and nothing moves after that", docUpdates.length === count);
+  check("again and again: summary", / again and again$/.test(mv.summary(row)) && !/again/.test(mv.summary({ ...row, repeat: false })));
+  Client.addCleanup = oldAdd;
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
