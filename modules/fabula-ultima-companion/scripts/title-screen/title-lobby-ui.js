@@ -68,8 +68,11 @@
   #${ID} .tsl-seat.is-pop { animation: tsl-jelly .62s cubic-bezier(.34,1.56,.64,1) both; }
   #${ID} .tsl-seat.is-drop { transform: translateY(-4px) scale(1.02); border-color: #c98a1a; }
   #${ID} .tsl-seat.is-picking { border-color: #c98a1a; box-shadow: 0 0 0 3px rgba(201,138,26,.35), 0 3px 0 #a88848; }
+  #${ID} img, #${ID} video { border: 0; max-width: none; }
+  #${ID} button { width: auto; flex: 0 0 auto; margin: 0; }
   #${ID} .tsl-head { display: flex; align-items: center; gap: 4px; font-size: 10px; letter-spacing: 2px; color: #7a5428; }
   #${ID} .tsl-head b { color: #3a1e06; font-size: 13px; }
+  #${ID} .tsl-head .tsl-lead { white-space: nowrap; }
   #${ID} .tsl-head .tsl-sp { flex: 1; }
   #${ID} .tsl-mini { border: 1px solid #b79c72; background: #f7edd5; color: #5c3a14; border-radius: 6px; font: inherit; font-size: 11px;
     padding: 1px 6px; cursor: pointer; line-height: 16px; }
@@ -297,6 +300,7 @@
         const force = isPrimaryGM() ? `<button class="tsl-btn tsl-force" data-act="force" ${filled ? "" : "disabled"}>⚡ Start anyway — GM</button>` : "";
         gm = `<div class="tsl-gm"><span class="tsl-gm-l">GM</span>${force}
           <span class="tsl-gm-l">PARTY SIZE</span>${chips}
+          <button class="tsl-btn" data-act="leave" title="Hide it on this screen; New Game brings it back">◄ Hide</button>
           <button class="tsl-btn" data-act="close">✕ Close lobby</button></div>`;
       }
 
@@ -317,7 +321,7 @@
 
     _seatHtml(seat, i, s, ctx) {
       const me = game.user;
-      const label = `<b>${i + 1}</b>${i === 0 ? " · LEADER" : ""}`;
+      const label = `<b>${i + 1}</b>${i === 0 ? `<span class="tsl-lead">&nbsp;· LEADER</span>` : ""}`;
       const pop = (this._seen[i] ?? null) !== (seat?.actorId ?? null) ? " is-pop" : "";
       const picking = this._picking === i ? " is-picking" : "";
       if (!seat) {
