@@ -1,0 +1,151 @@
+# Playtest Console: plug-in contract (v1)
+
+The console shell (lane PT-A) owns the panel, playtest mode and the safety
+rules. Lanes PT-B (checkpoints, quick saves, rewind), PT-C (feedback,
+dialogue history), PT-D (fast-forward, battle shortcuts) and PT-E (story
+editor, travel, inspector) add their tools through `window.oni.Playtest`.
+This contract is small on purpose; ask the integrator before relying on
+anything not listed here.
+
+## 1. Where it exists
+
+The console exists only when **the game profile is `mistilteinn` AND the user
+is a GM**. Anywhere else (Dragonslayer, any player client) there is no
+`window.oni.Playtest`, no hook fires and no file is touched. So:
+
+- Put ALL your console code inside the ready hook below. Never register a
+  key binding, setting, socket handler or DOM of your own outside it.
+- Never send console data to players (no socket broadcasts with payloads,
+  no world settings, no chat messages). Your files go through `PT.files`.
+
+```js
+// Your lane's file (an esmodule listed in module.json, or a classic script).
+function installMyLane(PT) {
+  PT.registerSection({ id: "pt-e.switches", tab: "story", title: "Switches", order: 10, render: renderSwitches });
+}
+if (window.oni?.Playtest) installMyLane(window.oni.Playtest);   // hot reload
+else Hooks.once("oniPlaytestReady", installMyLane);
+```
+
+Key bindings: Foundry only accepts them in the `init` hook, before the
+console knows the user. If you truly need one, register it in `init` behind
+the same gate the shell uses (`import { isAvailable, isGmEarly } from
+"./playtest-core.js"` with `FU.GameProfile.id()`), mark it `restricted: true`,
+and make its handler return `false` while `window.oni.Playtest` is missing.
+Prefer a quick action instead.
+
+## 2. Tabs, sections, home widgets, quick actions
+
+Built-in tabs (ids): `play`, `travel`, `events`, `story`, `party`, `inspect`,
+`feedback`. A tab with no sections shows a "Coming in PT-x" placeholder.
+`play` is the home screen (status, mode, quick actions, current event,
+restore points, then your sections and widgets, then recent changes).
+
+Every `register*` call returns an `unregister()` function. Ids: lowercase
+letters, digits, `.` `_` `-`; prefix them with your lane (`pt-b.…`).
+Registering the same id again replaces the old entry.
+
+```js
+// A box on a tab. render(el, ctx) fills `el`; it may return a cleanup fn.
+PT.registerSection({ id, tab, title?, order?, render(el, ctx) });
+
+// A box on the home screen (Play tab), below the shell's own boxes.
+PT.registerHomeWidget({ id, title?, order?, render(el, ctx) });
+
+// A button in the home screen's Quick actions row.
+PT.registerQuickAction({
+  id, label, icon?, hint?, order?,
+  mutates?,            // default TRUE: the shell runs it inside PT.mutate(label, …)
+                       // and greys it out while playtest mode is off.
+                       // Set false ONLY for actions that change no game state
+                       // (record feedback, open a tab, read-only views).
+  enabled?(ctx),       // return true, or a string saying why not (shown as tooltip)
+  run(ctx),            // may be async; return { ok:false, error } to report a failure
+});
+
+// A whole new tab (rarely needed; prefer sections on the 7 built-in tabs).
+PT.registerTab({ id, label, order? });   // built-ins use 10..70
+```
+
+`ctx` = `{ PT, refresh(), tab, isActive }`. Call `ctx.refresh()` after your own
+data changes to redraw your box. The shell redraws lane boxes on tab switch,
+mode change and registry change only, so your inputs keep focus. A render
+that throws shows its error inside its own box and does not break the panel.
+
+Style: the panel is plain and dark. Reuse its classes inside your box:
+`pt-row` (+ `grow`), `pt-btn` (`primary`, `danger`), `pt-list`, `pt-muted`,
+`pt-warn`, `pt-err`, `pt-actions`.
+
+## 3. Safety: every state change goes through `mutate`
+
+```js
+const r = await PT.mutate("Set switch MS_FIRST_FOG on", async ({ label, point }) => {
+  await window.oni.GameState.setSwitch("MS_FIRST_FOG", true);
+  return { ok: true };            // optional; { ok:false, error } marks it failed
+}, { source: "pt-e.switches" });
+// r = { ok:true, result, point } | { ok:false, reason, error, point? }
+```
+
+`mutate` checks GM + profile, refuses while playtest mode is off
+(`reason: "mode-off"`), takes a **recovery snapshot first** (the save
+system's own `capture()`, written to the rolling ring `rp-0..rp-9`), refuses
+to run `fn` if that snapshot fails (`"snapshot-failed"`), then runs `fn` and
+logs the change. One operation at a time: a second call while one runs gets
+`reason: "busy"` (not queued). A snapshot takes a few seconds (it is a whole
+save), so batch related writes into ONE mutate.
+
+Other reasons: `"unavailable"` (not a Mistilteinn GM), `"threw"` (fn threw;
+the recovery point still exists), `"failed"` (fn returned `ok:false`).
+
+Never write game state any other way from the console. Reads are free.
+
+## 4. Snapshots and restore points (for PT-B)
+
+```js
+PT.capture()                        // → { ok, blob }  a save blob of NOW, in memory (no write)
+PT.restoreBlob(blob, label)         // load a save-shaped blob; goes through mutate
+PT.restorePoint(seq)                // rewind to a ring point; goes through mutate
+PT.restoreOrigin()                  // back to the session as it was at "enter"; stays in playtest mode
+PT.status()                         // { phase, active, busy, enteredAt, enteredBy, origin, points:[newest first], lastExit }
+```
+
+A blob is exactly a save-slot file (`{ version, savedAt, label, thumbnail,
+data }`), so review saves (`fu-saves/review/*.json`, fetch them read-only)
+can be passed to `restoreBlob` as checkpoints. Never write to `slot-1..3`,
+`index.json` or `fu-saves/review/`.
+
+## 5. Your own files
+
+```js
+await PT.files.write("checkpoints/registry.json", obj);   // fu-saves/playtest/<name>
+const obj = await PT.files.read("checkpoints/registry.json");   // null when missing
+```
+
+Names: `.json`, at most one sub-folder, `[A-Za-z0-9._-]`. The shell's own
+names (`state.json`, `origin.json`, `rp-N.json`) are refused. The folder is
+gitignored (world `.gitignore`: `fu-saves/`). Keep your files bounded: reuse
+fixed names (quick-1..3, PT-0001…), do not write one new file per click.
+Use a sub-folder per lane (`checkpoints/`, `feedback/`, `quick/`).
+
+## 6. Mode and log
+
+```js
+PT.isActive()                       // playtest mode on?
+const off = PT.onModeChange(({ phase, active, prev }) => { … });   // also Hooks "oniPlaytestModeChange"
+PT.log({ kind: "feedback", text: "PT-0042 dialogue pacing", data: { … } });   // last 100 kept, shown in "Recent changes"
+PT.getLog(n)                        // newest last
+PT.open(tab?) / PT.close() / PT.toggle(tab?) / PT.isOpen()
+PT.enter() / PT.leave({ restore })  // the shell's own buttons use these; lanes normally don't
+```
+
+Phases: `off → entering → on → leaving → off`. Entering saves the origin
+snapshot (`fu-saves/playtest/origin.json`); leaving offers "Restore original
+session" (origin back, after a recovery point of the current state) or
+"Keep current state". The mode survives reloads; a world loaded with the
+mode on shows the badge and asks the primary GM to restore, keep testing, or
+keep the state and end the playtest.
+
+## 7. Versioning
+
+`PT.version === 1`. Additive changes keep the number; anything that breaks a
+call above bumps it and is announced to the lanes first.
