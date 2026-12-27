@@ -932,6 +932,13 @@
       const pa = actorFromUuid(data.uuid);
       if (!pa) { console.warn(TAG, "partyActorData apply: not found", data.uuid); return; }
       await wipeStaleCsbListEntries(pa, data.system?.props);
+      // Party slots the save never had (a 4-member save loaded over a 5-member party: no member_id_5 key at all)
+      // would survive the merge below and keep the later member in the party. Empty them first.
+      const savedProps = data.system?.props ?? {}, curProps = pa.system?.props ?? {}, slotClear = {};
+      for (let i = 1; i <= 10; i++) for (const k of [`member_id_${i}`, `bench_id_${i}`]) {
+        if (String(curProps[k] ?? "").trim() && !(k in savedProps)) slotClear[`system.props.${k}`] = "";
+      }
+      if (Object.keys(slotClear).length) await pa.update(slotClear);
       // Event memory ("this chest was opened", event-gameState.js) must go
       // back to what the save held. update() merges flags, so an entry made
       // after the save would survive the load: drop the flag first and let
