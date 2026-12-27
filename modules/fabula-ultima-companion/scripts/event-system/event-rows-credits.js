@@ -35,6 +35,10 @@
   }
 
   const TYPE = "playCredits";
+  // QA1 12-27: the row's label follows the game profile. Mystery of Mistilteinn already rolls its own credits data
+  // (GameProfile asset creditsData), but the GM-facing summary still said Dragonslayer.
+  const gameName = () => globalThis.FU?.GameProfile?.get?.()?.name ?? "The Legend of Dragonslayer";
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // Resolves when the credits end (finished or skipped), or after `capMs`.
   function waitForEnd(capMs) {
@@ -58,7 +62,7 @@
     category: "Screen",
     defaultData: { type: TYPE, wait: true },
     prepare: (row) => { row.wait = row.wait !== false; },
-    summary: () => "Ending credits (The Legend of Dragonslayer)",
+    summary: () => `Ending credits (${gameName()})`,
     execute: async (row) => {
       const Credits = window.oni.Credits;
       if (!Credits?.play) return { ok: false, type: TYPE, error: "Credits player not loaded." };
@@ -75,7 +79,7 @@
     buildFields: (row, kit) => kit.fields(
       kit.field(
         "Credits",
-        `<span>The Legend of Dragonslayer ending credits, about 4 min 40 s. The GM can hold Esc to skip them for everyone.</span>`
+        `<span>${esc(gameName())} ending credits, about 4 min 40 s. The GM can hold Esc to skip them for everyone.</span>`
       ),
       kit.waitField(row, true, "On: the next event waits until the credits are over. Off: it starts straight away, under the credits.")
     ),
