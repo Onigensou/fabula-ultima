@@ -7,7 +7,7 @@
 // ============================================================================
 import { SCENARIOS, SWITCH_GROUPS, SWITCH_LABELS, STORY_SWITCHES } from "./story-data.js";
 import {
-  resolveScenario, scenarioSwitchWrites, questSyncOps, checkConsistency, overlayOn,
+  resolveScenario, scenarioSwitchWrites, questSyncOps, exactInvestigation, checkConsistency, overlayOn,
   explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes, changeSceneTargets,
 } from "./story-core.js";
 
@@ -129,7 +129,7 @@ export function installStoryUI(PT, A) {
 
   // ── 2. scenarios ──
   reg({ id: "pt-e.scenarios", tab: "story", title: "Scenarios", order: 10, render(el, ctx) {
-    el.innerHTML = `<div class="pt-row"><label><input type="checkbox" data-pte="exact" ${ui.exact ? "checked" : ""}> Exact: every other story switch off (a clean moment)</label></div>
+    el.innerHTML = `<div class="pt-row"><label><input type="checkbox" data-pte="exact" ${ui.exact ? "checked" : ""}> Exact: a clean moment (every other story switch off, evidence/leads and quests set to the scenario's only)</label></div>
       <div class="pt-muted">A scenario sets the switches, evidence, quest steps and time the real events set on the way there. A restore point is taken first.</div>
       <div data-pte="list"></div>`;
     el.querySelector('[data-pte="exact"]').addEventListener("change", (e) => { ui.exact = e.target.checked; });
@@ -167,10 +167,15 @@ export function installStoryUI(PT, A) {
     }
     const res = await run(`Scenario: ${r.title}`, async () => {
       if (r.time && !r.overlay) await A.setTime(r.time.day, r.time.period);
-      const writes = scenarioSwitchWrites(r, { exact: ui.exact, isOn: A.isOn, extraOn: [...evidence, ...leads] });
+      const exact = ui.exact && !r.overlay;
+      const invPlan = exact ? exactInvestigation(Inv?.state?.(), { evidence, leads })
+        : { evidence: Object.fromEntries(evidence.map((e) => [e, true])), leads: Object.fromEntries(leads.map((l) => [l, true])), switchesOff: [] };
+      const writes = scenarioSwitchWrites(r, { exact: ui.exact, isOn: A.isOn, extraOn: [...evidence, ...leads], extraOff: invPlan.switchesOff });
       const w = await A.writeSwitches(writes);
-      const inv = await A.writeInvestigation({ evidence: Object.fromEntries(evidence.map((e) => [e, true])), leads: Object.fromEntries(leads.map((l) => [l, true])) });
-      const q = await A.questOps(questSyncOps(r.quests, A.Q()?.defs, A.isOn));
+      const inv = await A.writeInvestigation({ evidence: invPlan.evidence, leads: invPlan.leads });
+      const Q = A.Q();
+      const resets = exact ? [...(Q?.defs instanceof Map ? Q.defs.keys() : [])].filter((id) => Q.status(id)).map((id) => ({ op: "reset", id })) : [];
+      const q = await A.questOps([...resets, ...questSyncOps(r.quests, Q?.defs, A.isOn)]);
       return { ok: true, switches: w, inv, quests: q.filter((x) => x.ok).length };
     }, null);
     setLast(res, `Scenario "${r.title}" applied${res.ok ? ` (${res.result?.switches ?? 0} switch writes, ${res.result?.inv ?? 0} evidence/leads, ${res.result?.quests ?? 0} quest steps)` : ""}`);

@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
 import { SCENARIOS, STORY_SWITCHES, SWITCH_LABELS, RULES } from "./story-data.js";
-import { resolveScenario, scenarioSwitchWrites, questSyncOps, checkConsistency, overlayOn, plainWhen, plainEventCond, explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes, areaOf, changeSceneTargets } from "./story-core.js";
+import { resolveScenario, scenarioSwitchWrites, questSyncOps, exactInvestigation, checkConsistency, overlayOn, plainWhen, plainEventCond, explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes, areaOf, changeSceneTargets } from "./story-core.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPTS = resolve(HERE, "../..");
@@ -50,6 +50,10 @@ check("exact turns other story switches off", w2.townLiberated === false);
 const w3 = scenarioSwitchWrites(resolveScenario("allEvidence"), { exact: true, isOn: (n) => n === "townLiberated", extraOn: ["EV_X"] });
 check("overlay never clears", !("townLiberated" in w3) && w3.EV_X === true);
 
+const xi = exactInvestigation({ evidence: { EV_A: {}, EV_B: {} }, leads: { LD_1: {} } }, { evidence: ["EV_B", "EV_C"], leads: [] });
+check("exact investigation: extra evidence/leads removed with their switches", xi.evidence.EV_A === false && xi.evidence.EV_B === true && xi.evidence.EV_C === true && xi.leads.LD_1 === false && ["EV_A", "LD_1", "LD_1_MET"].every((n) => xi.switchesOff.includes(n)) && !xi.switchesOff.includes("EV_B"));
+const w4 = scenarioSwitchWrites(resolveScenario("firstFog"), { exact: true, isOn: (n) => n === "EV_A", extraOff: ["EV_A"] });
+check("extraOff switches go off", w4.EV_A === false);
 // quest sync
 const defs = new Map([["MQ06_WATERWAYS", { id: "MQ06_WATERWAYS", objectives: [{ id: "enter", auto: { type: "switch", switch: "waterwaysEntered" } }, { id: "fog", hidden: true, auto: { type: "switch", switch: "artificialFogConfirmed" } }, { id: "x", auto: { type: "talk" } }] }]]);
 const ops = questSyncOps(["MQ06_WATERWAYS", "NOPE"], defs, (n) => n === "waterwaysEntered" || n === "artificialFogConfirmed");

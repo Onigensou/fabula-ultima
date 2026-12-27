@@ -47,11 +47,12 @@ export function resolveScenario(id, seen = new Set()) {
  * exact: every catalogued story switch the scenario does not turn on goes off.
  * isOn(name) reads the current state.
  */
-export function scenarioSwitchWrites(r, { exact = true, isOn = () => false, extraOn = [] } = {}) {
+export function scenarioSwitchWrites(r, { exact = true, isOn = () => false, extraOn = [], extraOff = [] } = {}) {
   const want = new Map();
   if (exact && !r.overlay) for (const n of STORY_SWITCHES) want.set(n, false);
   for (const n of r.off) want.set(n, false);
   for (const n of r.on) want.set(n, true);
+  for (const n of extraOff) want.set(n, false);
   for (const n of extraOn) want.set(n, true);
   const out = {};
   for (const [n, v] of want) if (!!isOn(n) !== v) out[n] = v;
@@ -73,6 +74,20 @@ export function questSyncOps(questIds, defs, isOn) {
     }
   }
   return ops;
+}
+
+/**
+ * Exact mode for the investigation and the quest log: evidence and leads become exactly the scenario's
+ * (others removed, their switches and the leads' _MET switches off), and every quest is reset before the
+ * scenario's quests are given again. cur = FU.Investigation.state(); questIds = ids with a record now.
+ */
+export function exactInvestigation(cur, { evidence = [], leads = [] } = {}) {
+  const ev = {}, ld = {}, off = [];
+  for (const id of Object.keys(cur?.evidence ?? {})) if (!evidence.includes(id)) { ev[id] = false; off.push(id); }
+  for (const id of evidence) ev[id] = true;
+  for (const id of Object.keys(cur?.leads ?? {})) if (!leads.includes(id)) { ld[id] = false; off.push(id, `${id}_MET`); }
+  for (const id of leads) ld[id] = true;
+  return { evidence: ev, leads: ld, switchesOff: off };
 }
 
 // ── consistency ─────────────────────────────────────────────────────────────
