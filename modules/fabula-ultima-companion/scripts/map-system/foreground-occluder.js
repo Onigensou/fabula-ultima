@@ -512,7 +512,9 @@
   // Hooks
   // --------------------------------------------------------------------------
   function scheduleBuild(reason) {
-    build(reason).catch(e => { state.reason = `build failed: ${e?.message ?? e}`; warn("build failed", e); });
+    const p = build(reason).catch(e => { state.reason = `build failed: ${e?.message ?? e}`; warn("build failed", e); });
+    // a scene change's curtain waits for the walk-behind overlays (screen-transition.js; no-op with no curtain up)
+    try { globalThis.oni?.ScreenTransition?.hold?.(`walk-behind overlays (${reason})`, p); } catch (e) { /* optional */ }
   }
 
   function installHooks() {

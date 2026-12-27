@@ -313,15 +313,33 @@ function teardown() {
   state.look = null; state.shown = null; state.want = null; state.sceneId = null;
 }
 
+function wantNow(look) {
+  const Time = T();
+  const ctx = Time?.enabled ? Time.context() : null;
+  return pick(look, ctx, (cond) => (Time?.enabled ? Time.matches(cond) : false));
+}
+
+// The scene-change curtain (screen-transition.js) waits for this map's art: no day map with the storm art popping
+// in after the reveal (Oni 12-27, town square after the opening). Does nothing when no curtain is up.
+const holdReveal = (label, p) => { try { globalThis.oni?.ScreenTransition?.hold?.(label, p); } catch (e) { console.warn(TAG, "reveal hold", e); } };
+
 function refresh(why) {
   const scene = canvas?.scene, look = lookOf(scene);
   if (!look) { if (state.look) teardown(); return; }
   state.sceneId = scene.id; state.look = look;
-  const Time = T();
-  const ctx = Time?.enabled ? Time.context() : null;
-  const want = pick(look, ctx, (cond) => (Time?.enabled ? Time.matches(cond) : false));
+  const want = wantNow(look);
   state.want = want;
-  showArt(want).catch((e) => console.warn(TAG, `refresh (${why}) failed`, e));
+  holdReveal(`painted look ${want.variant} (${why})`, showArt(want).catch((e) => console.warn(TAG, `refresh (${why}) failed`, e)));
+}
+
+// Start the variant art downloading as the new map begins to draw (with Foundry's own textures), not after it:
+// the curtain lifts sooner. showArt() finds it in Foundry's texture cache.
+function prefetch(scene) {
+  const look = lookOf(scene);
+  if (!look) return;
+  const v = look.variants.find((x) => x.id === wantNow(look).variant);
+  if (!v?.src || String(scene.background?.src ?? "") === v.src) return;
+  holdReveal(`painted look ${v.id} art`, loadTexture(v.src).catch((e) => console.warn(TAG, "art prefetch failed", v.src, e)));
 }
 
 // ── 5. market walls (primary GM, all painted maps; the only document writes here) ─
@@ -349,6 +367,7 @@ async function syncMarketWalls(why) {
   }
 }
 
+Hooks.on("canvasInit", (c) => { try { prefetch(c?.scene ?? canvas?.scene); } catch (e) { console.warn(TAG, "prefetch", e); } });
 Hooks.on("canvasReady", () => { teardown(); refresh("canvasReady"); });
 Hooks.on("canvasTearDown", () => teardown());
 Hooks.on("fuTimeChanged", () => { refresh("time"); syncMarketWalls("time"); });

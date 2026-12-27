@@ -6,9 +6,19 @@
   const FADE_OUT_MS = 700;   // ease-out reveal duration
   const POLL_MS     = 500;   // held-for-draw check (a failed draw fires no canvasReady)
   const STUCK_MS    = 90000; // a draw that never ends: reveal anyway rather than stay black
+  const READY_MAX_MS = 7000; // the longest a reveal waits for this client's map set-up (reveal-gate.js)
 
-  // IDLE | COVERED | FADING_OUT | SHATTER (the battle shatter hides the swap)
+  // IDLE | COVERED | PREPARING (drawn, waiting for the map's set-up) | FADING_OUT | SHATTER (the battle shatter hides the swap)
   let state   = "IDLE";
+  // The map's set-up holds the reveal (painted-look story/time art, walk-behind overlays): reveal-gate.js.
+  // Oni 12-27: the town square showed its day art, then the Day 1 storm art popped in after the reveal.
+  const gate = window.oni?.RevealGate?.makeRevealGate?.({ maxMs: READY_MAX_MS }) ?? null;
+  let lastReveal = null;     // the last gate wait: { ms, timedOut, holds, pending } (console, tests)
+  let readyWaiters = [];     // whenReady() callers, answered when the gate opens
+  function flushReady() {
+    const w = readyWaiters; readyWaiters = [];
+    for (const r of w) { try { r(lastReveal); } catch { /* a caller's own problem */ } }
+  }
   let overlay = null;
   let glassBroken     = false;  // the shatter is past its cut: the scene shows through
   let blackUnderGlass = false;  // went black beneath the breaking glass
@@ -73,6 +83,8 @@
         overlay.style.pointerEvents = "none";
       }
       state = "SHATTER";
+      gate?.close();
+      flushReady();
       Hooks.callAll("oni:screenCovered");
       return;
     }
@@ -83,6 +95,7 @@
     overlay.style.pointerEvents = "all";
     forceReflow();   // commit to the GPU before this task continues
     state = "COVERED";
+    gate?.reset();   // the new map's set-up may hold the reveal from here on
     // canvasReady normally reveals; a failed or hung draw never fires it
     watchDraw();
     // Anything that should not animate behind the black — badge entrances, etc.
@@ -111,6 +124,7 @@
   function holdUntilDrawn() {
     blackout();
     state = "COVERED";
+    gate?.reset();
     watchDraw();
   }
 
@@ -152,6 +166,29 @@
       state = "COVERED";
     }
     if (state !== "COVERED") return;
+
+    // Drawn; now wait for the map's set-up on THIS client (reveal-gate.js), at most READY_MAX_MS.
+    // One task first, so every canvasReady handler (some register after this one) has handed in its hold.
+    state = "PREPARING";
+    const mine = gen;
+    setTimeout(async () => {
+      let r = null;
+      try { r = gate ? await gate.wait() : null; }
+      catch (e) { console.warn("[ScreenTransition] reveal gate failed; revealing", e); }
+      if (mine !== gen || state !== "PREPARING") return;   // covered again (or the shatter took it) meanwhile
+      if (r && !r.stale) {
+        lastReveal = { scene: canvas?.scene?.name ?? null, at: Date.now(), ...r };
+        const msg = window.oni?.RevealGate?.describeWait?.(r);
+        if (msg) console[msg.level === "warn" ? "warn" : "info"](`[ScreenTransition] ${canvas?.scene?.name ?? "scene"}: ${msg.text}`);
+      }
+      state = "COVERED";
+      fadeOff();
+    }, 0);
+  }
+
+  function fadeOff() {
+    if (state !== "COVERED") return;
+    flushReady();   // the map is set up: event rows waiting on whenReady() carry on as the fade starts
 
     // If the destination scene has disableTransition set, skip the animation
     // entirely and snap the overlay off immediately.
@@ -204,6 +241,28 @@
   window.oni.ScreenTransition = {
     /** The next scene-change cover in this colour instead of black (once). */
     nextCover(color) { nextColor = typeof color === "string" && color.trim() ? color.trim() : null; },
+    /**
+     * Keep the scene-change curtain up until `work` (a promise, or a function returning one) settles, at most
+     * READY_MAX_MS for all holds together. Only while a curtain is up (canvasTearDown .. reveal): call it from a
+     * canvasInit / canvasReady handler. Returns false (and does nothing) when there is no curtain to hold.
+     */
+    hold(label, work) {
+      if (!gate || (state !== "COVERED" && state !== "PREPARING")) return false;
+      return gate.hold(label, work);
+    },
+    /** True while a scene-change curtain is up and has not started to fade. */
+    get preparing() { return state === "COVERED" || state === "PREPARING"; },
+    /** Resolves once this client's map is set up and the curtain starts to lift (at once when no curtain is up). */
+    whenReady(maxMs = READY_MAX_MS + 2000) {
+      if (state !== "COVERED" && state !== "PREPARING") return Promise.resolve(lastReveal);
+      return new Promise((resolve) => {
+        const t = setTimeout(() => resolve(lastReveal), maxMs);
+        readyWaiters.push((r) => { clearTimeout(t); resolve(r); });
+      });
+    },
+    /** The last reveal's gate wait (console / tests): { scene, ms, timedOut, holds, pending }. */
+    lastReveal: () => lastReveal,
+    state: () => state,
   };
 
   Hooks.once("ready", () => {
@@ -214,12 +273,14 @@
     // the shatter is up: any black cover still showing would sit behind the glass
     Hooks.on("fuc:shatterStart", () => {
       glassBroken = blackUnderGlass = false;
-      if (state !== "COVERED" && state !== "FADING_OUT") return;
+      if (state !== "COVERED" && state !== "PREPARING" && state !== "FADING_OUT") return;
       gen++;
       overlay.style.transition    = "none";
       overlay.style.opacity       = "0";
       overlay.style.pointerEvents = "none";
       state = "SHATTER";
+      gate?.close();
+      flushReady();
     });
     // the glass breaks on a scene still drawing: go black beneath it (z 99999,
     // under the glass) so the shards fly off black, not a half-drawn scene
