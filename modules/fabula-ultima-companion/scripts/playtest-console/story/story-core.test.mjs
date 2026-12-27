@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import vm from "node:vm";
 import { SCENARIOS, STORY_SWITCHES, SWITCH_LABELS, RULES } from "./story-data.js";
-import { resolveScenario, scenarioSwitchWrites, questSyncOps, checkConsistency, overlayOn, plainWhen, plainEventCond, explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes } from "./story-core.js";
+import { resolveScenario, scenarioSwitchWrites, questSyncOps, checkConsistency, overlayOn, plainWhen, plainEventCond, explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes, areaOf, changeSceneTargets } from "./story-core.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPTS = resolve(HERE, "../..");
@@ -126,7 +126,12 @@ check("travel: incoming door spot", sp.get("B").some((s) => s.kind === "door" &&
 check("travel: marker + spawn + examine", ["mark", "spawn", "examine"].every((k) => sp.get("A").some((s) => s.kind === k)));
 check("travel: fallback centre", sp.get("C")[0].kind === "centre" && sp.get("C")[0].x === 400);
 const gs = groupScenes(scenes);
-check("travel: coded groups first", gs[gs.length - 1].title === "Battle", gs.map((g) => g.title).join());
+check("travel: grouped by area, uncoded last", gs.map((g) => g.title).join() === "Town,Town · interiors,Other: Battle", gs.map((g) => g.title).join());
+check("travel: areas", areaOf({ code: "U01-C" }) === "Waterways" && areaOf({ code: "U02-A" }) === "Catacombs" && areaOf({ code: "R05-B" }) === "Outskirts" && areaOf({ code: "T01-BAKERY", folder: "St. Mistilteinn (interiors)" }) === "Town · interiors");
+const tg = changeSceneTargets([{ type: "condition", thenRows: [{ type: "showChoices", options: [{ rows: [{ type: "changeScene", scene: "Inn", mark: "from_T01" }] }] }] }]);
+check("travel: Change Scene rows found deep in a door event", tg.length === 1 && tg[0].scene === "Inn" && tg[0].mark === "from_T01");
+const sp2 = arrivalSpots([{ ...scenes[0], incoming: [{ from: "T05 Inn", mark: "from_T05" }] }]);
+check("travel: marker named by the door that leads there", sp2.get("A").some((x) => x.kind === "mark" && x.label === "Door from T05 Inn (from_T05)"));
 
 // ── against the real content (read only) ──
 const W = "C:/Users/Oni/AppData/Local/FoundryVTT/Data/worlds/mystery-of-mistilteinn/content";

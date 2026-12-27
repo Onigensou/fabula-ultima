@@ -8,7 +8,7 @@
 import { SCENARIOS, SWITCH_GROUPS, SWITCH_LABELS, STORY_SWITCHES } from "./story-data.js";
 import {
   resolveScenario, scenarioSwitchWrites, questSyncOps, checkConsistency, overlayOn,
-  explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes,
+  explainRoutine, explainEvent, explainDoor, arrivalSpots, groupScenes, changeSceneTargets,
 } from "./story-core.js";
 
 const STYLE_ID = "oni-pt-story-style";
@@ -320,21 +320,34 @@ export function installStoryUI(PT, A) {
   const MOD = A.MOD;
   function sceneData() {
     const folderPath = (f) => { const p = []; while (f) { p.unshift(f.name); f = f.folder; } return p.join(" / "); };
-    return game.scenes.contents.map((s) => ({
+    const list = game.scenes.contents.map((s) => ({
       id: s.id, name: s.name, navName: s.navName, folder: folderPath(s.folder), code: String(s.flags?.[MOD]?.locationCode ?? "").trim() || null,
       spawn: s.flags?.[MOD]?.oniFabula?.general?.spawnPoint ?? null, width: s.width, height: s.height, grid: s.grid?.size ?? 100,
       tiles: s.tiles.contents.map((t) => ({ id: t.id, x: t.x, y: t.y, width: t.width, height: t.height,
         door: t.flags?.[MOD]?.teleporter ?? null, event: eventOf(t) ? { name: docName(t), startMode: eventOf(t).startMode } : null })),
       tokens: s.tokens.contents.map((k) => ({ id: k.id, name: k.name, x: k.x, y: k.y, width: k.width * (s.grid?.size ?? 100), height: k.height * (s.grid?.size ?? 100),
         hidden: k.hidden, actorId: k.actorId, routine: k.flags?.[MOD]?.routine ?? null })),
+      incoming: [],
     }));
+    // doors are events with a Change Scene row: name each arrival marker by the places that lead to it
+    const byRef = new Map(); for (const s of list) { byRef.set(s.id, s); byRef.set(s.name, s); }
+    for (const sc of game.scenes.contents) {
+      if (/retired/i.test(sc.name) || /retired/i.test(sc.folder?.name ?? "")) continue;
+      for (const d of [...sc.tiles.contents, ...sc.tokens.contents]) {
+        const ev = eventOf(d); if (!ev?.eventRows) continue;
+        for (const t of changeSceneTargets(ev.eventRows)) {
+          const dest = byRef.get(t.scene); if (dest && t.mark) dest.incoming.push({ from: sc.navName || sc.name, mark: t.mark });
+        }
+      }
+    }
+    return list;
   }
 
   reg({ id: "pt-e.travel", tab: "travel", title: "Jump to a place", order: 10, render(el, ctx) {
     const scenes = sceneData();
     const spots = arrivalSpots(scenes);
     const cur = canvas?.scene?.id;
-    el.innerHTML = `<div class="pt-muted">The party walks in through the teleporter's own door path (the map's music, clock, routines and HUD run as on a real arrival). A restore point is taken first.</div>
+    el.innerHTML = `<div class="pt-muted">The party arrives the way a door's Change Scene row moves it (the teleporter's cross-scene move, then the map's own music, sky, routines and HUD), at a marker the doors use. A restore point is taken first.</div>
       <div class="pt-row"><input class="pte-in" data-pte="tf" placeholder="search places" value="${esc(ui.travelFilter)}"><span class="pt-muted grow">now: <span class="pte-cur">${esc(canvas?.scene?.navName || canvas?.scene?.name || "?")}</span></span></div>
       <div class="pte-scroll" data-pte="tl" style="max-height:420px"></div>`;
     const host = el.querySelector('[data-pte="tl"]');
@@ -351,7 +364,7 @@ export function installStoryUI(PT, A) {
           row.innerHTML = `<span class="grow ${s.id === cur ? "pte-cur" : ""}">${esc(s.navName || s.name)} <span class="pt-muted">${esc(s.code ?? "")}</span></span>`;
           const sp = document.createElement("div"); sp.className = "pte-spots"; sp.hidden = true;
           for (const a of spots.get(s.id) ?? []) {
-            const b = lock(btn(a.label, a.kind === "door" ? "primary" : "", () => goTo(s, a, ctx)), ctx);
+            const b = lock(btn(a.label, a.kind === "door" || /^Door from/.test(a.label) ? "primary" : "", () => goTo(s, a, ctx)), ctx);
             b.dataset.kind = a.kind; sp.appendChild(b);
           }
           row.appendChild(btn("▸", "", () => { sp.hidden = !sp.hidden; }));
@@ -365,9 +378,18 @@ export function installStoryUI(PT, A) {
   } });
 
   async function goTo(scene, spot, ctx) {
+    // An event holds the GM's view on its own stage: travelling under it strands the GM on the old map.
+    const running = window.oni?.EventSystem?.Flow?.state?.running?.size ?? 0;
+    if (running) {
+      last = { kind: "err", text: "Travel refused: an event is running. Finish it, or end it with the GM chip's End, then travel." };
+      notify("warn", "Playtest: an event is running; travel after it ends.");
+      ctx.refresh();
+      return { ok: false, reason: "event-running" };
+    }
     const r = await run(`Travel: ${scene.navName || scene.name} · ${spot.label}`, async () => { await A.travel(scene.id, spot); return { ok: true }; }, null);
     setLast(r, `Travelled to ${scene.navName || scene.name} (${spot.label})`);
     ctx.refresh();
+    return r;
   }
 
   // ════════════════════════ INSPECT TAB ════════════════════════
@@ -381,7 +403,8 @@ export function installStoryUI(PT, A) {
   }
   function docName(doc) {
     const f = doc?.flags?.[MOD] ?? {};
-    return doc?.name || f.eventsName || f.examineName || f.eventName || eventOf(doc)?.name || `${doc?.documentName ?? "Tile"} ${doc?.id}`;
+    const label = f.examineLabel || f.townName || f.m2name || f.eventsName || f.examineName || f.trailName || f.eventName || eventOf(doc)?.name;
+    return doc?.name || label || `${doc?.documentName ?? "Tile"} ${doc?.id}`;
   }
 
   function sceneItems(scene) {

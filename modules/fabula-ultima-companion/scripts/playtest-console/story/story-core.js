@@ -280,7 +280,10 @@ export function arrivalSpots(scenes) {
   for (const s of scenes) {
     const arr = out.get(s.id);
     for (const k of s.tokens ?? []) {
-      if (/^from[_ -]/i.test(k.name ?? "") || (k.hidden && !k.actorId && !k.routine)) arr.push({ kind: "mark", label: `Marker ${k.name}`, ...centre(k, s.grid) });
+      if (/^from[_ -]/i.test(k.name ?? "") || (k.hidden && !k.actorId && !k.routine)) {
+        const via = (s.incoming ?? []).filter((x) => x.mark === k.name).map((x) => x.from);
+        arr.push({ kind: "mark", label: via.length ? `Door from ${[...new Set(via)].slice(0, 2).join(", ")} (${k.name})` : `Marker ${k.name}`, ...centre(k, s.grid) });
+      }
     }
     if (s.spawn && Number.isFinite(s.spawn.x)) arr.push({ kind: "spawn", label: "Spawn point", x: s.spawn.x, y: s.spawn.y });
     for (const t of s.tiles ?? []) if (t.event && t.event.startMode !== "stepIn" && t.event.name) {
@@ -298,15 +301,40 @@ export function arrivalSpots(scenes) {
 }
 
 /** Group scenes for the travel list: by folder; scenes with a location code first. */
+const AREA_ORDER = ["Town", "Town · interiors", "Outskirts", "Waterways", "Catacombs", "Sanctuary"];
+/** The area a scene belongs to: from its location code (T = town, R = outskirts, U01/U02/U03 = below), else its folder. */
+export function areaOf(s) {
+  const c = String(s.code ?? "");
+  if (/^T/i.test(c)) return /interior/i.test(s.folder ?? "") || /-/.test(c) ? "Town · interiors" : "Town";
+  if (/^R/i.test(c)) return "Outskirts";
+  if (/^U01/i.test(c)) return "Waterways";
+  if (/^U02/i.test(c)) return "Catacombs";
+  if (/^U03/i.test(c)) return "Sanctuary";
+  if (c) return s.folder || "Other places";
+  return `Other: ${s.folder || "no folder"}`;
+}
+
+/** Group scenes for the travel list by area (Town, interiors, Outskirts, Waterways, Catacombs, Sanctuary, then the rest). */
 export function groupScenes(scenes) {
   const groups = new Map();
   for (const s of scenes) {
-    const g = s.folder || "(no folder)";
+    const g = areaOf(s);
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push(s);
   }
+  const rank = (t) => { const i = AREA_ORDER.indexOf(t); return i < 0 ? (t.startsWith("Other: ") ? 200 : 100) : i; };
   const sorted = [...groups].map(([title, ss]) => ({ title, scenes: ss.sort((a, b) => String(a.code ?? "~").localeCompare(String(b.code ?? "~")) || String(a.name).localeCompare(String(b.name))) }));
-  return sorted.sort((a, b) => (b.scenes.some((s) => s.code) - a.scenes.some((s) => s.code)) || a.title.localeCompare(b.title));
+  return sorted.sort((a, b) => rank(a.title) - rank(b.title) || a.title.localeCompare(b.title));
+}
+
+/** Change Scene rows anywhere in an event's rows: [{ scene, mark }] (doors are events with a Change Scene row). */
+export function changeSceneTargets(rows, out = [], depth = 0) {
+  if (depth > 40 || rows == null) return out;
+  if (Array.isArray(rows)) { for (const r of rows) changeSceneTargets(r, out, depth + 1); return out; }
+  if (typeof rows !== "object") return out;
+  if (rows.type === "changeScene" && rows.scene) out.push({ scene: String(rows.scene), mark: String(rows.mark ?? ""), arrival: rows.arrival ?? "token" });
+  for (const v of Object.values(rows)) if (v && typeof v === "object") changeSceneTargets(v, out, depth + 1);
+  return out;
 }
 
 export { cap };
