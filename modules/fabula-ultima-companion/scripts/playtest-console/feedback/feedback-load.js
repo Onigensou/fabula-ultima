@@ -193,7 +193,7 @@ export function installLoader(GM, FB) {
     const cheats = FBL.cheatLines(c.cheats);
     const modeOff = !PT.isActive();
     return `<div class="ptf-dlg">
-      <p><span class="ptf-kind restorable">${esc(FBL.KIND_LABEL.restorable)}</span><b>${esc(insp.ref.session)}/${esc(insp.ref.localId)}</b>${it ? ` · ${esc(FB.itemTitle(it))}` : ""}</p>
+      <p><span class="ptf-kind restorable">${esc(FBL.KIND_LABEL.restorable)}</span><b>${esc(insp.ref.session)}/${esc(insp.ref.localId)}</b>${it ? ` · ${esc(FB.itemTitle(it).replace(/^N-\d+ · /, ""))}` : ""}</p>
       ${it?.note ? `<p><i>${esc(it.note)}</i></p>` : ""}
       <p>Saved ${esc(when(savedAt))}${insp.blob?.data?.activeScene?.sceneName ? ` on <b>${esc(insp.blob.data.activeScene.sceneName)}</b>` : ""}${it?.context?.time?.label ? ` · ${esc(it.context.time.label)}` : ""}${it?.by ? ` by ${esc(it.by)}` : ""}.</p>
       <table><tr><th></th><th>Save made on</th><th>This world now</th></tr>
