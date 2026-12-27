@@ -374,12 +374,25 @@ async function restartEvent(t) {
   if (canvas?.scene?.id !== t.sceneId) { try { await game.scenes.get(t.sceneId)?.view?.(); } catch { /* */ } }
   for (let i = 0; i < 80 && !(canvas?.ready && canvas.scene?.id === t.sceneId); i++) await sleep(250);
   if (canvas?.scene?.id !== t.sceneId) return { ok: false, error: "the event's map did not open; press the event yourself" };
-  await sleep(1500);
-  // A step-in tile may already have started by itself on the restored map (its pre-event point is the one just restored).
-  if (eventRunningId(t.sourceId)) return { ok: true };
-  S.suppress = { sourceId: t.sourceId, until: Date.now() + 30000 };
-  const core = window.oni?.EventSystem?.Core;
+  const ES = window.oni?.EventSystem;
+  const core = ES?.Core;
   if (!core?.requestExecute) return { ok: false, error: "event system not loaded" };
+  // A step-in tile starts by itself once the restored map is drawn: the party stands in it and a map change clears the
+  // "already stepped in" memory. That start comes from the client walking the party (as in play), so give it time; a
+  // second start from this GM would race it (seen live: the First Fog's other variant then started on R-SOUTH).
+  let stepIn = false;
+  try { const src = canvas.tiles?.get(t.sourceId) ?? canvas.tokens?.get(t.sourceId); stepIn = !!src && core.readEventData?.(src)?.startMode === ES.Logic?.START_MODES?.STEP_IN; } catch { /* button event */ }
+  const until = Date.now() + (stepIn ? 10000 : 1500);
+  // started = its pre-event hook consumed the suppress mark that rewind() set before the restore (or it already runs)
+  const started = () => !S.suppress || S.suppress.sourceId !== t.sourceId || eventRunningId(t.sourceId);
+  while (Date.now() < until) { if (started()) { S.lastReplay = { sourceId: t.sourceId, by: "step-in" }; return { ok: true }; } await sleep(250); }
+  if (started()) { S.lastReplay = { sourceId: t.sourceId, by: "step-in" }; return { ok: true }; }
+  // Players only follow an event that starts on the map they are looking at: wait until every active player has drawn it.
+  const onMap = () => game.users.filter((u) => u.active && !u.isGM).every((u) => u.viewedScene === t.sceneId);
+  for (let i = 0; i < 60 && !onMap(); i++) await sleep(250);
+  await sleep(1000);
+  S.suppress = { sourceId: t.sourceId, until: Date.now() + 30000 };
+  S.lastReplay = { sourceId: t.sourceId, by: "gm", playersOnMap: onMap() };
   core.requestExecute(t.sourceId).catch((e) => console.warn(TAG, "replay start failed", e));
   return { ok: true };
 }
@@ -686,7 +699,7 @@ async function install(PT) {
   PT.onModeChange(({ active }) => { if (active) { S.lastMapSceneId = canvas?.scene?.id ?? null; S.lastAutoAt = 0; } refreshAll(); });
 
   // Test/inspection handle (GM console only; not part of the contract).
-  window.oni.PlaytestPTB = Object.freeze({ state: () => ({ journal: [...S.journal], lastLoad: S.lastLoad, quick: { ...S.quick }, registry: S.reg, busy: S.busy, lastMapSceneId: S.lastMapSceneId }),
+  window.oni.PlaytestPTB = Object.freeze({ state: () => ({ journal: [...S.journal], lastLoad: S.lastLoad, lastReplay: S.lastReplay ?? null, quick: { ...S.quick }, registry: S.reg, busy: S.busy, lastMapSceneId: S.lastMapSceneId }),
     loadEntry: (id, variant) => { const e = S.reg?.entries?.find((x) => x.id === id); return e ? runOp(`Load ${id}`, () => loadEntry(e, variant)) : Promise.resolve({ ok: false, error: "no entry" }); },
     captureEntry: (id) => { const e = S.reg?.entries?.find((x) => x.id === id); return e ? runOp(`Capture ${id}`, () => captureEntry(e)) : Promise.resolve({ ok: false, error: "no entry" }); },
     quickSave: (slot = "quick", name) => runOp("Quick save", () => quickSave(slot, name)),
