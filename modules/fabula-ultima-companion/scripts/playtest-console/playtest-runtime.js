@@ -30,12 +30,15 @@ export function createPlaytest(deps) {
     sceneName = () => null,
     onChange = () => {},     // (why) => void : UI refresh, badge, other GMs
     ringSize = Core.RING_SIZE,
+    stopActivity = async () => {},   // ends a running event / battle before a load (PT-QA)
+    eventStale = () => false,        // (info) => true: an event start asked for during a load no longer fits the loaded state (PT-QA)
   } = deps;
 
   const R = {
     state: Core.initialState(),
     loaded: false,
     busy: null,
+    loading: 0,                // > 0 while a console load (restoreSave) runs
     modeListeners: new Set(),
     tabs: new Map(Core.BUILTIN_TABS.map((t) => [t.id, { ...t }])),
     sections: new Map(),
@@ -98,6 +101,20 @@ export function createPlaytest(deps) {
     return Core.findPoint(R.state, plan.seq);
   }
 
+  // Every load the shell makes (leave with restore, Rewind, Start over, restoreBlob)
+  // ends a running event or battle first: left running, it carries on over the
+  // loaded state (PT-QA: leaving with "restore original" mid-event kept the First
+  // Fog waiting on the GM, to play over the restored session). Best effort: a
+  // failure to stop is logged, the load still runs.
+  async function restoreSave(blob, name) {
+    R.loading += 1;
+    try {
+      try { await stopActivity(); }
+      catch (e) { addLog({ kind: "warn", ok: false, text: `Could not end the running event/battle before the load: ${e?.message ?? e}` }); }
+      return await saves.restore(blob, name);
+    } finally { R.loading -= 1; }
+  }
+
   // ── loading ───────────────────────────────────────────────────────────────
   async function load() {
     R.state = Core.revive(await storage.readJson(Core.STATE_FILE));
@@ -146,7 +163,7 @@ export function createPlaytest(deps) {
           // fresh snapshot succeeding, or a broken extractor would trap the GM.
           try { await writePoint("Before restoring the original session", "leave"); }
           catch (e) { addLog({ kind: "warn", ok: false, text: `No recovery point before restore: ${e.message ?? e}` }); }
-          const r = await saves.restore(originBlob, "playtest original session");
+          const r = await restoreSave(originBlob, "playtest original session");
           if (!r?.ok) throw new Error(r?.error ?? "restore failed");
         }
         let next = Core.reduce(R.state, { type: "leave:done", at: now(), by: userName(), restored: restore });
@@ -206,7 +223,7 @@ export function createPlaytest(deps) {
     // Read BEFORE mutate: its own recovery point may reuse this ring file.
     const blob = await readBlob(p.file, (b) => b.playtest?.seq === p.seq);
     if (!blob) return fail("point-unreadable", `Restore point #${seq} is gone or was overwritten.`);
-    return mutate(`Rewind to #${p.seq}: ${p.label}`, () => saves.restore(blob, `playtest restore point #${p.seq}`), { reason: "rewind" });
+    return mutate(`Rewind to #${p.seq}: ${p.label}`, () => restoreSave(blob, `playtest restore point #${p.seq}`), { reason: "rewind" });
   }
 
   /** Back to the origin but STAY in playtest mode (start the test over). */
@@ -215,13 +232,71 @@ export function createPlaytest(deps) {
     if (!R.state.origin) return fail("no-origin", "No original session saved.");
     const blob = await readBlob(Core.ORIGIN_FILE);
     if (!blob) return fail("origin-unreadable", "The original session file could not be read.");
-    return mutate("Back to the original session (still in playtest)", () => saves.restore(blob, "playtest original session"), { reason: "rewind" });
+    return mutate("Back to the original session (still in playtest)", () => restoreSave(blob, "playtest original session"), { reason: "rewind" });
   }
 
-  /** Load any save-shaped blob (PT-B checkpoints / quick saves) the safe way. */
-  function restoreBlob(blob, label = "Load snapshot") {
+  /**
+   * Load any save-shaped blob (PT-B checkpoints / quick saves) the safe way.
+   * opts.after(ctx) (PT-B extension): runs inside the SAME mutate after a
+   * successful load (checkpoint setup steps), so the load and its follow-up
+   * writes cost one recovery point. An after() returning { ok:false } fails it.
+   */
+  function restoreBlob(blob, label = "Load snapshot", { after = null } = {}) {
     if (!blob?.data) return Promise.resolve(fail("bad-blob", "restoreBlob needs a save blob ({ version, data })."));
-    return mutate(label, () => saves.restore(blob, `playtest: ${label}`), { reason: "load" });
+    return mutate(label, async (ctx) => {
+      const r = await restoreSave(blob, `playtest: ${label}`);
+      if (!r?.ok || typeof after !== "function") return r;
+      const a = await after({ ...ctx, restored: r });
+      return a && typeof a === "object" && a.ok === false ? a : r;
+    }, { reason: "load" });
+  }
+
+  // ── PT-B extensions: automatic restore points (CONTRACT §8) ───────────────
+  /** A restore point of NOW, changing nothing (automatic points before an event / battle / on a map change). */
+  function markPoint(label, { reason = "auto" } = {}) {
+    return guarded("point", async () => {
+      if (!Core.isActive(R.state)) return fail("mode-off", "Enter playtest mode first.");
+      try { return { ok: true, point: await writePoint(label, reason) }; }
+      catch (e) { return fail("snapshot-failed", e); }
+    });
+  }
+
+  const BEFORE_KINDS = new Set(["event", "battle"]);
+  const befores = new Map();   // kind -> Set(fn)
+  /** A lane's awaited callback before an event / battle starts (engine calls PT.before). */
+  function registerBefore(kind, fn) {
+    if (!BEFORE_KINDS.has(kind) || typeof fn !== "function") throw new Error(`playtest: registerBefore(${[...BEFORE_KINDS].join("|")}, fn)`);
+    if (!befores.has(kind)) befores.set(kind, new Set());
+    befores.get(kind).add(fn);
+    return () => befores.get(kind)?.delete(fn);
+  }
+  /**
+   * Called (awaited) by the engine's profile-gated hooks. Never throws.
+   * Returns false to CANCEL an event start (PT-QA, additive): only (a) when the start was
+   * asked for while a console load ran and, once that load is done, deps.eventStale(info)
+   * says it belongs to the state the load replaced (its map is no longer the table's), or
+   * (b) when a lane's callback returns false. Otherwise undefined, as before.
+   * Does nothing else unless playtest mode is on.
+   */
+  async function before(kind, info = {}) {
+    if (gate()) return;
+    if (R.loading > 0) {
+      // A step-in request sent while the load ended the running event (the walking client
+      // stood in another eager tile): wait the load out, then judge it on the loaded state.
+      const t0 = Date.now();
+      while (R.loading > 0 && Date.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 200));
+      if (kind === "event") {
+        let stale = false;
+        try { stale = !!eventStale(info); } catch { /* unreadable: let it run */ }
+        if (stale) { addLog({ kind: "warn", ok: false, text: `Event start dropped: asked for during a load, its map is no longer the table's (${info?.sourceId ?? "?"})` }); changed("log"); return false; }
+      }
+    }
+    if (!Core.isActive(R.state)) return;
+    let cancel = false;
+    for (const fn of [...(befores.get(kind) ?? [])]) {
+      try { if ((await fn(info)) === false && kind === "event") cancel = true; } catch (e) { console.warn(`[ONI][Playtest] before(${kind}) callback failed`, e); }
+    }
+    return cancel ? false : undefined;
   }
 
   /** A save blob of the current game, in memory (PT-B quick saves). Read-only. */
@@ -233,16 +308,28 @@ export function createPlaytest(deps) {
   }
 
   // ── files in the namespace (other lanes' own files) ───────────────────────
+  // Lane files may sit up to two sub-folders deep ("feedback/<session>/N-001.json", PT-C extension).
+  const DEEP = { maxParts: 3 };
   const files = {
     async write(name, obj) {
       const g = gate(); if (g) throw new Error(g);
-      const n = Core.safeFileName(name);
+      const n = Core.safeFileName(name, DEEP);
       if (!n.includes("/") && SHELL_FILES.test(n)) throw new Error(`playtest: "${n}" belongs to the console shell`);
-      return storage.writeJson(n, obj);
+      return storage.writeJson(n, obj, DEEP);
     },
     async read(name) {
       const g = gate(); if (g) throw new Error(g);
-      return storage.readJson(Core.safeFileName(name));
+      return storage.readJson(Core.safeFileName(name, DEEP), DEEP);
+    },
+    // PT-C extension: an image (Blob, .webp/.png/.jpg name) beside a lane's JSON files.
+    async writeImage(name, blob) {
+      const g = gate(); if (g) throw new Error(g);
+      if (!storage.writeBlob) throw new Error("playtest: image writes not supported here");
+      return storage.writeBlob(Core.safeFileName(name, { ...DEEP, binary: true }), blob, DEEP);
+    },
+    // Where a lane file lives, relative to the Foundry Data folder ("worlds/<id>/fu-saves/playtest/…").
+    pathOf(name, { binary = false } = {}) {
+      return storage.pathOf ? storage.pathOf(name, { ...DEEP, binary }) : null;
     },
   };
 
@@ -303,6 +390,10 @@ export function createPlaytest(deps) {
     restoreOrigin,
     restoreBlob,
     files,
+    // PT-B extensions (CONTRACT §8)
+    markPoint,
+    registerBefore,
+    before,
     // registries
     registerTab: reg(R.tabs, Core.normalizeTab, "tabs"),
     registerSection: reg(R.sections, Core.normalizeSection, "sections"),

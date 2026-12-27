@@ -18,6 +18,11 @@ import { frameMeter } from "../action-animation/animation-stage.js";
 import { sweepAllowed, scopedPixi, sweepWhenUnused } from "./texture-sweep.js";
 import { isMoveScriptId, beginMoveRun } from "./move-run-tracker.js";
 import { createRunStaleness } from "./run-staleness.js";
+import { installTokenMeshAfterlife } from "./token-mesh-afterlife.js";
+
+// A token deleted mid-show keeps a readable (invisible) mesh, so a script still
+// holding it does not throw (token-mesh-afterlife.js).
+installTokenMeshAfterlife();
 
 // A pseudo script runs on EVERY client, so a Sequencer call inside it must play
 // only here. Sequencer's default is to also push to every other client, which
@@ -170,8 +175,12 @@ try {
     if (!uuid) return null;
 
     const doc = await fromUuid(uuid);
-    // doc might be TokenDocument (preferred), or something else
-    const tok = doc?.object ?? canvas.tokens?.get(doc?.id) ?? null;
+    // doc might be TokenDocument (preferred), or something else.
+    // The LIVE placeable on this canvas: a placeable Foundry has already
+    // destroyed (redrawn or deleted since) is never handed to a script.
+    const live = doc?.id ? canvas.tokens?.get(doc.id) ?? null : null;
+    let tok = doc?.object ?? live ?? null;
+    if (tok?.destroyed) tok = live && !live.destroyed ? live : null;
     return tok ?? null;
   }
 

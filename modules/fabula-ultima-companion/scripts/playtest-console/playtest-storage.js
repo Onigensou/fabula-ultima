@@ -16,11 +16,12 @@ import { NS_DIR, safeFileName } from "./playtest-core.js";
 
 export function makeStorage({ worldId, upload, createDirectory, fetchJson }) {
   const base = () => `worlds/${worldId()}`;
-  const dirOf = (name) => {
-    const parts = safeFileName(name).split("/");
-    return parts.length > 1 ? `${base()}/${NS_DIR}/${parts[0]}` : `${base()}/${NS_DIR}`;
+  // opts: safeFileName options (PT-C extension: { maxParts: 3 } = two sub-folders, { binary: true } = images).
+  const dirOf = (name, opts) => {
+    const parts = safeFileName(name, opts).split("/");
+    return parts.length > 1 ? `${base()}/${NS_DIR}/${parts.slice(0, -1).join("/")}` : `${base()}/${NS_DIR}`;
   };
-  const leafOf = (name) => safeFileName(name).split("/").pop();
+  const leafOf = (name, opts) => safeFileName(name, opts).split("/").pop();
 
   const made = new Set();
   async function ensureDir(dir) {
@@ -36,19 +37,30 @@ export function makeStorage({ worldId, upload, createDirectory, fetchJson }) {
     }
   }
 
-  async function writeJson(name, obj) {
-    const dir = dirOf(name);
+  async function writeJson(name, obj, opts) {
+    const dir = dirOf(name, opts);
     await ensureDir(dir);
-    const res = await upload(dir, leafOf(name), JSON.stringify(obj));
+    const res = await upload(dir, leafOf(name, opts), JSON.stringify(obj));
     if (!res || res.error || !res.path) throw new Error(`playtest: could not write ${name}`);
     return res.path;
   }
 
-  async function readJson(name) {
-    return fetchJson(`${dirOf(name)}/${leafOf(name)}`);
+  async function readJson(name, opts) {
+    return fetchJson(`${dirOf(name, opts)}/${leafOf(name, opts)}`);
   }
 
-  return { writeJson, readJson, pathOf: (name) => `${dirOf(name)}/${leafOf(name)}` };
+  // PT-C extension: an image (Blob) in the namespace; the name must be
+  // .webp/.png/.jpg (safeFileName with { binary: true }).
+  async function writeBlob(name, blob, opts = {}) {
+    const o = { ...opts, binary: true };
+    const dir = dirOf(name, o);
+    await ensureDir(dir);
+    const res = await upload(dir, leafOf(name, o), blob);
+    if (!res || res.error || !res.path) throw new Error(`playtest: could not write ${name}`);
+    return res.path;
+  }
+
+  return { writeJson, readJson, writeBlob, pathOf: (name, opts) => `${dirOf(name, opts)}/${leafOf(name, opts)}` };
 }
 
 /** The real thing, on a Foundry client. */
@@ -56,8 +68,10 @@ export function foundryStorage() {
   return makeStorage({
     worldId: () => game.world.id,
     createDirectory: (dir) => FilePicker.createDirectory("data", dir, {}),
-    upload: (dir, leaf, text) => {
-      const file = new File([text], leaf, { type: "application/json" });
+    upload: (dir, leaf, body) => {
+      // A string is a JSON file; a Blob (PT-C screenshots) keeps its own type.
+      const type = typeof body === "string" ? "application/json" : (body?.type || "application/octet-stream");
+      const file = new File([body], leaf, { type });
       return FilePicker.upload("data", dir, file, {}, { notify: false });
     },
     fetchJson: async (path) => {

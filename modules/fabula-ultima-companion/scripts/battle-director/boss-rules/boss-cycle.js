@@ -9,6 +9,9 @@
 //   core               world actor id of the core (spawned at conflict start)
 //   coreStandsAt       "boss" — the core's feet on the boss's feet (only option today)
 //   exposeRounds       rounds the core stays exposed (1)
+//   coreTurns          the core's turns per round while it is in play: 0 = it never acts (default; Nidhogg's
+//                      crystal), a whole number n = n turns, "actor" = the core actor's own Activation.
+//                      A second form that fights back (a transformation) sets it; out of play it has 0 turns anyway.
 //   cutRound           the round the boss fell in ends at once: every turn left is
 //                      lost, no round_end reactions (true)
 //   carryRoundEffects  with cutRound: "until the end of the round" effects carry
@@ -98,7 +101,14 @@ export function readCycleConfig(actor) {
     voidWhileExposed: raw.voidWhileExposed === true,
     permanentExpose: readPermanentExpose(raw.permanentExpose),
     phaseTags: readPhaseTags(raw.phaseTags),
+    coreTurns: readCoreTurns(raw.coreTurns),
   };
+}
+/** coreTurns: "actor" | a whole number >= 0; absent / junk = 0 (the core never acts). */
+function readCoreTurns(v) {
+  if (str(v).toLowerCase() === "actor") return "actor";
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 /**
  * phaseTags: [{ tag, fromCycle >= 0, toCycle >= fromCycle | null, showItem | null }] — a named switch that is on while the
@@ -305,7 +315,10 @@ async function spawnCore(director) {
   // the boss's UN-offset spot: the crystal does not follow his battleStand (ruling 2026-11-20)
   const feet = baseFeetOf(td, NS, g);
   const ch = (base.prototypeToken?.height ?? 1) * g;
-  const flags = { [CORE_FLAG]: true, [CORE_OF_FLAG]: boss.base.id, turnsPerRound: 0, conflictSpawned: true };
+  // the turn pin (director-combat combatantPinnedTurns): 0 or n from coreTurns; "actor" pins nothing, so the core's own
+  // Activation counts while it is in play (out of play it has 0 turns whatever the pin)
+  const flags = { [CORE_FLAG]: true, [CORE_OF_FLAG]: boss.base.id, conflictSpawned: true };
+  if (boss.cfg.coreTurns !== "actor") flags.turnsPerRound = boss.cfg.coreTurns ?? 0;
   const { spawnLiveDirectorTokens } = await import("../director-init.js");
   const [tokenDoc] = await spawnLiveDirectorTokens({
     scene, actorUuids: [base.uuid], disposition: -1, exactCenter: { x: feet.x, y: feet.y - ch / 2 },

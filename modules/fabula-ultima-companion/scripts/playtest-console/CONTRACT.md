@@ -121,7 +121,23 @@ await PT.files.write("checkpoints/registry.json", obj);   // fu-saves/playtest/<
 const obj = await PT.files.read("checkpoints/registry.json");   // null when missing
 ```
 
-Names: `.json`, at most one sub-folder, `[A-Za-z0-9._-]`. The shell's own
+Extension (PT-C, additive, v1 unchanged):
+
+```js
+await PT.files.write("feedback/2026-12-27_1530/N-001.json", obj);        // lane files may sit two sub-folders deep
+await PT.files.writeImage("feedback/2026-12-27_1530/N-001-gm.webp", blob); // an image Blob (.webp/.png/.jpg only)
+PT.files.pathOf("feedback/x/package.json")   // "worlds/<world>/fu-saves/playtest/feedback/x/package.json" (Data-relative)
+```
+
+`Core.safeFileName(name)` itself is unchanged (one sub-folder, `.json`);
+`PT.files.*` passes `{ maxParts: 3 }` (and `{ binary: true }` for images).
+
+Shared hook (PT-C): `event-eventRegistry.js` fires
+`Hooks.callAll("oniPlaytestRow", { phase: "start" | "done", row, context, result })`
+around every executed event row, ONLY while `window.oni.Playtest` exists
+(Mistilteinn GM). Read-only: a listener must not change `row` or `result`.
+
+Names: `.json`, at most one sub-folder (two through `PT.files`, see above), `[A-Za-z0-9._-]`. The shell's own
 names (`state.json`, `origin.json`, `rp-N.json`) are refused. The folder is
 gitignored (world `.gitignore`: `fu-saves/`). Keep your files bounded: reuse
 fixed names (quick-1..3, PT-0001…), do not write one new file per click.
@@ -150,7 +166,55 @@ keep the state and end the playtest.
 `PT.version === 1`. Additive changes keep the number; anything that breaks a
 call above bumps it and is announced to the lanes first.
 
-## 8. Engine hook points (PT-D extension)
+## 8. PT-B extensions (additive, v1)
+
+```js
+// Load + follow-up in ONE mutate (one recovery point): checkpoint setup steps.
+PT.restoreBlob(blob, label, { after: async ({ label, point, restored }) => ({ ok: true }) });
+//   after() runs only when the load succeeded; { ok:false, error } fails the op.
+
+// A restore point of NOW without changing anything (automatic points).
+PT.markPoint(label, { reason: "auto-event" })   // → { ok, point } | { ok:false, reason: "mode-off"|"busy"|"snapshot-failed"|"unavailable" }
+
+// Awaited callbacks before an event or a battle starts (only while playtest mode is on).
+PT.registerBefore("event" | "battle", async (info) => { … })   // → unregister()
+PT.before(kind, info)   // called by the engine hooks below; never throws; returns at once when the mode is off
+```
+
+Engine hooks that call `PT.before` (both: `const playtest = window.oni?.Playtest;
+if (playtest?.before) { try { await playtest.before(…) } catch (_) {} }`, so a
+client without the console does one property check and no await):
+
+- `event-system/event-executeCore.js` `gmExecuteEventTile`, right after the run is
+  claimed (`started = true`), before `markTileRunning` / `Flow.begin`:
+  `before("event", { sceneId, sourceId, doc, data, preset })`
+- `battle-director/director-boot.js` `start()`, after the main-GM forward, before
+  `preflightCleanup`: `before("battle", { arg })`
+
+A callback delays the event / battle start by what it awaits (PT-B: one
+snapshot, ~2 s, only for major events and only in playtest mode). Keep them
+short and never prompt the user from one.
+
+PT-QA extensions (additive, v1):
+
+- **Cancel a stale event start.** An `"event"` callback may return `false`;
+  `PT.before("event", …)` then returns `false` and the engine hook refuses the
+  start (`reason: "playtestStale"`, the asking client gets the usual refusal).
+  Anything but an explicit `false` runs the event as before. Battles are never
+  cancelled. The shell itself returns `false` for a start asked for while one of
+  its loads runs (`restoreSave`), judged once the load is done: stale when the
+  event's map is no longer the active scene (presets never). PT-B does the same
+  after waiting out its own load. Why: a load ends the running event, and the
+  walking client, standing in another eager step-in tile, asks for that one at
+  once; started after the load it ran over the loaded state (PT-B cell 10).
+- **Every shell load ends the running event / battle first** (`deps.stopActivity`:
+  Flow.abort, ≤ 10 s, then the Battle Director stop): leave with restore,
+  Rewind, Start over, `restoreBlob`. Leaving with "keep" changes nothing.
+
+PT-B's own files: `checkpoints/<id>.json` (checkpoint saves), `quick/{quick,
+named-1..3}.json` + `quick/index.json`, `rewind/journal.json`.
+
+## 9. Engine hook points (PT-D extension)
 
 The shared engine reads ONE object, `window.oni.PlaytestHooks`, at a few
 places. PT-D (`pt-d/pt-d.js`) creates it, frozen, inside `oniPlaytestReady`,

@@ -212,7 +212,9 @@
     // long line's follow-up start while that line was still showing.
     const holdMs = Math.max(1200, typingMs + 1600);
     const enterExitMs = 600;
-    return Math.max(2500, Math.min(45000, typingMs + holdMs + enterExitMs + 1200));
+    // A line can wait a moment for its portrait to load before it shows.
+    const portraitWaitMs = Number(globalThis.FU?.DialogUI?.PORTRAIT_WAIT_MS) || 0;
+    return Math.max(2500, Math.min(45000, typingMs + holdMs + enterExitMs + 1200 + portraitWaitMs));
   }
 
   function getBubbleElById(bubbleId) {
