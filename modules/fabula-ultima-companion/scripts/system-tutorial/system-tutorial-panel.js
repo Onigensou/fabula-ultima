@@ -16,6 +16,8 @@
 //     spotlight a HUD id or CSS selector (or a list) outlined while the card is up; a
 //               page's own `spotlight` wins (tutorial-spotlight.js). Rule (Oni 12-27):
 //               the card that first introduces a HUD element spotlights it.
+//     place     "bottom" = the card sits low, clear of the HUD it explains (default centred)
+//     zIndex    raise the card over a HUD that sits above 9000 (the Contest window: 100010)
 //     onClose(reason)   "done" (Next on the last page) | "closed" (X, Esc,
 //                        a click on the dim, right-click) | "replaced" | "forced"
 //   closeTutorialPanel({ silent, reason })   isTutorialPanelOpen()
@@ -55,7 +57,7 @@ export function preloadTutorialImages(pages) {
 }
 
 /** Open the card. Returns false if there is nothing to show. */
-export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#b3261e", pages = [], aspect = "16 / 9", closeKeys = [], onClose = null, textOnly = false, spotlight = null } = {}) {
+export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#b3261e", pages = [], aspect = "16 / 9", closeKeys = [], onClose = null, textOnly = false, spotlight = null, place = "centre", zIndex = null } = {}) {
   pages = (pages ?? []).filter((p) => p && (p.text || p.image));
   if (!pages.length) return false;
   if (S.open) closeTutorialPanel({ silent: true, reason: "replaced" });
@@ -67,6 +69,8 @@ export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#
   S.page = 0;
   const veil = document.createElement("div");
   veil.id = VEIL_ID;
+  if (Number(zIndex) > 0) veil.style.zIndex = String(Number(zIndex));
+  if (place === "bottom") veil.classList.add("at-bottom");
   veil.style.setProperty("--accent", accent);
   veil.style.setProperty("--shot-aspect", aspect);
   veil.innerHTML = `<div class="tut" role="dialog" aria-label="${esc(title)}" style="transform:scale(${hudScale().toFixed(3)})">
@@ -174,6 +178,8 @@ function ensureStyle() {
   const sel = (rest) => V.split(", ").map((v) => `${v} ${rest}`).join(", ");
   st.textContent = `
 ${V} { position: fixed; inset: 0; z-index: 9000; background: rgba(8,6,4,.74); display: grid; place-items: center; animation: fu-tut-veil 200ms ease-out; --accent: #b3261e; }
+#${VEIL_ID}.at-bottom, .fu-tut-veil.at-bottom { place-items: end center; padding-bottom: 6vh; box-sizing: border-box; }
+${sel(".tut").split(", ").map((v) => v.replace(" .tut", ".at-bottom .tut")).join(", ")} { transform-origin: 50% 100%; }
 .fu-tut-veil.leaving { opacity: 0; transition: opacity 160ms ease-in; }
 @keyframes fu-tut-veil { from { opacity: 0; } to { opacity: 1; } }
 ${sel(".tut")} { width: 720px; color: #3a3228; background: linear-gradient(180deg, #f6f1e6, #ebe3d0); border: 2px solid #7a6a55; border-radius: 10px;

@@ -22,6 +22,9 @@
 //   postChat     post the contest card                                      true
 //   holdMs       how long the result stays up before the HUD closes         3500
 //   context      echoed back                                                {}
+//   beforeRolls  async () => {} run once, after the HUD has opened on this client and before
+//                anyone can roll (a tutorial card that spotlights the HUD). Never blocks the
+//                contest: a throw is logged and the dice open anyway. Interactive mode only.  null
 //
 // ContestResult:
 //   { winner:{index,actorUuid,actorName,total,isCrit}, loser (2 sides) | null,
@@ -49,7 +52,7 @@
 
   const DEFAULTS = {
     attrA: "DEX", attrB: "MIG", label: "Contest", stakes: "", mode: "interactive", allowInvokes: true,
-    autoRoll: "none", answerSeconds: 25, clock: null, checkBuffActions: [], postChat: true, holdMs: 3500, context: {},
+    autoRoll: "none", answerSeconds: 25, clock: null, checkBuffActions: [], postChat: true, holdMs: 3500, context: {}, beforeRolls: null,
   };
 
   let C = null;   // the GM's running contest
@@ -556,6 +559,10 @@
     };
     await emit({ t: "open", snap: C.snap }, { withState: true });
     await idle();
+    // The phase is still "intro" here, so a click on a die does nothing until startRolling.
+    if (typeof opts.beforeRolls === "function") {
+      try { await opts.beforeRolls(); } catch (e) { console.warn(TAG, "beforeRolls", e); }
+    }
     enqueue(startRolling);
     return promise;
   }

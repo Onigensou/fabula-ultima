@@ -21,6 +21,10 @@
  * check" = the loser, so a later Deal Damage / Apply Status can act on them.
  * "Store margin" writes the winner's lead (Side A's total minus Side B's).
  *
+ * "Tutorial" (optional) = a System Tutorial card shown once the HUD is open and before
+ * anyone can roll, so the card can spotlight the HUD it explains. With "only once" naming
+ * a story switch, the card is skipped while that switch is on and turns it on when closed.
+ *
  * Requires: event-rows-check.js (RowsCheck), scripts/check-requester/cr-contest.js
  */
 
@@ -79,11 +83,35 @@
   function prepare(row) {
     row.sideA = normSide(row.sideA, { kind: "controller" });
     row.sideB = normSide(row.sideB, { kind: "stage" });
+    row.tutorial = String(row.tutorial ?? "").trim();
+    row.tutorialSwitch = String(row.tutorialSwitch ?? "").trim();
     row.aRows = Array.isArray(row.aRows) ? row.aRows : [];
     row.bRows = Array.isArray(row.bRows) ? row.bRows : [];
     return row;
   }
   const describeSide = (s) => (s.kind === "member" ? `Slot ${s.slot}` : s.kind === "name" ? (s.name || "?") : SIDE_KINDS.find(([k]) => k === s.kind)?.[1] ?? s.kind);
+
+  const tutorials = () => globalThis.FUCompanion?.api?.systemTutorial;
+  async function mainControllerUserId() {
+    try { return (await globalThis.FUCompanion?.api?.MovementControl?.getCurrentControllerUser?.())?.userId ?? null; } catch { return null; }
+  }
+  // The card for this contest, or null: none asked for, unknown, or already seen.
+  function tutorialStep(row, sourceId) {
+    if (!row.tutorial) return null;
+    if (row.tutorialSwitch && gameState()?.getSwitch?.(row.tutorialSwitch)) return null;
+    const T = tutorials();
+    if (!T?.showToEveryone || !T.get?.(row.tutorial)) {
+      console.warn(INSTALL_TAG, `Run Contest: no tutorial called "${row.tutorial}"; the contest starts without it.`);
+      return null;
+    }
+    return async () => {
+      const f = flow();
+      const offAbort = sourceId ? f?.onAbort?.(sourceId, () => T.closeEverywhere()) : null;
+      try { await T.showToEveryone(row.tutorial, { waitFor: await mainControllerUserId() }); }
+      finally { offAbort?.(); }
+      if (row.tutorialSwitch) await gameState()?.setSwitch?.(row.tutorialSwitch, true);
+    };
+  }
 
   async function execute(row, context) {
     prepare(row);
@@ -117,6 +145,7 @@
         attrA: row.sideA.attrA, attrB: row.sideA.attrB,
         label: row.label || "Contest", stakes: row.stakes || "",
         autoRoll: row.npcAutoRoll ? "npc" : "none",
+        beforeRolls: tutorialStep(row, sourceId),
         context: { source: "event", tileId: sourceId },
       });
     } catch (e) {
@@ -160,6 +189,13 @@
     };
   };
 
+  function tutorialOptions(row, kit) {
+    const list = tutorials()?.list?.() ?? [];
+    const opts = [["", "(none)"], ...list.map((t) => [t.id, t.title])];
+    if (row.tutorial && !list.some((t) => t.id === row.tutorial)) opts.push([row.tutorial, `${row.tutorial} (not loaded)`]);
+    return kit.options(opts, row.tutorial);
+  }
+
   EventRegistry.register({
     type: "runContest",
     label: "Run Contest",
@@ -168,7 +204,7 @@
       type: "runContest", label: "", stakes: "",
       sideA: { kind: "controller", slot: 1, name: "", attrA: "DEX", attrB: "MIG" },
       sideB: { kind: "stage", slot: 1, name: "", attrA: "DEX", attrB: "MIG" },
-      npcAutoRoll: false, storeVar: "", aRows: [], bRows: []
+      npcAutoRoll: false, storeVar: "", tutorial: "", tutorialSwitch: "", aRows: [], bRows: []
     },
     prepare,
     childLists: (row) => [{ label: "Side A wins", rows: row.aRows }, { label: "Side B wins", rows: row.bRows }],
@@ -185,7 +221,10 @@
         kit.field("NPC dice", `<label><input type="checkbox" class="oni-contest-auto" ${row.npcAutoRoll ? "checked" : ""} /> NPC sides roll by themselves</label>`,
           "Off: the GM clicks the NPC's dice on the HUD."),
         kit.field("Store margin", kit.nameInput("oni-contest-store", row.storeVar, "variable"),
-          "Optional. Side A's total minus Side B's (negative when B won).")
+          "Optional. Side A's total minus Side B's (negative when B won)."),
+        kit.field("Tutorial", `<div class="oni-event-inline-row"><select class="oni-contest-tut">${tutorialOptions(row, kit)}</select>
+          <span>only once, remembered by</span>${kit.nameInput("oni-contest-tut-switch", row.tutorialSwitch, "switch")}</div>`,
+          "Optional. A tutorial card shown after the contest window opens and before anyone rolls. Leave the switch empty to show it every time.")
       );
       for (const key of ["a", "b"]) {
         const el = body.querySelector(`.oni-contest-side[data-side="${key}"]`);
@@ -207,11 +246,13 @@
       sideB: readSide(rowEl, "b"),
       npcAutoRoll: !!kit.own(rowEl, ".oni-contest-auto")?.checked,
       storeVar: kit.readText(rowEl, ".oni-contest-store", "").trim(),
+      tutorial: kit.readText(rowEl, ".oni-contest-tut", "").trim(),
+      tutorialSwitch: kit.readText(rowEl, ".oni-contest-tut-switch", "").trim(),
       aRows: kit.readSubList(rowEl, "contestA"),
       bRows: kit.readSubList(rowEl, "contestB")
     })
   });
 
-  window.oni.EventSystem.RowsContest = { installed: true, prepare, resolveSide, onStageNpc, SIDE_KINDS };
+  window.oni.EventSystem.RowsContest = { installed: true, prepare, resolveSide, onStageNpc, tutorialStep, SIDE_KINDS };
   console.debug(INSTALL_TAG, "Installed.");
 })();

@@ -40,6 +40,10 @@ const TARGETS = new Map(Object.entries({
   "defense": ".dhud-plate-root .dhud-def",
   // battle-director/reaction-deck.js: the Reactions / Spent card piles beside the plate
   "reaction-piles": ".rxd-pile",
+  // check-requester/cr-contest-hud.js: the Contest window (both cards, their dice, the Fabula Point pill)
+  "contest-sides": "#oni-ct-root .cp",
+  "contest-attributes": "#oni-ct-root .cp .attrs",
+  "contest-points": "#oni-ct-root .cp .res:not(.none)",
 }));
 
 export function registerSpotlightTarget(id, target) {

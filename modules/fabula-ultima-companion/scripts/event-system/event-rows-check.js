@@ -296,6 +296,15 @@
     return { success, special, successes };
   }
 
+  // The best total anyone rolled, for a check whose scene answers how WELL it went
+  // (low / solid / great) and not only pass or fail. A fumble never counts, so a table
+  // that only fumbled reads 0.
+  function bestTotal(results) {
+    const totals = (Array.isArray(results) ? results : [])
+      .filter(r => r && !r.isFumble).map(r => Number(r.total)).filter(Number.isFinite);
+    return totals.length ? Math.max(...totals) : 0;
+  }
+
   function readGroup(raw) {
     const leader = raw?.leaderResult ?? null;
     const success = raw?.leaderPass === true;
@@ -363,6 +372,7 @@
     row.groupLeader = row.groupLeader === "controller" ? "controller" : "choose";
     row.useSpecial = row.useSpecial === true;
     row.storeVar = String(row.storeVar ?? "").trim();
+    row.storeTotal = String(row.storeTotal ?? "").trim();
     row.action = !CheckTags || CheckTags.has(row.action) ? String(row.action ?? "") : "";
     // I've Heard of It! (Merchant): a check that examines a creature, item or place.
     row.examine = row.examine === true;
@@ -431,6 +441,7 @@
 
     let outcome;
     let split = { passed: [], failed: [] };
+    let best = 0;
     try {
       const group = row.combine === "group" && actors.length > 1 && globalThis.ONI?.GroupCheck?.request;
 
@@ -464,12 +475,14 @@
         // rolled, so nobody is left marked from an earlier check either.
         if (!raw?.leaderResult) { rememberCheck(context, split); return { ok: true, type: "runCheck", ran: false }; }
         outcome = readGroup(raw);
+        best = bestTotal([raw.leaderResult]);
         split = splitGroup(raw, outcome.success);
       } else {
         const results = await requester.request(actors, { ...shared, dl: row.dl, mode: "interactive" });
         if (!results?.length) { rememberCheck(context, split); return { ok: true, type: "runCheck", ran: false }; }
         outcome = readIndividual(results, row.combine === "any" ? "any" : "all");
         split = splitIndividual(results, row.dl);
+        best = bestTotal(results);
       }
     } finally {
       if (oppHook != null) globalThis.Hooks?.off?.("oniOpportunityCheckOffer", oppHook);
@@ -480,6 +493,7 @@
     // Before the branch runs, so a Deal Damage under Failure can use it too.
     rememberCheck(context, split);
     if (row.storeVar) await gameState()?.setVariable?.(row.storeVar, "set", outcome.successes);
+    if (row.storeTotal) await gameState()?.setVariable?.(row.storeTotal, "set", best);
 
     const branch = branchFor(row, outcome);
     const result = await context.runRows(branch.rows ?? []);
@@ -530,6 +544,7 @@
       combine: "all",
       useSpecial: false,
       storeVar: "",
+      storeTotal: "",
       action: "",
       examine: false,
       successRows: [],
@@ -602,6 +617,11 @@
           "Store successes",
           kit.nameInput("oni-check-store", row.storeVar, "variable"),
           "Optional. Writes how many characters succeeded into this variable."
+        ),
+        kit.field(
+          "Store best total",
+          kit.nameInput("oni-check-store-total", row.storeTotal, "variable"),
+          "Optional. Writes the highest total rolled (the leader's, for a Group Check). A fumble never counts."
         )
       );
 
@@ -659,6 +679,7 @@
       groupLeader: kit.readText(rowEl, ".oni-check-group-leader", "choose"),
       useSpecial: !!kit.own(rowEl, ".oni-check-special")?.checked,
       storeVar: kit.readText(rowEl, ".oni-check-store", "").trim(),
+      storeTotal: kit.readText(rowEl, ".oni-check-store-total", "").trim(),
       action: kit.readText(rowEl, ".oni-check-action", ""),
       examine: !!kit.own(rowEl, ".oni-check-examine")?.checked,
       successRows: kit.readSubList(rowEl, "success"),
@@ -673,6 +694,7 @@
     installed: true,
     // For tests and the console.
     readIndividual,
+    bestTotal,
     readGroup,
     branchFor,
     splitIndividual,
