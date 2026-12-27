@@ -8,6 +8,7 @@
 // resolving when the GM confirms or cancels.
 
 import { log } from "../logger.js";
+import { victoryBgmName, profileVictoryBgm } from "./battle-end-auto.js";
 
 async function fetchVictoryBgmFromDb() {
   try {
@@ -74,7 +75,7 @@ export async function showBattleEndPrompt(endCtx) {
 
   const defaultMode = detectedOutcome;
   const defaultBgmName = defaultMode === "victory"
-    ? (dbVictoryBgm || "Victory Fanfare")
+    ? victoryBgmName({ profileBgm: profileVictoryBgm(), dbBgm: dbVictoryBgm })
     : "Defeat Theme";
   // Escaped runs the defeat-shaped tail (prompt → FX → transition): no summary,
   // no rank, no rewards. Getting away is not winning.

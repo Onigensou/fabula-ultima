@@ -926,6 +926,12 @@ if (CFG.broadFallbackScan) {
     if (!cleanUrl || !isLikelyVisualUrl(cleanUrl)) {
       return { ok: false, skipped: true, reason: "not_visual_url", url: cleanUrl };
     }
+    // PIXI (Foundry v12) has no GIF texture loader: loadTexture() on a .gif logs
+    // "Invalid Asset" and returns null. GIF item icons (Item Icon/*.gif, e.g. the
+    // Runic Shield's) only ever show in HTML (sheets, menus), never on the canvas.
+    if (/\.gif(?:\?|#|$)/i.test(cleanUrl)) {
+      return { ok: false, skipped: true, reason: "gif_not_a_texture", url: cleanUrl };
+    }
 
     const key = String(options.key ?? cleanUrl);
 

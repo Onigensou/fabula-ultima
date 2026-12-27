@@ -57,3 +57,13 @@ test("dot-less text short-circuits to []", () => {
   assert.deepEqual(api.extractAssetUrlsFromText("no extension here"), []);
   assert.ok(api.extractAssetUrlsFromText('x "modules/a/b.png" y').length > 0);
 });
+
+test("a .gif is never handed to loadTexture (PIXI has no GIF loader: 'Invalid Asset')", async () => {
+  let calls = 0;
+  globalThis.loadTexture = async () => { calls++; return {}; };
+  const r = await api.preloadTexture("https://assets.forge-vtt.com/x/Item%20Icon/Mirror%20Shield.gif");
+  assert.equal(r.skipped, true); assert.equal(r.reason, "gif_not_a_texture"); assert.equal(calls, 0);
+  const p = await api.preloadTexture("https://assets.forge-vtt.com/x/Item%20Icon/cloak.png?v=2");
+  assert.equal(p.ok, true); assert.equal(calls, 1);
+  delete globalThis.loadTexture;
+});

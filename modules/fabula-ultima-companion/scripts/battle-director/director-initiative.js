@@ -86,7 +86,8 @@ function pcInitiativeProxy(actor) {
 //   • attribute die-size buffs/debuffs — already baked into dex_current/ins_current.
 // Plus any `extraMods` (e.g. the leader's helper bonus). Returns the CheckResult
 // (.total/.pass/.isFumble) or null if the Check Requester isn't available.
-async function rollInitiativeCheck(actor, dl, extraMods = []) {
+// `label` names the check in its oni:checkResolved payload (silent: no panel, no chat card).
+async function rollInitiativeCheck(actor, dl, extraMods = [], label = "Initiative") {
   const CR = globalThis.ONI?.CheckRequester;
   if (!CR?.request) { warn("director-initiative: ONI.CheckRequester unavailable"); return null; }
   const modifiers = [];
@@ -96,6 +97,7 @@ async function rollInitiativeCheck(actor, dl, extraMods = []) {
   const results = await CR.request([actor], {
     attrA: "DEX", attrB: "INS",
     dl,
+    label,
     mode: "silent",
     postChat: false,
     allowInvokes: false,
@@ -140,7 +142,7 @@ export async function resolveInitiativeGroupCheck(dCombat) {
     for (const hc of helperCombatants) {
       const actor = hc.actorDoc;
       if (!actor) continue;
-      const res = await rollInitiativeCheck(actor, HELPER_DL);
+      const res = await rollInitiativeCheck(actor, HELPER_DL, [], "Initiative (help)");
       if (res?.pass && !res.isFumble) helperPasses++;
     }
     const bonus = helperPasses * HELPER_BONUS;

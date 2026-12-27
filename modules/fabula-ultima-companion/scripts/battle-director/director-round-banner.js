@@ -743,7 +743,20 @@ function glowSide(fu, side) {
 // ── exit: fade out + clear the docked banner ──────────────────────────────
 // Used both on round change (before the next round opens) and at battle end.
 // Function declaration → hoisted, so playRoundBannerLocal can call it above.
-async function exitRoundBannerLocal({ animate = true } = {}) {
+// One exit at a time: battle end calls hideRoundBanner from more than one place
+// (BATTLE_ENDING, then the director stop), and a second exit started mid-fade
+// used to have its fades cancelled by the first one's cleanup, so `.finished`
+// rejected with "AbortError: The user aborted a request." A call made while an
+// exit runs now joins it. A fade cancelled by any other teardown is not an error.
+let _exitInFlight = null;
+function exitRoundBannerLocal(opts) {
+  if (_exitInFlight) return _exitInFlight;
+  _exitInFlight = runExitRoundBanner(opts).finally(() => { _exitInFlight = null; });
+  return _exitInFlight;
+}
+const fadeDone = (anim) => anim.finished.catch((e) => { if (e?.name !== "AbortError") throw e; });
+
+async function runExitRoundBanner({ animate = true } = {}) {
   try {
     const layer = document.getElementById(LAYER_ID);
     if (!layer || !layer.__fu || !layer.classList.contains("active")) return;
@@ -752,7 +765,7 @@ async function exitRoundBannerLocal({ animate = true } = {}) {
       // Single-keyframe → fades from each element's CURRENT opacity to 0. The
       // spotlight + band fade with it so a round-change exit is clean.
       await Promise.all([lt, lb, tx, ray, spotlight].filter(Boolean).map((el) =>
-        el.animate([{ opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).finished));
+        fadeDone(el.animate([{ opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }))));
     }
     for (const el of [band, bg, lt, lb, tx, ray, spotlight]) el?.getAnimations?.().forEach((a) => a.cancel());
     unlightEnds();

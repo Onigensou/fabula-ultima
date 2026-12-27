@@ -68,6 +68,11 @@
         // "Now Loading" screen (scripts/screen-transition/load-indicator.js): the logo is wide and
         // flat, so it shows wider than Dragonslayer's 220 px to keep "Mystery of" readable.
         loadingScreen: { logoWidth: 280 },
+        // Battle end (battle-director/battle-end): the victory track, searched across all playlists.
+        // Wins over the game DB's victory_bgm, which the fork (and every save slot) carries as Dragonslayer's
+        // DRG_Victory. "Victory Fanfare" = the generic Fabula track (Generic Playlist): a PLACEHOLDER until
+        // Mistilteinn has its own victory jingle (binder design/ASSET_REGISTER.md 4.1).
+        battleEnd: { victoryBgm: "Victory Fanfare" },
         // Quest log (scripts/quest-system). Per kind: label, colour (c), dark
         // ink for the journal (d), bright tint for the field tracker (t), and
         // icon ("crest" = the guild crest, else a Font Awesome class).
