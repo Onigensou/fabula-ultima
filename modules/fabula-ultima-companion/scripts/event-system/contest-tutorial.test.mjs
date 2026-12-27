@@ -102,6 +102,23 @@ await t("old rows without the new fields still run", async () => {
   assert.equal((await run(row, [7, 6, 2, 3])).r.outcome, "a"); assert.equal(row.tutorial, "");
 });
 
+await t("a townsperson with no actor of her own stands in under her token's name, and the bonus counts", async () => {
+  const shared = actor("villager", "Villager", false, { ins_current: 6, wlp_current: 6 });
+  globalThis.game.actors = Object.assign([HERO], { get: (id) => (id === "hero" ? HERO : null) });
+  globalThis.game.scenes = { get: (id) => (id === "inn" ? { tokens: [{ name: "Sleeping Sheep", actor: null }, { name: "Mary", hidden: true, actor: null }, { name: "Mary", actor: shared, texture: { src: "mary.png" } }] } : null) };
+  const real2 = ONI.Contest.request; let spec = null;
+  ONI.Contest.request = (o) => { spec = o; return real2(o); };
+  log.length = 0; dice = [3, 3, 4, 5];
+  const row = rowOf({ sideA: { kind: "name", name: "Hero", attrA: "INS", attrB: "WLP", bonus: 4, bonusLabel: "Mary likes you" }, tutorial: "" });
+  const r = await def("runContest").execute(row, { tileId: "t", sceneId: "inn", runRows: async () => ({ ok: true }) });
+  assert.equal(r.outcome, "a"); assert.equal(r.margin, 1);            // 3 + 3 + 4 against 4 + 5
+  assert.equal(spec.sides[1].actor, shared); assert.equal(spec.sides[1].name, "Mary"); assert.equal(spec.sides[1].img, "mary.png");
+  assert.deepEqual(spec.sides[0].modifiers, [{ label: "Mary likes you", value: 4 }]); assert.equal(spec.sides[1].modifiers, undefined);
+  const nobody = await def("runContest").execute(rowOf({ sideB: { kind: "name", name: "Nobody" } }), { tileId: "t", sceneId: "inn", runRows: async () => ({ ok: true }) });
+  assert.equal(nobody.reason, "noSide");
+  ONI.Contest.request = real2;
+});
+
 const R = (total, o = {}) => ({ actorUuid: `Actor.${total}`, total, pass: true, isCrit: false, isFumble: false, ...o });
 await t("best total: the highest one, a fumble never counts", () => {
   const { bestTotal } = ES.RowsCheck;

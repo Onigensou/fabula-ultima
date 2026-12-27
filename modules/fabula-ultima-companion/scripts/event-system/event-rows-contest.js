@@ -12,10 +12,15 @@
  *
  * Each side is one character, worked out when the row runs:
  *   controller · member (slot) · pick · name   — as in Run Check
+ *           (no character of that name: the person standing on the map under that name, so a
+ *           townsperson whose token shares the Villager actor can be a side, shown as herself)
  *   stage   the first NPC whose Theatre portrait is up right now (the one the
  *           party is talking to in a roleplay scene, token or no token)
  * Each side has its own two Attributes (RAW: the same Check for both — the
  * defaults match).
+ *
+ * A side can carry a flat bonus with a name of its own ("Mary likes you" +4): it shows on the
+ * HUD like any other modifier.
  *
  * After the contest, "Passed the last check" = the winner and "Failed the last
  * check" = the loser, so a later Deal Damage / Apply Status can act on them.
@@ -65,10 +70,22 @@
     return actors.find((a) => !a.hasPlayerOwner) ?? null;
   }
 
+  // The person standing on the event's map under this name -> { actor, name, img }, or null.
+  function tokenPerson(name, context) {
+    const want = String(name ?? "").trim().toLowerCase();
+    if (!want) return null;
+    const scene = game.scenes?.get?.(context?.sceneId) ?? canvas?.scene ?? null;
+    const same = [...(scene?.tokens ?? [])].filter((t) => String(t?.name ?? "").trim().toLowerCase() === want && t.actor);
+    const doc = same.find((t) => !t.hidden) ?? same[0];
+    return doc ? { actor: doc.actor, name: doc.name, img: String(doc.texture?.src ?? "") } : null;
+  }
+
   async function resolveSide(side, context) {
     if (side?.kind === "stage") return { actor: onStageNpc(), aborted: false };
     const r = await RowsCheck.resolveTargets({ targets: [{ kind: side?.kind ?? "controller", slot: side?.slot ?? 1, name: side?.name ?? "" }] }, context);
-    return { actor: r?.actors?.[0] ?? null, aborted: !!r?.aborted };
+    const actor = r?.actors?.[0] ?? null;
+    if (!actor && side?.kind === "name") return { actor: null, aborted: !!r?.aborted, ...(tokenPerson(RowsCheck.nameWithVars(side.name), context) ?? {}) };
+    return { actor, aborted: !!r?.aborted };
   }
 
   function normSide(s, fallback) {
@@ -78,6 +95,8 @@
     o.name = String(o.name ?? "");
     if (!isAttr(o.attrA)) o.attrA = "DEX";
     if (!isAttr(o.attrB)) o.attrB = "MIG";
+    o.bonus = Math.round(Logic.toNumber(o.bonus, 0));
+    o.bonusLabel = String(o.bonusLabel ?? "").trim();
     return o;
   }
   function prepare(row) {
@@ -90,6 +109,10 @@
     return row;
   }
   const describeSide = (s) => (s.kind === "member" ? `Slot ${s.slot}` : s.kind === "name" ? (s.name || "?") : SIDE_KINDS.find(([k]) => k === s.kind)?.[1] ?? s.kind);
+
+  const sideSpec = (who, side) => ({ actor: who.actor, attrA: side.attrA, attrB: side.attrB,
+    ...(who.name ? { name: who.name } : {}), ...(who.img ? { img: who.img } : {}),
+    ...(side.bonus ? { modifiers: [{ label: side.bonusLabel || "Bonus", value: side.bonus }] } : {}) });
 
   const tutorials = () => globalThis.FUCompanion?.api?.systemTutorial;
   async function mainControllerUserId() {
@@ -139,8 +162,8 @@
     try {
       r = await CT.request({
         sides: [
-          { actorUuid: A.actor.uuid, attrA: row.sideA.attrA, attrB: row.sideA.attrB },
-          { actorUuid: B.actor.uuid, attrA: row.sideB.attrA, attrB: row.sideB.attrB },
+          sideSpec(A, row.sideA),
+          sideSpec(B, row.sideB),
         ],
         attrA: row.sideA.attrA, attrB: row.sideA.attrB,
         label: row.label || "Contest", stakes: row.stakes || "",
@@ -176,6 +199,8 @@
       <input type="text" class="oni-contest-name oni-grow" value="${kit.escapeHTML(side.name ?? "")}" placeholder="Character name (exact)" />
       <select class="oni-contest-a">${kit.options(ATTRIBUTES, side.attrA)}</select><span>+</span>
       <select class="oni-contest-b">${kit.options(ATTRIBUTES, side.attrB)}</select>
+      <span>bonus</span>${kit.numberInput("oni-contest-bonus", side.bonus ?? 0, { min: -10, max: 10, step: 1 })}
+      <input type="text" class="oni-contest-bonus-label" value="${kit.escapeHTML(side.bonusLabel ?? "")}" placeholder="Bonus shown as" />
     </div>`;
   }
   const readSide = (rowEl, key) => {
@@ -186,6 +211,8 @@
       name: String(el?.querySelector(".oni-contest-name")?.value ?? "").trim(),
       attrA: el?.querySelector(".oni-contest-a")?.value ?? "DEX",
       attrB: el?.querySelector(".oni-contest-b")?.value ?? "MIG",
+      bonus: Math.round(Logic.toNumber(el?.querySelector(".oni-contest-bonus")?.value, 0)),
+      bonusLabel: String(el?.querySelector(".oni-contest-bonus-label")?.value ?? "").trim(),
     };
   };
 
@@ -253,6 +280,6 @@
     })
   });
 
-  window.oni.EventSystem.RowsContest = { installed: true, prepare, resolveSide, onStageNpc, tutorialStep, SIDE_KINDS };
+  window.oni.EventSystem.RowsContest = { installed: true, prepare, resolveSide, onStageNpc, tokenPerson, sideSpec, tutorialStep, SIDE_KINDS };
   console.debug(INSTALL_TAG, "Installed.");
 })();

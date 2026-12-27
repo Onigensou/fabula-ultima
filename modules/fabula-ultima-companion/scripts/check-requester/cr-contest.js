@@ -9,7 +9,9 @@
 //
 // options:
 //   sides        [{ actor | actorUuid | team:[actor|uuid,...], attrA?, attrB?,
-//                   modifiers?:[{label,value}], autoRoll?:bool }]   (2 to 4 sides)
+//                   modifiers?:[{label,value}], autoRoll?:bool,
+//                   name?, img? }]   (2 to 4 sides; name / img = how the HUD and chat show
+//                   the side when its actor is a shared one, like every townsperson's Villager)
 //   attrA, attrB shared Attributes (RAW: every side rolls the same Check)   "DEX","MIG"
 //   label        title on the HUD + chat                                    "Contest"
 //   stakes       one line on the HUD + chat ("Loser pays for the round")    ""
@@ -107,7 +109,7 @@
     const flip = actor.getFlag?.(MODULE_ID, "cutinFlip");
     return {
       snap: {
-        actorUuid: actor.uuid, name: actor.name, img: S.getTokenImg(actor),
+        actorUuid: actor.uuid, name: String(spec.name ?? "").trim() || actor.name, img: String(spec.img ?? "").trim() || S.getTokenImg(actor),
         ownerIds: ownerIdsOf(actor), party: isPartySide,
         ownerLabel: isPartySide ? "PLAYER" : (npc && pts > 0 ? "GM · VILLAIN" : "GM · NPC"),
         attrA, attrB, dA, dB, bonds,
