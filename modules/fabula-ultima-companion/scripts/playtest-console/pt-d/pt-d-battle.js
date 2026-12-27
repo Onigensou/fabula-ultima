@@ -81,7 +81,23 @@ export function installBattle(PT, hooks) {
     if (!pick) return { ok: false, error: "This battle has no saved start point." };
     const label = pick.isStart ? `Restart encounter (${pick.entry.label || "Battle Start"})` : `Restart encounter — start not kept, oldest point: ${pick.entry.label}`;
     return PT.mutate(label, async () => {
-      const r = await bd.rewindTo(pick.entry.id);
+      // rewindTo resolves only once the remounted battle has moved on from
+      // its first state, and at round 0 that is the conflict-start reaction
+      // window, which waits for the players. Holding the console's one-
+      // operation lock across player input would lock every other button,
+      // so the rewind counts as done once the Director announces the fresh
+      // director (fu-director-started, fired before that wait); a later
+      // failure is still logged.
+      const old = director();
+      let hookId = null;
+      const mounted = new Promise((resolve) => {
+        hookId = Hooks.on("fu-director-started", (d) => { if (d && d !== old) resolve({ ok: true }); });
+      });
+      const run = Promise.resolve(bd.rewindTo(pick.entry.id)).catch((e) => ({ ok: false, error: e?.message ?? String(e) }));
+      run.then((r) => { if (r?.ok === false) PT.log({ kind: "pt-d.battle", ok: false, text: `Restart encounter failed after the rewind: ${r.error ?? "?"}`, source: "pt-d.battle" }); });
+      let r;
+      try { r = await Promise.race([run, mounted]); }
+      finally { Hooks.off("fu-director-started", hookId); }
       return r?.ok ? { ok: true, point: pick.entry.label, isStart: pick.isStart } : { ok: false, error: r?.error ?? "rewind failed" };
     }, { source: "pt-d.battle" });
   }
