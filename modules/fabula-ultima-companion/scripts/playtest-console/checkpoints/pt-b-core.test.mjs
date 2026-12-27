@@ -84,10 +84,13 @@ const RAW = {
     ["ch", { name: "Church", src: "https://x/church_b.webp", painted: true, storyBg: true }],
     ["grey", { name: "Unpainted", src: "worlds/m/assets/blockout/u9.webp", painted: false, storyBg: false }],
     ["inn", { name: "Inn", src: "https://x/inn.webp", painted: true, storyBg: false }],
+    ["poll", { name: "Polluted", src: "worlds/m/assets/blockout/p.webp", painted: true, storyBg: false, fallback: "https://x/p_day.webp" }],
+    ["poll2", { name: "Polluted, no variant", src: "worlds/m/assets/blockout/q.webp", painted: true, storyBg: false }],
   ]);
   const blob = { data: { sceneBackgrounds: {
     t01: "worlds/m/assets/blockout/t01.webp", rs: "https://x/old-south.webp", ch: "worlds/m/assets/blockout/ch.webp",
-    grey: "worlds/m/assets/blockout/other.webp", inn: "https://x/inn_old_but_painted.webp", gone: "worlds/m/assets/blockout/z.webp" } } };
+    grey: "worlds/m/assets/blockout/other.webp", inn: "https://x/inn_old_but_painted.webp", gone: "worlds/m/assets/blockout/z.webp",
+    poll: "worlds/m/assets/blockout/p.webp", poll2: "worlds/m/assets/blockout/q.webp" } } };
   const r = C.fixBackgrounds(blob, scenes, ["https://x/old-south.webp"]);
   const bg = blob.data.sceneBackgrounds;
   check("bg: grey-box on a painted map → painted", bg.t01 === "https://x/T01_day.webp");
@@ -96,7 +99,9 @@ const RAW = {
   check("bg: unpainted map kept", bg.grey === "worlds/m/assets/blockout/other.webp");
   check("bg: other painted picture kept (not superseded)", bg.inn === "https://x/inn_old_but_painted.webp");
   check("bg: unknown scene untouched", bg.gone === "worlds/m/assets/blockout/z.webp");
-  check("bg: report", r.fixed.join() === "T01,R-SOUTH" && r.kept.length === 3, JSON.stringify(r));
+  check("bg: world scene itself grey-boxed → its painted day variant", bg.poll === "https://x/p_day.webp");
+  check("bg: grey world scene without a variant → left alone", bg.poll2 === "worlds/m/assets/blockout/q.webp");
+  check("bg: report", r.fixed.join() === "T01,R-SOUTH,Polluted" && r.kept.join() === "Church,Inn", JSON.stringify(r));
   check("bg: no data is a no-op", C.fixBackgrounds({}, scenes).fixed.length === 0);
 }
 
@@ -138,7 +143,8 @@ const actor = (sw, vars, day, period, evid = []) => ({
   check("auto: event takes a point", C.autoDecision("event", base).take);
   check("auto: off / mode off / busy refuse", !C.autoDecision("event", { ...base, enabled: false }).take && !C.autoDecision("event", { ...base, active: false }).take && !C.autoDecision("event", { ...base, busy: true }).take);
   check("auto: replay suppressed", !C.autoDecision("event", { ...base, suppressed: true }).take);
-  check("auto: just after a console change", !C.autoDecision("map", { ...base, lastConsoleAt: 95000 }).take);
+  check("auto: map just after a console change refused", !C.autoDecision("map", { ...base, lastConsoleAt: 95000 }).take);
+  check("auto: an event right after a console load still gets its point", C.autoDecision("event", { ...base, lastConsoleAt: 99000 }).take);
   check("auto: inside an event never (battle, map, nested event)", !C.autoDecision("battle", { ...base, eventRunning: true }).take && !C.autoDecision("map", { ...base, eventRunning: true }).take && !C.autoDecision("event", { ...base, eventRunning: true }).take);
   check("auto: battle outside an event", C.autoDecision("battle", base).take);
   check("auto: map same scene refused", !C.autoDecision("map", { ...base, sameScene: true }).take);

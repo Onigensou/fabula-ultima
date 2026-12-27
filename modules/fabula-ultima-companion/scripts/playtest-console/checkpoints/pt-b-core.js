@@ -163,6 +163,9 @@ export function resolveVariant(entry, variantId = "default") {
 // load time (the source file is never written):
 //   painted map (flags paintedLook), no story background switch (storyBg),
 //   the save's picture is a grey-box (/assets/blockout/) or a superseded file.
+// The picture put back is the world's own, or, when the world scene itself was
+// left on a grey-box by an earlier raw load, its painted "day" variant
+// (scenes value: { name, src, painted, storyBg, fallback }).
 export const isGreyBox = (src) => /\/assets\/blockout\/[^/]+\.webp$/i.test(String(src ?? ""));
 
 export function fixBackgrounds(blob, scenes, superseded = []) {
@@ -173,9 +176,12 @@ export function fixBackgrounds(blob, scenes, superseded = []) {
   const sup = new Set(superseded);
   for (const [id, src] of Object.entries(bg)) {
     const s = scenes.get(id);
-    if (!s || !s.src || s.src === src) continue;
-    if (s.painted && !s.storyBg && (isGreyBox(src) || sup.has(src))) { bg[id] = s.src; fixed.push(s.name ?? id); }
-    else kept.push(s.name ?? id);
+    if (!s) continue;
+    const stale = (u) => isGreyBox(u) || sup.has(u);
+    const want = s.src && !stale(s.src) ? s.src : (s.fallback && !stale(s.fallback) ? s.fallback : null);
+    if (!want || want === src) continue;
+    if (s.painted && !s.storyBg && stale(src)) { bg[id] = want; fixed.push(s.name ?? id); }
+    else if (s.src !== src) kept.push(s.name ?? id);
   }
   return { fixed, kept };
 }
@@ -278,7 +284,9 @@ export function autoDecision(kind, ctx) {
   if (!ctx.active) return { take: false, why: "playtest mode off" };
   if (ctx.busy) return { take: false, why: "console busy" };
   if (ctx.suppressed) return { take: false, why: "replay of a known point" };
-  if (ctx.lastConsoleAt && ctx.now - ctx.lastConsoleAt < AFTER_CONSOLE_MS) return { take: false, why: "just after a console change" };
+  // A console load moves the party itself (its own recovery point exists): that arrival is not a map change.
+  // An event that starts right after a load still gets its point (the loaded state is the pre-event state).
+  if (kind === "map" && ctx.lastConsoleAt && ctx.now - ctx.lastConsoleAt < AFTER_CONSOLE_MS) return { take: false, why: "just after a console change" };
   // Inside a running event the state is half-way through it; the event's own point covers it.
   if (ctx.eventRunning) return { take: false, why: "inside an event (its own point covers it)" };
   if (kind === "map" && ctx.sameScene) return { take: false, why: "same map" };

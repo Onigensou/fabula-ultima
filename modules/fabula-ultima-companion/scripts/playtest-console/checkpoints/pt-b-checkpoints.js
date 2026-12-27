@@ -41,6 +41,7 @@ const S = {
   persistTimer: null,
   refreshers: new Set(),
   decisionLabels: null,
+  activeMiss: null,        // the saved scene could not be opened after the last load
 };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -130,7 +131,9 @@ function scenesInfo() {
   const m = new Map();
   for (const s of game.scenes ?? []) {
     const f = s.flags?.[MOD] ?? {};
-    m.set(s.id, { name: s.name, src: s.background?.src ?? null, painted: !!f.paintedLook, storyBg: !!f.storyBg });
+    const vars = Array.isArray(f.paintedLook?.variants) ? f.paintedLook.variants : [];
+    const day = (vars.find((v) => v?.id === "day") ?? vars[0])?.src ?? null;
+    m.set(s.id, { name: s.name, src: s.background?.src ?? null, painted: !!f.paintedLook, storyBg: !!f.storyBg, fallback: day });
   }
   return m;
 }
@@ -154,10 +157,26 @@ async function applySetup(steps) {
   return { ok: true };
 }
 
-function afterLoadCheck() {
+// The save system activates the saved scene last; when that step fails (it is "cosmetic" to the
+// save system: e.g. a scene-music error on a client whose audio is still locked) the party
+// stands on one map while the table shows another. Activate it again, once.
+async function ensureActive(blob) {
+  const want = blob?.data?.activeScene?.sceneId;
+  if (!want || game.scenes?.active?.id === want) return null;
+  const sc = game.scenes?.get?.(want);
+  if (!sc) return `saved scene ${blob.data.activeScene.sceneName ?? want} is not in this world`;
+  try { await sc.activate(); } catch (e) { return `could not open ${sc.name}: ${e?.message ?? e}`; }
+  await sleep(500);
+  return game.scenes.active?.id === want ? null : `could not open ${sc.name}`;
+}
+
+function afterLoadCheck(r) {
   const sc = canvas?.scene ?? game.scenes?.active;
   const warn = [];
   if (sc && C.isGreyBox(sc.background?.src)) warn.push(`${sc.name} shows a grey-box background`);
+  const miss = (r?.result?.warnings ?? []).filter((w) => w !== "activeScene" || S.activeMiss);
+  if (miss.length) warn.push(`the save system could not restore: ${miss.join(", ")}`);
+  if (S.activeMiss) warn.push(S.activeMiss);
   return warn;
 }
 
@@ -180,14 +199,15 @@ async function loadEntry(entry, variantId) {
   const bg = C.fixBackgrounds(blob, scenesInfo(), S.reg?.superseded ?? []);
   const label = `Checkpoint ${entry.id}: ${entry.title}${v.id !== "default" ? ` (${v.label})` : ""}`;
   await stopForLoad();
-  const r = await S.PT.restoreBlob(blob, label, { after: v.setup.length ? () => applySetup(v.setup) : null });
+  S.activeMiss = null;
+  const r = await S.PT.restoreBlob(blob, label, { after: async () => { S.activeMiss = await ensureActive(blob); return v.setup.length ? applySetup(v.setup) : { ok: true }; } });
   S.lastConsoleAt = Date.now();
   if (r.ok) {
     S.lastLoad = { kind: "checkpoint", id: entry.id, variant: v.id, label, source: v.source, setup: v.setup, at: Date.now() };
     S.lastMapSceneId = game.scenes?.active?.id ?? null;
     schedulePersist();
   }
-  return { ...r, bgFixed: bg.fixed, warnings: r.ok ? afterLoadCheck() : [] };
+  return { ...r, bgFixed: bg.fixed, warnings: r.ok ? afterLoadCheck(r) : [] };
 }
 
 /** Authoring: the current state becomes a checkpoint file (fu-saves/playtest/checkpoints/<file>). */
@@ -224,10 +244,11 @@ async function quickRestore(slot) {
   const blob = await S.PT.files.read(`${C.QUICK_DIR}/${slot}.json`);
   if (!blob?.data) return { ok: false, error: "that quick save is empty" };
   await stopForLoad();
-  const r = await S.PT.restoreBlob(blob, `Quick restore: ${meta?.name ?? slot}`);
+  S.activeMiss = null;
+  const r = await S.PT.restoreBlob(blob, `Quick restore: ${meta?.name ?? slot}`, { after: async () => { S.activeMiss = await ensureActive(blob); return { ok: true }; } });
   S.lastConsoleAt = Date.now();
   if (r.ok) { S.lastLoad = { kind: "quick", slot, label: meta?.name ?? slot, at: Date.now() }; S.lastMapSceneId = game.scenes?.active?.id ?? null; schedulePersist(); }
-  return { ...r, warnings: r.ok ? afterLoadCheck() : [] };
+  return { ...r, warnings: r.ok ? afterLoadCheck(r) : [] };
 }
 
 // ── automatic restore points ────────────────────────────────────────────────
