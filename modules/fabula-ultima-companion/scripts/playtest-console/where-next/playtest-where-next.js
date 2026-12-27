@@ -58,7 +58,7 @@ export function liveSnapshot() {
     tiles: s.tiles.contents.filter((t) => t.flags?.["oni-event-system"]?.eventRows).map(plain),
     tokens: s.tokens.contents.filter((t) => t.flags?.["oni-event-system"]?.eventRows).map(plain),
   }));
-  const snap = Core.snapshotFromDocs({ party, scenes, activeSceneId: canvas?.scene?.id ?? game.scenes.active?.id ?? null, label: `live game (${game.world.title ?? game.world.id})` });
+  const snap = Core.snapshotFromDocs({ party, scenes, activeSceneId: canvas?.scene?.id ?? game.scenes.active?.id ?? null, label: "live game" });
   return JSON.parse(JSON.stringify(snap));
 }
 
