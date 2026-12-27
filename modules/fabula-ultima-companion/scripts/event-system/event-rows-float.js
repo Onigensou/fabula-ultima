@@ -126,9 +126,11 @@
       const waitForInput = autoMs <= 0 && !!f?.shouldWaitForInput?.(sourceId);
       const maxWaitMs = Number(f?.LINE_MAX_WAIT_MS) || 30000;
 
+      // Playtest Console fast-forward: typing speed (Mistilteinn GM only; absent anywhere else).
+      const pt = window.oni?.PlaytestHooks;
       const shown = await dialog.showFloating({
         text,
-        speed: DEFAULT_CPS,
+        speed: pt?.line ? pt.line({ speed: DEFAULT_CPS, pace: null }).speed : DEFAULT_CPS,
         broadcast: true,
         sceneId: context?.sceneId || canvas?.scene?.id || null,
         waitForInput,

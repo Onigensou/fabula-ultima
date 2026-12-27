@@ -534,6 +534,9 @@
 
   // Resolves true after ms, or false at once if the event is ended early.
   function wait(sourceId, ms) {
+    // Playtest Console fast-forward (Mistilteinn GM only; absent anywhere else).
+    const pt = window.oni?.PlaytestHooks;
+    if (pt?.waitMs) ms = pt.waitMs(sourceId, ms);
     return new Promise((resolve) => {
       let off = null;
       const timer = pausableTimeout(() => {
@@ -682,6 +685,8 @@
   function setActiveBubble(sourceId, bubbleId) {
     const run = state.running.get(String(sourceId));
     if (run) run.bubbleId = bubbleId || null;
+    // Playtest Console fast-forward drives the line (Mistilteinn GM only).
+    if (run && bubbleId) window.oni?.PlaytestHooks?.onLine?.(String(sourceId), bubbleId);
   }
 
   // The "Set Movement" action: change the lock for the rest of the event.

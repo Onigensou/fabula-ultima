@@ -100,6 +100,10 @@
   // Addressed to the event's own scene (Flow.stageOf) when this client runs
   // it, so the players there get it while the GM views another scene.
   function run(sourceId, kind, data = {}) {
+    // Playtest Console fast-forward: shorter camera pans / fades for every
+    // screen (Mistilteinn GM only; absent anywhere else, data unchanged).
+    const pt = window.oni?.PlaytestHooks;
+    if (pt?.clientData) data = pt.clientData(String(kind || ""), data);
     const stage = window.oni.EventSystem.Flow?.stageOf?.(sourceId) ?? null;
     const payload = {
       sceneId: stage ?? canvas?.scene?.id ?? null,

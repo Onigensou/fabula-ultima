@@ -624,6 +624,14 @@
             summary: String(def?.summary?.(row) ?? "")
           });
 
+          // Playtest Console fast-forward (Mistilteinn GM only; absent anywhere
+          // else): true at once unless it holds the event before a battle or
+          // scene change; false = the event was ended meanwhile.
+          const ptGate = window.oni?.PlaytestHooks?.beforeRow?.(safeTileId, row, def);
+          if (ptGate !== undefined && ptGate !== true && !(await ptGate)) {
+            return { ok: true, stop: true, aborted: true };
+          }
+
           const result = await EventRegistry.executeRow(row, {
             ...context,
             rowIndex: index,

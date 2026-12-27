@@ -76,6 +76,8 @@ function fakeFoundry({ profile, role }) {
     rec,
     async boot(n) {
       await import(pathToFileURL(resolve(HERE, "playtest-console.js")).href + `?cell=${n}`);
+      // PT-D (fast-forward, battle shortcuts): loaded after the console, as in module.json.
+      await import(pathToFileURL(resolve(HERE, "pt-d", "pt-d.js")).href + `?cell=${n}`);
       for (const fn of rec.hooks.init ?? []) fn();
       game.user = user;                 // Foundry builds the user between init and ready
       for (const fn of rec.hooks.ready ?? []) await fn();
@@ -96,6 +98,7 @@ for (const [cell, profile, role, label] of [["A", "dragonslayer", 4, "Dragonslay
   check(`${cell} ${label}: no console DOM`, r.dom.length === 0 && !document.getElementById("oni-playtest-console") && !document.getElementById("oni-playtest-badge"));
   check(`${cell} ${label}: no API`, !globalThis.oni?.Playtest);
   check(`${cell} ${label}: oniPlaytestReady never fires`, !readyFired);
+  check(`${cell} ${label}: PT-D engine hooks absent (window.oni.PlaytestHooks)`, !globalThis.oni?.PlaytestHooks && !globalThis.oni?.PlaytestPtD);
   check(`${cell} ${label}: no other hooks registered`, sideEffectHooks(r).filter((h) => h !== "oniPlaytestReady").length === 0, sideEffectHooks(r).join());
   check(`${cell} ${label}: no file reads`, r.fetches.length === 0, r.fetches.join());
   check(`${cell} ${label}: no file writes / folders`, r.uploads.length === 0 && r.dirs.length === 0);
@@ -119,6 +122,9 @@ for (const [cell, profile, role, label] of [["A", "dragonslayer", 4, "Dragonslay
   check("C Mistilteinn GM: writes nothing until the GM acts", r.uploads.length === 0 && r.dirs.length === 0);
   check("C Mistilteinn GM: no badge while off", !document.getElementById("oni-playtest-badge"));
   check("C Mistilteinn GM: socket refresh handler", r.sockets.includes("playtestRefresh"));
+  const H = globalThis.oni?.PlaytestHooks;
+  check("C Mistilteinn GM: PT-D hooks installed, inert while mode off", !!H && Object.isFrozen(H) && H.waitMs("x", 800) === 800 && H.beforeRow("x", { type: "startBattle" }, {}) === true && H.encountersOff() === false);
+  check("C Mistilteinn GM: PT-D adds no socket handler, writes nothing", r.sockets.length === 1 && r.uploads.length === 0);
   check("C Mistilteinn GM: F8 handled", kb.d.onDown() === true && !!document.getElementById("oni-playtest-console"));
   const m = await globalThis.oni.Playtest.mutate("x", () => {});
   check("C Mistilteinn GM: mutate refused while off", m.reason === "mode-off" && r.uploads.length === 0);

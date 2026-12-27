@@ -705,7 +705,8 @@
     "scripts/title-screen/clean-start.js",
     "scripts/minimap/minimap.js",
     "scripts/minimap/minimap-ui.js",
-    "scripts/playtest-console/playtest-console.js"
+    "scripts/playtest-console/playtest-console.js",
+    "scripts/playtest-console/pt-d/pt-d.js"
   ],
   "styles": [
     "styles/style.css",

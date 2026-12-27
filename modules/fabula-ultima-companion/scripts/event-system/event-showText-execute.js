@@ -384,14 +384,19 @@
     const waitForInput = !!flow?.shouldWaitForInput?.(context.tileId);
     const maxWaitMs = Number(flow?.LINE_MAX_WAIT_MS) || 30000;
 
+    // Playtest Console fast-forward: the line's typing speed goes out with it
+    // (Mistilteinn GM only; absent anywhere else, speed and pace unchanged).
+    const pt = window.oni?.PlaytestHooks;
+    const typing = pt?.line ? pt.line({ speed: payload.speed || 28, pace: payload.pace || null }) : null;
+
     const resultPayload = await dialogApi.show({
       tokenId,
       actorId,
       text: payload.text,
       name: payload.speakerName,
       mode: payload.mode || "normal",
-      speed: payload.speed || 28,
-      pace: payload.pace || null,
+      speed: typing ? typing.speed : (payload.speed || 28),
+      pace: typing ? typing.pace : (payload.pace || null),
       // The box takes the portrait as resolved here ("none" = no column).
       portraitSrc: isBox ? (payload.portraitSrc || "none") : (payload.portraitSrc || null),
       broadcast: true,

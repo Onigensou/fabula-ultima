@@ -155,6 +155,8 @@ async function flush(t, b, now, force = false) {
 
 async function tick() {
   if (!S.on || S.battle || S.tutBusy || !canvas?.ready) return;
+  // Playtest Console "field encounters off" (Mistilteinn GM only; absent anywhere else): monsters stand still.
+  if (window.oni?.PlaytestHooks?.encountersOff?.() === true) return;
   const scene = canvas.scene;
   if (sceneMode(scene) !== "exploration") return;
   if (scene.id !== S.sceneId) { S.sceneId = scene.id; S.brains.clear(); S.lastP = null; S.walkAcc = 0; }

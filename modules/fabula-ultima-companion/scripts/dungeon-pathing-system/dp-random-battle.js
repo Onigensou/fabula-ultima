@@ -740,6 +740,14 @@
       forced = true;
     }
 
+    // Playtest Console "field encounters off" (Mistilteinn GM only; absent
+    // anywhere else): a clean miss for random rolls and travel danger. Fixed
+    // story battles above still happen.
+    if (!fixed && window.oni?.PlaytestHooks?.encountersOff?.() === true) {
+      log("playtest: field encounters are off — no battle");
+      return { ok: true, appear: false, launched: false };
+    }
+
     const rates = await readRates();
     if (!rates) return { ok: false, error: "Current Game DB not resolved" };
 

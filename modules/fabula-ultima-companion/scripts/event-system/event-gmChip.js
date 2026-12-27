@@ -263,6 +263,11 @@
     if (end) end.hidden = hidden === true;
   }
 
+  // Read-only: is End hidden right now (the Playtest Console's Emergency End asks).
+  function isEndHidden(sourceId) {
+    return entries.get(String(sourceId || ""))?.el?.querySelector(".is-end")?.hidden === true;
+  }
+
   Hooks.on("oniEventExecuteStart", ({ sceneId, sourceId } = {}) => {
     if (!sourceId || !canvas?.scene || sceneId !== canvas.scene.id) return;
     add(sourceId);
@@ -285,7 +290,8 @@
   window.oni.EventSystem.GmChip = {
     installed: true,
     setPanel,
-    setEndHidden
+    setEndHidden,
+    isEndHidden
   };
 
   console.debug(INSTALL_TAG, "Installed. API: window.oni.EventSystem.GmChip");
