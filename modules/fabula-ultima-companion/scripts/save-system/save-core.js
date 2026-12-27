@@ -273,6 +273,11 @@
       }
       _reportDiff(reportId, blob.label, Math.round(performance.now() - loadStart));
       console.log(TAG, `Loaded ${names.log}`);
+      // Every load path (save menu, title lobby, console): systems that DERIVE scene state from the restored data
+      // re-derive it now, after the last extractor. The token pass above puts back each token as it was saved, which
+      // can be older than the rules that place it (NPC routines changed since the save) or race a re-derive that the
+      // party-actor pass started mid-load. (fuSaveLoaded stays the title lobby's "a session starts" hook.)
+      try { Hooks.callAll("fuSaveApplied", { slotId: reportId, label: blob.label }); } catch (e) { console.error(TAG, "fuSaveApplied hook failed:", e); }
       return { ok: true, label: blob.label, warnings: failedCosmetic };
     } finally {
       releaseClamp();

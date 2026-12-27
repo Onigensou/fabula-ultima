@@ -85,6 +85,10 @@ Hooks.once("fuTimeReady", () => {
   apply("ready");
 });
 Hooks.on("fuTimeChanged", () => apply("time"));
+// After a save load: the load writes every token back as saved (hidden included), after the party-actor pass already
+// fired fuTimeChanged. A slot saved under older routines (or that race) would leave NPCs shown / hidden wrongly until the
+// next period. Re-apply once the load is done (save-core.js fuSaveApplied); busy/again queues it behind a running pass.
+Hooks.on("fuSaveApplied", () => apply("load"));
 
 // Missed appointments: an override with missed.setSwitch (Goldwyn's delivery night)
 // that ended with no recorded meeting leaves its switch on (the receipt + tracks).

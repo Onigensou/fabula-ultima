@@ -1070,7 +1070,23 @@
     async apply(ctx, data) {
       if (!data?.sceneId) return;
       const scene = game.scenes.get(data.sceneId);
-      if (scene) await scene.activate();
+      if (!scene) return;
+      // Foundry starts the scene's playlist INSIDE the activation (Scene#_preUpdate -> playlists._onChangeScene). On a
+      // GM page with no click since it loaded, browser audio is still locked: the playlist update itself goes through,
+      // but this client's local sound sync throws, and that rejection aborts the activation (the table stays on the
+      // old scene, the load reports "activeScene" as a cosmetic miss). Let the music start as far as it can and
+      // activate anyway; this client's sound starts at its first click like every other locked client.
+      const PL = game.playlists;
+      const own = Object.prototype.hasOwnProperty.call(PL ?? {}, "_onChangeScene");
+      const orig = PL?._onChangeScene;
+      if (game.audio?.locked && typeof orig === "function") {
+        PL._onChangeScene = async function (...args) {
+          try { return await orig.apply(this, args); }
+          catch (e) { console.warn(TAG, "activeScene: scene music not started on this client (audio locked until a click):", e?.message ?? e); }
+        };
+      }
+      try { await scene.activate(); }
+      finally { if (own) PL._onChangeScene = orig; else if (PL) delete PL._onChangeScene; }
     },
   });
 
