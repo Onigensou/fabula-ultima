@@ -154,7 +154,13 @@ export const EVENT_HANDLERS = Object.freeze([
 // Read by skill-effects.js (apply_ae, deal_damage) through
 // conflictStatusModifier in conflict-event-runtime.js. Keyed by status NAME,
 // case-insensitive. See normalizeModifiers.
-const EVENT_META = Object.freeze(["id", "label", "description", "objectives", "actions", "ruling", "modifiers"]);
+//
+// `objectiveGate(item, actor, director)` dims one Objective option for the moment:
+// it returns a reason string (shown on the dimmed row) or null when the option is
+// usable. Read by objectives.js (eventGateFor) whenever the list is built; not a
+// lifecycle beat, so it is not in EVENT_HANDLERS. Free the Carriage dims Help the
+// Driver once the round's Help cap is reached.
+const EVENT_META = Object.freeze(["id", "label", "description", "objectives", "objectiveGate", "actions", "ruling", "modifiers"]);
 
 /** The modifier kinds BD knows how to read. */
 export const MODIFIER_KINDS = Object.freeze(["statusCharges", "statusDamage"]);
@@ -290,6 +296,10 @@ export function registerConflictEvent(event, { warn = console.warn } = {}) {
     }
   }
 
+  if (event.objectiveGate != null && typeof event.objectiveGate !== "function") {
+    warn(`[FU][ConflictEvent] "${id}": objectiveGate must be a function — ignored`);
+  }
+
   const modifiers = normalizeModifiers(event.modifiers, { id, warn });
 
   // An event that only carries modifiers (Sylphid Blaze) does its work inside
@@ -313,6 +323,7 @@ export function registerConflictEvent(event, { warn = console.warn } = {}) {
     onLedgerEvent: event.onLedgerEvent ?? null,
     onConflictEnd: event.onConflictEnd ?? null,
     objectives: event.objectives ?? null,
+    objectiveGate: typeof event.objectiveGate === "function" ? event.objectiveGate : null,
     actions: Object.freeze({ ...(event.actions ?? {}) }),
     ruling: normalizeRuling(event.ruling, { id, warn }),
     modifiers,

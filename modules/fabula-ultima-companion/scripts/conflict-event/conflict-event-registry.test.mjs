@@ -152,6 +152,16 @@ registerConflictEvent({ id: "with-objectives", onConflictStart: noop, objectives
 eq("objectives survive registration", getConflictEvent("with-objectives")?.objectives, ["sabotage"]);
 eq("no objectives → null", (registerConflictEvent({ id: "plain", onConflictStart: noop }, quiet),
   getConflictEvent("plain")?.objectives), null);
+// objectiveGate (Free the Carriage's Help cap) was dropped the same way: live, Help the
+// Driver never dimmed (lane HV, 12-27).
+const gate = () => "closed";
+registerConflictEvent({ id: "with-gate", onConflictStart: noop, objectiveGate: gate }, quiet);
+eq("objectiveGate survives registration", getConflictEvent("with-gate")?.objectiveGate, gate);
+eq("objectiveGate is no typo", (() => { let warned = false;
+  registerConflictEvent({ id: "gate-quiet", onConflictStart: noop, objectiveGate: gate }, { warn: () => { warned = true; } }); return warned; })(), false);
+eq("no objectiveGate → null", getConflictEvent("plain")?.objectiveGate, null);
+eq("a non-function objectiveGate → null", (registerConflictEvent({ id: "gate-bad", onConflictStart: noop, objectiveGate: "yes" }, quiet),
+  getConflictEvent("gate-bad")?.objectiveGate), null);
 
 // ── ruling (the Conflict Event panel) ───────────────────────────────────────
 
