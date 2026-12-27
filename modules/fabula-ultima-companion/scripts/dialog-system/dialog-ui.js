@@ -480,6 +480,81 @@
     };
   }
 
+  // Portraits: a box or bubble is drawn only once its picture has loaded, so
+  // the picture is there on the first frame the box shows. (A fresh client
+  // drew the box first and the portrait popped in a moment later.) A picture
+  // this client already holds draws at once, with no wait. A slow or missing
+  // one waits PORTRAIT_WAIT_MS at most; then the box shows as it always did
+  // (a picture that fails drops its column). Each client loads for itself and
+  // the sender never waits on its own load before broadcasting.
+  const PORTRAIT_WAIT_MS = 1200;
+  const PORTRAIT_KEEP = 48;
+  // src -> Image, newest last. Holding the loaded Image keeps the picture
+  // decoded in memory for the next line by the same speaker.
+  const portraitImages = new Map();
+
+  function keepPortrait(src, img) {
+    portraitImages.delete(src);
+    portraitImages.set(src, img);
+    while (portraitImages.size > PORTRAIT_KEEP) {
+      portraitImages.delete(portraitImages.keys().next().value);
+    }
+  }
+
+  // true = draw now; otherwise a Promise that resolves when the picture has
+  // loaded, failed, or PORTRAIT_WAIT_MS has passed (it never rejects).
+  function portraitReady(src) {
+    const key = String(src || "").trim();
+    if (!key || typeof Image !== "function") return true;
+
+    let img = portraitImages.get(key);
+    if (!img) {
+      img = new Image();
+      img.decoding = "async";
+      img.src = key;
+    }
+    // Already loaded here (or already failed: the box drops the column).
+    if (img.complete) {
+      if (img.naturalWidth > 0) keepPortrait(key, img);
+      else portraitImages.delete(key);
+      return true;
+    }
+    // In flight: kept so a second line by the same speaker waits on the same load.
+    keepPortrait(key, img);
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(finish, PORTRAIT_WAIT_MS);
+      const loaded = typeof img.decode === "function"
+        ? img.decode()
+        : new Promise((res, rej) => {
+          img.addEventListener("load", res, { once: true });
+          img.addEventListener("error", rej, { once: true });
+        });
+      loaded.then(finish, () => { portraitImages.delete(key); finish(); });
+    });
+  }
+
+  // true = the picture is not ready yet: redraw() runs once it is (or the
+  // wait is over) and the caller stops. The caller is never held up
+  // (dialog-core.js awaits the local draw before it broadcasts). A line whose
+  // scene went away meanwhile is not drawn.
+  function deferForPortrait(src, payload, redraw) {
+    const ready = portraitReady(src);
+    if (ready === true) return false;
+    ready.then(() => {
+      if (payload?.sceneId && canvas?.scene?.id !== payload.sceneId) return;
+      try { redraw(); } catch (e) { warn("draw after portrait load failed", e); }
+    });
+    return true;
+  }
+
   // Type one line and handle its presses. Shared by every style of line (a
   // bubble on a token, floating text), so they all type at the same pace, play
   // the same blip and take a press the same way.
@@ -617,12 +692,7 @@
     return { close: closeLine, dispose, finished };
   }
 
-  async function renderBubble(token, payload, { remote = false } = {}) {
-    const layer = ensureLayerAndStyles();
-
-    const mode = (payload.mode || "normal");
-    const isShout = mode === "shout";
-    const isThink = mode === "think";
+  async function renderBubble(token, payload, { remote = false, portraitWaited = false } = {}) {
     // token null = a screen-anchored line (payload.screenAnchor): bottom of the
     // screen, no tail; the portrait column only when there is a picture.
     const onScreen = !token;
@@ -633,6 +703,16 @@
         token.document?.texture?.src ||
         token.texture?.src ||
         "icons/svg/mystery-man.svg");
+
+    // The bubble shows with its picture already there.
+    if (!portraitWaited && deferForPortrait(portraitSrc, payload,
+      () => renderBubble(token, payload, { remote, portraitWaited: true }))) return;
+
+    const layer = ensureLayerAndStyles();
+
+    const mode = (payload.mode || "normal");
+    const isShout = mode === "shout";
+    const isThink = mode === "think";
 
     const id = payload.bubbleId || `fu-bubble-${randomID(8)}`;
 
@@ -786,13 +866,19 @@
   //   payload.box.look   "parchment" | "overPicture"
   //   payload.portraitSrc  the picture, or empty for no portrait column
   //   payload.name         the speaker's name; empty hides the name line
-  function renderMessageBox(payload, { remote = false } = {}) {
+  function renderMessageBox(payload, { remote = false, portraitWaited = false } = {}) {
+    const portraitSrc = String(payload.portraitSrc || "").trim();
+    const look = resolveBoxLook(payload.box?.look, false);
+
+    // The box shows with its picture already there (the stage look hides the
+    // picture, so it never waits).
+    if (!portraitWaited && look !== "stage" && deferForPortrait(portraitSrc, payload,
+      () => renderMessageBox(payload, { remote, portraitWaited: true }))) return;
+
     const layer = ensureLayerAndStyles();
 
     const mode = payload.mode || "normal";
-    const look = resolveBoxLook(payload.box?.look, false);
     const id = payload.bubbleId || `fu-bubble-${randomID(8)}`;
-    const portraitSrc = String(payload.portraitSrc || "").trim();
     const name = String(payload.name || "").trim();
 
     const box = document.createElement("div");
@@ -994,6 +1080,10 @@
     // How long a line takes to type (Show Text sizes its timeout with it).
     linePace,
     PACES,
+    // A line waits at most this long for its portrait (Show Text adds it to
+    // its timeout); portraitReady(src) is true or a Promise (tests, preload).
+    PORTRAIT_WAIT_MS,
+    portraitReady,
     randomID,
     // The developer font option and the message box look (pure; shared with
     // dialog-core.js, dialog-float.js and FU.SystemMessage).
