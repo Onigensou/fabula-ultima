@@ -706,7 +706,8 @@
     "scripts/minimap/minimap.js",
     "scripts/minimap/minimap-ui.js",
     "scripts/playtest-console/playtest-console.js",
-    "scripts/playtest-console/feedback/playtest-feedback.js"
+    "scripts/playtest-console/feedback/playtest-feedback.js",
+    "scripts/playtest-console/story/playtest-story.js"
   ],
   "styles": [
     "styles/style.css",
