@@ -89,21 +89,24 @@
   // The party's name
   // ------------------------------------------------------------
   // In a game whose party names itself (GameProfile feature "partyNaming") the
-  // name belongs to the playthrough: the prototype token and every placed party
-  // token follow the actor, saves carry it, and New Game puts back the name
+  // name belongs to the playthrough: the prototype token and the placed party
+  // tokens follow the actor, saves carry it, and New Game puts back the name
   // from before the first renaming (PARTY_NAME_FLAG). In any other game only
   // the Name Input row's own actor rename happens, as it always did, and no
   // load or New Game ever touches the name.
   const PARTY_NAME_FLAG = "partyNameDefault";
   const partyNaming = () => globalThis.FU?.GameProfile?.feature?.("partyNaming", false) === true;
 
-  // Every placed token of the party carries the party's name.
+  // The placed party tokens carry the party's name, except one that wears its
+  // controller's: Movement Control gives the walking token the name and picture
+  // of the hero (or player) who leads it.
   async function syncPartyTokens(party = partyActor()) {
     if (!party || !partyNaming()) return 0;
+    const led = new Set([...(game.actors?.contents ?? []).filter(a => a.id !== party.id), ...(game.users?.contents ?? [])].map(x => x.name));
     let changed = 0;
     for (const scene of game.scenes?.contents ?? []) {
       const updates = (scene.tokens?.contents ?? [])
-        .filter(t => t.actorId === party.id && t.name !== party.name)
+        .filter(t => t.actorId === party.id && t.name !== party.name && !led.has(t.name))
         .map(t => ({ _id: t.id, name: party.name }));
       if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
       changed += updates.length;

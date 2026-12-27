@@ -36,8 +36,8 @@ function world(id, name = "Mistilteinn Party") {
     async update(ch) { writes.push(ch); for (const [k, v] of Object.entries(ch)) setPath(this, k, v); return this; } };
   const mk = (sid, toks) => ({ id: sid, name: sid, tokens: Object.assign(new Map(toks.map((t) => [t.id, t])), { contents: toks }),
     async updateEmbeddedDocuments(_, ups) { writes.push(...ups); for (const u of ups) Object.assign(toks.find((t) => t.id === u._id), u); } });
-  scenes = [mk("inn", [{ id: "t1", actorId: "PA", name }, { id: "mary", actorId: "NPC", name: "Mary" }]), mk("town", [{ id: "t2", actorId: "PA", name }])];
-  globalThis.game = { world: { id }, actors: { get: (x) => (x === "PA" ? party : undefined) }, scenes: Object.assign([...scenes], { contents: scenes, get: (x) => scenes.find((s) => s.id === x) }),
+  scenes = [mk("inn", [{ id: "t1", actorId: "PA", name }, { id: "mary", actorId: "NPC", name: "Mary" }, { id: "led", actorId: "PA", name: "Hina" }]), mk("town", [{ id: "t2", actorId: "PA", name }])];
+  globalThis.game = { world: { id }, actors: { get: (x) => (x === "PA" ? party : undefined), contents: [party, { id: "H", name: "Hina" }] }, scenes: Object.assign([...scenes], { contents: scenes, get: (x) => scenes.find((s) => s.id === x) }),
     users: { contents: [], get: () => null }, user: { id: "gm", isGM: true }, settings: { get() { throw 0; }, register() {} } };
 }
 world("mystery-of-mistilteinn");
@@ -80,6 +80,7 @@ check("typed: markup and spaces around it never reach the name", all("The bLamp/
 await type("Lamplighters");
 check("typed: actor, prototype and the tokens of both maps", all("Lamplighters"), J(names()));
 check("typed: other tokens are left alone", scenes[0].tokens.get("mary").name === "Mary");
+check("typed: a walking token that wears its controller's name keeps it", scenes[0].tokens.get("led").name === "Hina");
 check("the default is the name before the FIRST renaming", party.flags[MOD].partyNameDefault === DEF);
 
 const named = await save();
