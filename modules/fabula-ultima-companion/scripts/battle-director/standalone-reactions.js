@@ -805,7 +805,13 @@ export async function dispatchReactionMenu({
             targetUserIds: closeRecipients,
             kind: "reaction-menu",
             reason: "fired-or-passed",
-            data: gmAnswer ? { answeredBy: gmAnswer.by, answerText: gmAnswer.text } : undefined,
+            // Which menu closed: a player running several heroes can have several
+            // open at once, and only this one is answered (the player side used to
+            // sweep them all, so a second hero's window vanished while we waited).
+            data: {
+              tokenUuid: token.document?.uuid ?? token.uuid ?? null, combatId,
+              ...(gmAnswer ? { answeredBy: gmAnswer.by, answerText: gmAnswer.text } : {}),
+            },
           });
           gmAnswer = null;
         } catch (e) { warn(`reaction[${trigger}]: broadcastMenuClose(menu) threw`, e); }

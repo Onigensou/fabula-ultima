@@ -253,6 +253,23 @@ export function registerPlayerReactionMenuHandler(channel, isActiveDirector = ()
       return;
     }
     if (kind && kind !== "reaction-menu") return;
+    // One hero's menu answered: close just that one. A player running several
+    // heroes can have several open (Start of Conflict / Round ask them all at
+    // once); sweeping them all left the host waiting on a menu nobody could see.
+    if (kind === "reaction-menu" && payload?.data?.tokenUuid) {
+      let tokenId = null;
+      try { tokenId = fromUuidSync(payload.data.tokenUuid)?.id ?? null; } catch { /* sweep below */ }
+      if (tokenId) {
+        const combatId = payload.data.combatId ?? null;
+        clearResend(resendKey(combatId, tokenId));
+        const wasOpen = ReactionMenu.has?.({ combatId, tokenId }) ?? true;
+        try { ReactionMenu.despawn({ combatId, tokenId }); } catch {}
+        syncAsked();
+        if (!ReactionMenu.hasAny?.()) tabAlertClear("reaction-menu");
+        if (wasOpen && payload.data.answeredBy) notePlateAnswered({ byUserId: payload.data.answeredBy, text: payload.data.answerText ?? "" });
+        return;
+      }
+    }
     // Player-side: dismiss every reaction menu — the GM's authoritative
     // close (e.g. after applying a candidate, after dispatch ends).
     // Untyped close (kind=null) sweeps menu + indicator so a

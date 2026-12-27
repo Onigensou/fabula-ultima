@@ -707,6 +707,9 @@ export const ReactionMenu = {
   /** Is any menu open on this client (the player has not answered yet)? */
   hasAny() { return _instances.size > 0; },
 
+  /** Is the menu for this (combatId, tokenId) open on this client? */
+  has({ combatId, tokenId } = {}) { return _instances.has(makeKey(combatId, tokenId)); },
+
   despawnAll() {
     for (const rec of _instances.values()) {
       try { rec.cleanup(); } catch {}
