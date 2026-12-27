@@ -483,15 +483,19 @@
   // Portraits: a box or bubble is drawn only once its picture has loaded, so
   // the picture is there on the first frame the box shows. (A fresh client
   // drew the box first and the portrait popped in a moment later.) A picture
-  // this client already holds draws at once, with no wait. A slow or missing
-  // one waits PORTRAIT_WAIT_MS at most; then the box shows as it always did
-  // (a picture that fails drops its column). Each client loads for itself and
-  // the sender never waits on its own load before broadcasting.
-  const PORTRAIT_WAIT_MS = 1200;
-  const PORTRAIT_KEEP = 48;
+  // this client already holds draws at once, with no wait. A slow one waits
+  // PORTRAIT_WAIT_MS at most; then the box shows as it always did. A missing
+  // one fails fast and the box shows without its portrait column. Each client
+  // loads for itself and the sender never waits on its own load before
+  // broadcasting. The pictures of the speakers standing on a scene are warmed
+  // up when it loads, so the first line usually has nothing to wait for.
+  const PORTRAIT_WAIT_MS = 2000;
+  const PORTRAIT_KEEP = 64;
   // src -> Image, newest last. Holding the loaded Image keeps the picture
   // decoded in memory for the next line by the same speaker.
   const portraitImages = new Map();
+  // Pictures that failed to load here: the box leaves the column out.
+  const portraitFailed = new Set();
 
   function keepPortrait(src, img) {
     portraitImages.delete(src);
@@ -501,45 +505,73 @@
     }
   }
 
+  function failPortrait(src) {
+    portraitImages.delete(src);
+    portraitFailed.add(src);
+    if (portraitFailed.size > PORTRAIT_KEEP) portraitFailed.delete(portraitFailed.values().next().value);
+  }
+
+  // Did this picture fail to load on this client?
+  const portraitFailedHere = (src) => portraitFailed.has(String(src || "").trim());
+
   // true = draw now; otherwise a Promise that resolves when the picture has
   // loaded, failed, or PORTRAIT_WAIT_MS has passed (it never rejects).
-  function portraitReady(src) {
+  // { warm: true } only starts the load (scene warm-up): never waits.
+  function portraitReady(src, { warm = false } = {}) {
     const key = String(src || "").trim();
-    if (!key || typeof Image !== "function") return true;
+    if (!key || typeof Image !== "function" || portraitFailed.has(key)) return true;
 
     let img = portraitImages.get(key);
     if (!img) {
       img = new Image();
       img.decoding = "async";
+      if (warm) { try { img.fetchPriority = "low"; } catch (_) {} }
       img.src = key;
     }
     // Already loaded here (or already failed: the box drops the column).
     if (img.complete) {
       if (img.naturalWidth > 0) keepPortrait(key, img);
-      else portraitImages.delete(key);
+      else failPortrait(key);
       return true;
     }
     // In flight: kept so a second line by the same speaker waits on the same load.
     keepPortrait(key, img);
+    if (img.__fuLoading) return warm ? true : img.__fuLoading.wait();
 
-    return new Promise((resolve) => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve();
-      };
-      const timer = setTimeout(finish, PORTRAIT_WAIT_MS);
-      const loaded = typeof img.decode === "function"
-        ? img.decode()
-        : new Promise((res, rej) => {
-          img.addEventListener("load", res, { once: true });
-          img.addEventListener("error", rej, { once: true });
-        });
-      loaded.then(finish, () => { portraitImages.delete(key); finish(); });
+    // One load per picture, however many lines wait on it.
+    const loaded = new Promise((res) => {
+      img.addEventListener("load", () => res(true), { once: true });
+      img.addEventListener("error", () => res(false), { once: true });
+    }).then(async (ok) => {
+      if (!ok) { failPortrait(key); return; }
+      // decoded before the box shows, so the first frame has the picture
+      try { await img.decode?.(); } catch (_) {}
     });
+    img.__fuLoading = {
+      wait: () => new Promise((resolve) => {
+        const timer = setTimeout(resolve, PORTRAIT_WAIT_MS);
+        loaded.then(() => { clearTimeout(timer); resolve(); });
+      })
+    };
+    return warm ? true : img.__fuLoading.wait();
   }
+
+  // Scene warm-up: the default portraits (actor picture) of the tokens on the
+  // scene start loading in the background, a moment after the scene is ready.
+  const WARM_MAX = 48;
+  function warmScenePortraits() {
+    try {
+      const seen = new Set();
+      for (const t of canvas?.tokens?.placeables ?? []) {
+        const src = String(t.actor?.img || "").trim();
+        if (!src || seen.has(src) || /mystery-man|\.(webm|mp4|ogv)(\?|$)/i.test(src)) continue;
+        seen.add(src);
+        portraitReady(src, { warm: true });
+        if (seen.size >= WARM_MAX) break;
+      }
+    } catch (e) { warn("portrait warm-up failed", e); }
+  }
+  Hooks.on("canvasReady", () => setTimeout(warmScenePortraits, 1500));
 
   // true = the picture is not ready yet: redraw() runs once it is (or the
   // wait is over) and the caller stops. The caller is never held up
@@ -707,6 +739,8 @@
     // The bubble shows with its picture already there.
     if (!portraitWaited && deferForPortrait(portraitSrc, payload,
       () => renderBubble(token, payload, { remote, portraitWaited: true }))) return;
+    // A picture that failed to load here: no portrait column (no broken frame).
+    const picture = portraitFailedHere(portraitSrc) ? "" : portraitSrc;
 
     const layer = ensureLayerAndStyles();
 
@@ -725,7 +759,7 @@
     applyTextFont(box, payload.font);
 
     box.innerHTML = `
-      ${portraitSrc ? `<div class="fu-left"><img alt="portrait" src="${htmlEscape(portraitSrc)}"/></div>` : ""}
+      ${picture ? `<div class="fu-left"><img alt="portrait" src="${htmlEscape(picture)}"/></div>` : ""}
       <div class="fu-paper">
         <div class="fu-name">${htmlEscape(payload.name || token?.document?.name || "Speaker")}</div>
         <div class="fu-text"><span class="fu-typed"></span></div>
@@ -874,6 +908,8 @@
     // picture, so it never waits).
     if (!portraitWaited && look !== "stage" && deferForPortrait(portraitSrc, payload,
       () => renderMessageBox(payload, { remote, portraitWaited: true }))) return;
+    // A picture that failed to load here: no portrait column (no broken frame).
+    const picture = portraitFailedHere(portraitSrc) ? "" : portraitSrc;
 
     const layer = ensureLayerAndStyles();
 
@@ -885,12 +921,12 @@
     box.className = `fu-mbox fu-mbox-enter ${look === "overPicture" ? "look-over" : look === "stage" ? "look-stage" : "look-parchment"}`;
     if (mode === "shout") box.classList.add("mode-shout");
     if (mode === "think") box.classList.add("mode-think");
-    if (!portraitSrc) box.classList.add("no-portrait");
+    if (!picture) box.classList.add("no-portrait");
     box.id = id;
     applyTextFont(box, payload.font);
 
     box.innerHTML = `
-      ${portraitSrc ? `<img class="fu-mbox-portrait" alt="" src="${htmlEscape(portraitSrc)}"/>` : ""}
+      ${picture ? `<img class="fu-mbox-portrait" alt="" src="${htmlEscape(picture)}"/>` : ""}
       <div class="fu-mbox-body">
         ${name ? `<div class="fu-mbox-name">${htmlEscape(name)}</div>` : ""}
         <div class="fu-mbox-text"><span class="fu-typed"></span></div>
