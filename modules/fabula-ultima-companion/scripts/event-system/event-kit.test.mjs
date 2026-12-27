@@ -236,6 +236,8 @@ check("nameKey: spacing, case and underscores are one name",
   check("step in: entering range starts it", stepIn().start && stepIn().inside);
   check("step in: standing in range does not start it again", !stepIn({ wasInside: true }).start && stepIn({ wasInside: true }).inside);
   check("step in: leaving range rearms it", !stepIn({ inRange: false }).inside && !stepIn({ inRange: false }).start);
+  check("step in: moved off the spot by its own rows is not leaving it", stepIn({ inRange: false, wasInside: true, held: true }).inside && !stepIn({ wasInside: true, held: true }).start);
+  check("step in: another event moving the party off still rearms it", !stepIn({ inRange: false, wasInside: true, busy: true }).inside);
   check("step in: while busy the step waits and still counts as new", !stepIn({ busy: true }).start && !stepIn({ busy: true }).inside);
   check("step in: an unavailable event does not start, and its step is used up", !stepIn({ available: false }).start && stepIn({ available: false }).inside);
   check("step in (eager): an unavailable event keeps the step for later", !stepIn({ available: false, eager: true }).start && !stepIn({ available: false, eager: true }).inside);

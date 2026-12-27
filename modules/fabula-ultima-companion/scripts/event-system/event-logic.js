@@ -476,7 +476,12 @@
   // eager (opt-in, tile flag stepInEager): a step while the event is not yet
   // available does not count either, so an event that becomes available while
   // the party stands in it (the clock moved on) starts at the next scan.
-  function stepInStep({ inRange, wasInside, busy, available, eager = false }) {
+  // held: this very event is running. Its rows move the party about (Spread
+  // Party's walk-in puts a player's own hero off the map to wait), and that is
+  // not the party stepping off. Without it, a GM's End put the party back on
+  // the spot and the scene started again by itself (inn welcome, 2026-12-28).
+  function stepInStep({ inRange, wasInside, busy, available, eager = false, held = false }) {
+    if (held && wasInside) return { inside: true, start: false };
     if (!inRange) return { inside: false, start: false };
     if (wasInside) return { inside: true, start: false };
     if (busy) return { inside: false, start: false };

@@ -1051,7 +1051,8 @@
               wasInside: this._steppedIn.has(tile.id),
               busy: !!stepInStart || isTileRunningAnywhere(tile.id) || (flow?.state?.active?.size ?? 0) > 0 || !!flow?.arrivalPending?.(),
               available: isEventAvailable(tile, data),
-              eager: data.stepInEager
+              eager: data.stepInEager,
+              held: isTileRunningAnywhere(tile.id)
             });
             if (step.inside) this._steppedIn.add(tile.id);
             else this._steppedIn.delete(tile.id);
