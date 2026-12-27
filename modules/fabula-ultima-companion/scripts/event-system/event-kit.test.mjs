@@ -1569,5 +1569,28 @@ check("confirm: a new row has a question, Yes and No lists",
   check("time: describe", Logic.describeCondition({ kind: K.TIME, test: "weekday", values: "Suncrest, Crownday" }) === "Weekday is Suncrest or Crownday");
 }
 
+// Lane IN (Oni 12-27): a client whose map changed under a running event is still inside it until the GM
+// hands it over on the new map, so a step-in tile the party lands on waits (it started mid-opening before).
+{
+  Flow.state.carried.clear();   // events earlier checks left behind on a map change
+  const sid = "travelProbe";
+  Hooks.callAll("oniEventExecuteStart", { sceneId: "scene1", sourceId: sid });
+  const wasActive = Flow.state.active.has(sid);
+  Hooks.callAll("canvasTearDown");
+  const pendingAfterMove = Flow.arrivalPending() && !Flow.state.active.has(sid);
+  Hooks.callAll("oniEventExecuteStart", { sceneId: "scene1", sourceId: sid });
+  const handedOver = !Flow.arrivalPending() && Flow.state.active.has(sid);
+  Hooks.callAll("canvasTearDown");
+  Hooks.callAll("oniEventExecuteDone", { sourceId: sid });
+  const endedOnTheWay = !Flow.arrivalPending();
+  check("arrival: a running event dropped by a map change holds step-ins until it is handed over", wasActive && pendingAfterMove && handedOver);
+  check("arrival: an event that ends on the way frees the step-ins", endedOnTheWay);
+  Flow.begin("travelGM", "scene1", { flags: {} });
+  Flow.travel("travelGM");
+  const gmTravelling = Flow.arrivalPending();
+  Flow.end("travelGM");
+  check("arrival (GM): its own travelling event holds step-ins until it ends", gmTravelling && !Flow.arrivalPending());
+}
+
 console.log(fail ? `\n${fail} FAILED` : "\nall passed");
 process.exit(fail ? 1 : 0);

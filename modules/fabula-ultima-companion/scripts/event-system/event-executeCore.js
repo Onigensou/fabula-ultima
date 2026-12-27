@@ -81,6 +81,9 @@
   // A request no GM answers (the GM is reloading) stops counting as running
   // after this long, so the event can be asked for again.
   const REQUEST_ANSWER_MS = 20000;
+  // A step-in start that did not happen is tried again this often, this much later each time.
+  const STEP_IN_RETRIES = 3;
+  const STEP_IN_RETRY_MS = 2000;
   const unanswered = new Map();   // tileId -> timer
 
   function answered(tileId) {
@@ -853,6 +856,9 @@
     // (it replayed the inn welcome on every GM load, spreading the party).
     // Scene changes after that (doors, event travel) still count as arrivals.
     _seedInside: false,
+    // Step-ins whose start did not happen (refused, unanswered, not this client's to start):
+    // sourceId -> tries. The step is given back a few times so a later scan can start it.
+    _stepInRetry: new Map(),
     _activeCandidate: null,
     _activeTalkCandidate: null,
     _moveWatchTimer: null,
@@ -1037,7 +1043,7 @@
             const step = Logic.stepInStep({
               inRange: proximity.ok,
               wasInside: this._steppedIn.has(tile.id),
-              busy: !!stepInStart || isTileRunningAnywhere(tile.id) || (flow?.state?.active?.size ?? 0) > 0,
+              busy: !!stepInStart || isTileRunningAnywhere(tile.id) || (flow?.state?.active?.size ?? 0) > 0 || !!flow?.arrivalPending?.(),
               available: isEventAvailable(tile, data),
               eager: data.stepInEager
             });
@@ -1179,6 +1185,22 @@
       return result;
     },
 
+    // A step-in start that did not lead to a run gives its step back, so it is not lost while the
+    // party stands on the tile (Oni 12-27). A few tries, further apart each time; leaving the map clears it.
+    retryStepIn(tileId) {
+      const id = String(tileId || "");
+      if (!id || !this._steppedIn.has(id)) return;
+      const tries = (this._stepInRetry.get(id) ?? 0) + 1;
+      if (tries > STEP_IN_RETRIES) return;
+      this._stepInRetry.set(id, tries);
+      const sceneId = canvas?.scene?.id ?? null;
+      setTimeout(() => {
+        if ((canvas?.scene?.id ?? null) !== sceneId || isTileRunningAnywhere(id)) return;
+        this._steppedIn.delete(id);
+        this._queueScan("stepIn-retry");
+      }, STEP_IN_RETRY_MS * tries);
+    },
+
     async requestExecute(tileId) {
       const safeTileId = String(tileId || "");
 
@@ -1190,6 +1212,7 @@
           DBG.verboseLog(DEBUG_SCOPE, "requestExecute ignored: this user is not the main controller.", {
             tileId: safeTileId
           });
+          this.retryStepIn(safeTileId);
           return;
         }
 
@@ -1212,11 +1235,12 @@
         }
 
         if (game?.user?.isGM) {
-          await gmExecuteEventTile({
+          const result = await gmExecuteEventTile({
             sceneId,
             tileId: safeTileId,
             requesterId: game.user.id
           });
+          if (result && !result.ok && !["alreadyExecuting", "rowFailed", "exception"].includes(result.reason)) this.retryStepIn(safeTileId);
           releaseHold(safeTileId);
           this._queueScan("after-gm-execute");
           return;
@@ -1231,6 +1255,7 @@
         if (!emitted) {
           releaseHold(safeTileId);
           unmarkTileRunning(safeTileId);
+          this.retryStepIn(safeTileId);
           this._queueScan("requestExecuteEmitFailed");
           return;
         }
@@ -1242,6 +1267,7 @@
           unanswered.delete(safeTileId);
           releaseHold(safeTileId);
           unmarkTileRunning(safeTileId);
+          this.retryStepIn(safeTileId);
           this._queueScan("request-unanswered");
         }, REQUEST_ANSWER_MS));
       } catch (e) {
@@ -1312,6 +1338,7 @@
 
             const runningTileId = String(msg?.payload?.tileId || "");
             if (runningTileId) {
+              this._stepInRetry.delete(runningTileId);
               answered(runningTileId);
               markTileRunning(runningTileId);
               releaseHold(runningTileId);   // the event's own lock holds from here
@@ -1347,6 +1374,7 @@
               answered(erroredTileId);
               releaseHold(erroredTileId);
               unmarkTileRunning(erroredTileId);
+              if (msg?.payload?.requesterId === game.user?.id) this.retryStepIn(erroredTileId);
               announceExecution("done", msg?.payload?.sceneId, erroredTileId);
             }
 
@@ -1408,6 +1436,7 @@
       };
       const onCanvasReady = () => {
         this._steppedIn.clear();
+        this._stepInRetry.clear();
         this._queueScan("canvasReady");
       };
       // A switch flipped, a variable changed, a save was loaded.

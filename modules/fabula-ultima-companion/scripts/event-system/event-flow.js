@@ -74,6 +74,10 @@
   // However an event ends, or fails to, its lock does not outlive this.
   const LOCK_MAX_MS = 5 * 60 * 1000;
 
+  // How long a client waits, after its map changed under a running event, for the GM to hand that
+  // event over on the new map (Core.reannounce waits up to 8 s for every player to draw it).
+  const CARRY_WAIT_MS = 12000;
+
   // Presses closer together than this count as one (a held key, a double click).
   const PRESS_GAP_MS = 120;
 
@@ -84,6 +88,10 @@
     // Every client, events in progress on this scene:
     //   sourceId -> { locked, timer, gmUserId, held }
     active: new Map(),
+    // Every client, events in progress when this client's map changed: sourceId -> when.
+    // A travelling event (Change Scene, the opening's scene moves) comes back as active once the
+    // GM hands it over on the new map; until then this client is still inside it (arrivalPending).
+    carried: new Map(),
 
     // GM, what other clients may ask of the event this client runs: name -> fn
     requestHandlers: new Map(),
@@ -188,6 +196,7 @@
   }
 
   function setActive(sourceId, locked, gmUserId = null) {
+    state.carried.delete(sourceId);
     let entry = state.active.get(sourceId);
     if (!entry) {
       entry = { locked: false, timer: null, gmUserId: null, held: false };
@@ -245,7 +254,21 @@
   }
 
   function onExecuteDone({ sourceId } = {}) {
+    state.carried.delete(sourceId);
     endActive(sourceId);
+  }
+
+  // Is an event still on its way to this map? True on a player whose map changed under a running
+  // event until the GM hands it over (or it ends, or CARRY_WAIT_MS passes), and on the GM while one
+  // of its own events is travelling. A step-in tile the party lands on is not a step until then
+  // (Oni 12-27: on arrival the scan saw no event, so the R-SOUTH Main Quest tile and the inn welcome
+  // started mid-cutscene, found their gates still shut, and counted the step as used).
+  function arrivalPending() {
+    const now = Date.now();
+    for (const [id, at] of state.carried) if (now - at > CARRY_WAIT_MS) state.carried.delete(id);
+    if (state.carried.size) return true;
+    for (const run of state.running.values()) if (run.travelling) return true;
+    return false;
   }
 
   // ------------------------------------------------------------
@@ -810,6 +833,7 @@
     isLocalUserInteractor,
     isAutoStarter,
     isUserInteractor,
+    arrivalPending,
     eventStartsLocked,
 
     begin,
@@ -876,6 +900,10 @@
   // (whenOnStage).
   Hooks.on("canvasTearDown", () => {
     if (isSameSceneRedraw()) return;
+    const now = Date.now();
+    for (const sourceId of state.active.keys()) state.carried.set(sourceId, now);
+    // Nothing hands it over (it ended meanwhile, or it was not travelling): look again once the wait is over.
+    if (state.active.size) setTimeout(() => window.oni.EventSystem.Core?._queueScan?.("arrival-wait-over"), CARRY_WAIT_MS + 50);
     for (const sourceId of [...state.active.keys()]) endActive(sourceId);
     for (const run of state.running.values()) {
       if (run.travelling || !run.bubbleId) continue;
