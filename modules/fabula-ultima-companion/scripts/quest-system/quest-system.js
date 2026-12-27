@@ -49,6 +49,7 @@ const S = {
   rewards: new Map(),
   faces: [],
   queue: Promise.resolve(),
+  held: 0,             // hold(): a save load is replacing the flag
 };
 
 const GS = () => window.oni?.GameState ?? window.oni?.EventSystem?.GameState;
@@ -134,6 +135,31 @@ async function handle(p = {}) {
   });
   S.queue = run.catch(() => {});
   return run;
+}
+
+/**
+ * Hold the queue (a save load replacing the quest flag). Resolves, once every
+ * op queued before it has finished writing, to a release function; ops that
+ * arrive meanwhile wait and then read the state the holder wrote. Without it an
+ * op in flight during a load could write the old quest log back over the
+ * loaded one (QA2 12-27: an abandoned run's quests survived a load).
+ */
+function hold() {
+  let open;
+  const gate = new Promise((resolve) => { open = resolve; });
+  const reached = S.queue.then(() => {});
+  S.queue = S.queue.then(() => gate);
+  S.held = (S.held ?? 0) + 1;
+  let done = false;
+  const release = () => {
+    if (done) return;
+    done = true;
+    S.held -= 1;
+    open();
+    // a sweep skipped while held runs now, on the state the holder wrote
+    if (!S.held) sweepSoon();
+  };
+  return reached.then(() => release);
 }
 
 function broadcast(notices) {
@@ -261,6 +287,8 @@ function sweepSoon() {
   sweepTimer = setTimeout(sweep, 400);
 }
 async function sweep() {
+  // a load is replacing the quest flag: counts read now would be the old run's (release sweeps again)
+  if (S.held) return;
   const byQuest = new Map();
   for (const { id, rec, o } of openObjectives()) {
     const t = S.triggers.get(o.auto.type);
@@ -422,6 +450,8 @@ const API = {
   define: (def) => { const d = Core.normalizeDef(def); if (!d.id) throw new Error("define(): quest needs an id"); S.defined.set(d.id, d); rebuildDefs(); return d; },
   reloadContent: loadContent,
   sweep: () => sweep(),
+  // save system: hold quest writes while a load replaces the flag
+  hold,
 };
 
 Hooks.once("init", () => { globalThis.FU = globalThis.FU ?? {}; globalThis.FU.Quests = API; });
