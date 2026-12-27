@@ -260,12 +260,13 @@ function installGM(PT) {
   function readEvent() {
     try {
       const d = window.oni?.EventSystem?.Flow?.diagnose?.();
-      // Several events can run at once (a story event + a talk): the one whose row started last comes first.
+      // Several events can run at once (a story event + a talk): one showing a line comes first (a note is
+      // usually about what is on screen), then the one whose row started last.
       const running = (d?.running ?? []).map((r) => {
         const cur = current.get(String(r.sourceId)) ?? null;
         return { sourceId: r.sourceId, name: r.name ?? null, scene: r.scene ?? null, row: r.row ?? null, summary: r.summary ?? null,
           rowId: cur?.rowId ?? null, contentId: cur?.contentId ?? null, rowType: cur?.rowType ?? null, text: cur?.text ?? null, rowAt: cur?.at ?? null, held: r.held ?? 0, locked: !!r.locked };
-      }).sort((a, b) => String(b.rowAt ?? "").localeCompare(String(a.rowAt ?? "")));
+      }).sort((a, b) => (Number(!!b.text) - Number(!!a.text)) || String(b.rowAt ?? "").localeCompare(String(a.rowAt ?? "")));
       return { running, activeElsewhere: (d?.active ?? []).length - running.length > 0 };
     } catch { return null; }
   }
