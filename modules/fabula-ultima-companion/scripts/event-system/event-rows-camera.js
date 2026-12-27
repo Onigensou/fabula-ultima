@@ -303,15 +303,40 @@
 
   // A player's camera is also fenced in by the camera authority (every pan runs
   // through its clamp). A row that asked to go past the map's edge steps over
-  // that fence for its own pans only, one pan at a time.
+  // that fence for its own pans only, one pan at a time; and over Foundry's
+  // zoom limit, so the close-up is as close as the row says.
   function applyView(v) {
-    const fence = view?.loose === true ? globalThis.FUCompanion?.api?.cameraAuthority : null;
+    const loose = view?.loose === true;
+    const fence = loose ? globalThis.FUCompanion?.api?.cameraAuthority : null;
     const open = typeof fence?.suspend === "function" && typeof fence?.resume === "function";
+    const zoom = loose ? globalThis.CONFIG?.Canvas : null;
+    const maxZoom = zoom?.maxZoom;
     if (open) fence.suspend();
+    if (maxZoom < v.scale) zoom.maxZoom = v.scale;
     try { canvas.pan(framed(v)); } catch (_) {
     } finally {
+      if (maxZoom < v.scale) zoom.maxZoom = maxZoom;
       if (open) fence.resume();
     }
+  }
+
+  // Past the map's edge (true) or held by it again (false). What shows beside
+  // the map is black meanwhile, like the bars, not the scene's flat grey.
+  function setLoose(on, { sceneGone = false } = {}) {
+    if (!view || (view.loose === true) === on) return;
+    view.loose = on;
+    try {
+      const back = canvas.app.renderer.background;
+      if (on) {
+        view.outside = { back: back.color, primary: canvas.primary._backgroundColor };
+        back.color = 0x000000;
+        canvas.primary._backgroundColor = [0, 0, 0];
+      } else if (view.outside && !sceneGone) {
+        // A new scene has set its own colours already.
+        back.color = view.outside.back;
+        canvas.primary._backgroundColor = view.outside.primary;
+      }
+    } catch (_) { /* no renderer: only the colour is lost */ }
   }
 
   // While a framed row has the camera, the view stays on the image.
@@ -419,6 +444,7 @@
 
     const finish = () => {
       stopGlide();
+      setLoose(false, { sceneGone });
       view = null;
       followRuntime()?.releaseCamera?.(HOLD_ID);
     };
@@ -460,10 +486,10 @@
     takeCamera(info.sourceId);
     const pastEdge = data.zoomFrame === true && data.pastEdge === true;
     const back = view.loose === true;      // the camera is, or may still be, past the edge
-    if (pastEdge) view.loose = true;
+    if (pastEdge) setLoose(true);
     view.framed = data.zoomFrame === true && !pastEdge;
     if (data.mode === "token" && data.follow === true) {
-      if (!pastEdge) view.loose = false;
+      if (!pastEdge) setLoose(false);
       followToken(data, durationMs);
       return;
     }
@@ -473,10 +499,10 @@
       // (held from the first frame, the picture would jump to the edge).
       target = framed(target);
       view.framed = false;
-      glideTo(target, durationMs, () => { if (view) { view.framed = true; view.loose = false; } }, data.motion);
+      glideTo(target, durationMs, () => { if (view) { view.framed = true; setLoose(false); } }, data.motion);
       return;
     }
-    glideTo(target, durationMs, back && !pastEdge ? () => { if (view) view.loose = false; } : null, data.motion);
+    glideTo(target, durationMs, back && !pastEdge ? () => setLoose(false) : null, data.motion);
   });
 
   // ------------------------------------------------------------
