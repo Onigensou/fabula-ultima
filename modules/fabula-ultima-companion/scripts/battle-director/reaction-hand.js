@@ -809,7 +809,7 @@ function useCard(key) {
   const c = hand.cards.get(key);
   if (!c || c.leaving || c.held || c.state !== "live") return;
   if (isStandaloneKey(key)) {
-    const sa = _standalone;
+    const sa = windowFor(key);
     const cand = sa?.byKey.get(key);
     if (!sa || sa.done || !cand) return;
     sa.done = true;   // one answer per window; the rest of the hand folds away
@@ -983,10 +983,16 @@ function togglePass() {
   const live = cards.filter(([, c]) => c.state === "live");
   const answerable = live.filter(([, c]) => c.gating && !c.held);
   if (answerable.length) {
-    const sa = _standalone;
-    if (sa && !sa.done && typeof sa.onPass === "function" && answerable.some(([key]) => isStandaloneKey(key))) {
+    // Every open window with a card still to answer is passed (one Pass answers
+    // the whole hand, whichever of your heroes the cards belong to).
+    const passed = new Set();
+    for (const [key] of answerable) {
+      if (!isStandaloneKey(key)) continue;
+      const sa = windowFor(key);
+      if (!sa || sa.done || passed.has(sa) || typeof sa.onPass !== "function") continue;
+      passed.add(sa);
       sa.done = true;
-      try { sa.onPass?.(); } catch (e) { console.warn(TAG, "standalone onPass threw", e); }
+      try { sa.onPass(); } catch (e) { console.warn(TAG, "standalone onPass threw", e); }
     }
     answerable.filter(([key]) => !isStandaloneKey(key))
       .forEach(([key], i) => setTimeout(() => { clickPill(pillFor(key), "skip"); schedule(); }, i * PASS_STAGGER_MS));
@@ -1021,11 +1027,19 @@ function onKey(ev) {
 }
 
 // ── standalone windows (outside an action card) ─────────────────────────────
-// One window at a time per client: the reaction-menu instance for your own
-// character. Records use the pill-record shape so syncHand deals them the same.
-let _standalone = null;   // { records, byKey, onPick, onPass, done, targetRect }
+// One window per reaction-menu instance (one per reactor). A player who runs
+// several heroes can have several open at once (Start of Conflict / Round ask
+// every hero in parallel): they share the hand, and each answers its own window.
+// A single slot here made a second window wipe the first one's cards while the
+// host still waited on it. Records use the pill-record shape so syncHand deals
+// them the same.
+const _windows = new Set();   // { records, byKey, onPick, onPass, done }
 const SA_PREFIX = "sa:";
 const isStandaloneKey = (key) => String(key).startsWith(SA_PREFIX);
+function windowFor(key) {
+  for (const sa of _windows) if (!sa.done && sa.byKey.has(key)) return sa;
+  return null;
+}
 
 /**
  * Deal a standalone reaction window into the hand. Returns a ReactionMenu
@@ -1041,6 +1055,10 @@ export function mountHandReaction({ candidates, onPick, onPass, label = "Reactio
   if (game.user?.isGM || getClientOption("reactionUi") !== "card") return null;
   if (!myUnit() && typeof fallback !== "function") return null;
   const reactorUuid = token?.actor?.uuid ?? "";
+  // Another of your heroes (not the plate's): the card says whose it is.
+  const reactorId = token?.actor?.id ?? token?.document?.actorId ?? null;
+  const plateId = myUnit()?.dataset.actorId ?? game.user?.character?.id ?? null;
+  const whose = reactorId && plateId && reactorId !== plateId ? (token?.name || token?.actor?.name || "") : "";
   const live = (candidates ?? []).filter((c) => c && c.mode !== "on");
   if (!live.length) return null;
   const sa = { records: [], byKey: new Map(), onPick, onPass, done: false };
@@ -1056,21 +1074,21 @@ export function mountHandReaction({ candidates, onPick, onPass, label = "Reactio
         owner: game.user?.id ?? "", mine: true, reactorUuid,
         name: c.carrierName ?? "Reaction", icon: c.carrierImg ?? "", desc: c.carrierDescription ?? "",
         from: c.carrierFrom ?? null, target: c.carrierTarget,
-        type: `Reaction · ${label}`, reason: why ? String(why) : "", state: why ? "off" : "live",
+        type: `${whose || "Reaction"} · ${label}`, reason: why ? String(why) : "", state: why ? "off" : "live",
       };
     });
   };
   build(disabledLabels);
-  _standalone = sa;
+  _windows.add(sa);
   let fb = null;   // the old UI, when the plate never came
   if (!myUnit()) {
     const t0 = Date.now();
     const wait = setInterval(() => {
-      if (_standalone !== sa) { clearInterval(wait); return; }
+      if (!_windows.has(sa)) { clearInterval(wait); return; }
       if (myUnit()) { clearInterval(wait); schedule(); return; }
       if (Date.now() - t0 < PLATE_WAIT_MS) return;
       clearInterval(wait);
-      _standalone = null;
+      _windows.delete(sa);
       console.warn(TAG, `no plate after ${PLATE_WAIT_MS} ms — "${label}" opens in the old UI`);
       try { fb = fallback() ?? null; } catch (e) { console.warn(TAG, "fallback threw", e); }
     }, 150);
@@ -1080,7 +1098,7 @@ export function mountHandReaction({ candidates, onPick, onPass, label = "Reactio
     root: null,
     cleanup() {
       if (fb) { try { fb.cleanup?.(); } catch {} return; }
-      if (_standalone === sa) _standalone = null;
+      _windows.delete(sa);
       schedule();
     },
     updateDisabledLabels(next) {
@@ -1092,9 +1110,12 @@ export function mountHandReaction({ candidates, onPick, onPass, label = "Reactio
 }
 
 function standaloneRecords() {
-  const sa = _standalone;
-  if (!sa || sa.done) return [];
-  return sa.records;
+  const out = [], seen = new Set();
+  for (const sa of _windows) {
+    if (sa.done) continue;
+    for (const r of sa.records) if (!seen.has(r.key)) { seen.add(r.key); out.push(r); }
+  }
+  return out;
 }
 
 // ── allies: glow, small cards, Passed / Done ─────────────────────────────────
@@ -1237,7 +1258,7 @@ function sync() {
   if (!active) { teardown(); return; }
   const sa = standaloneRecords();
   if (!w) {
-    if (_standalone) {
+    if (_windows.size) {
       clearTimeout(_closeT); _closeT = null;
       try { syncHand(sa, null); } catch (e) { console.warn(TAG, "hand sync failed", e); }
       return;
@@ -1292,7 +1313,7 @@ Hooks.once("ready", () => {
   window.addEventListener("keydown", onKey);
   // The HUD rebuilds on its own schedule (resize, roster changes); a slow
   // heartbeat re-attaches the hand and ally marks to whatever is current.
-  setInterval(() => { if (document.getElementById(MIRROR_ROOT_ID) || hand.clip || _standalone) schedule(); }, 1000);
+  setInterval(() => { if (document.getElementById(MIRROR_ROOT_ID) || hand.clip || _windows.size) schedule(); }, 1000);
   schedule();
 });
 
