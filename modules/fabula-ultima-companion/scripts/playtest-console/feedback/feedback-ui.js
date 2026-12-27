@@ -12,7 +12,7 @@
 
 const NOTE_ID = "oni-pt-note";
 const STYLE_ID = "oni-pt-feedback-style";
-const LS_WITH_SAVE = "oni.playtest.fb.withSave";
+// (LS key "oni.playtest.fb.withSave" retired 12-27: the attach-save tick is no longer remembered)
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const notify = (kind, msg) => globalThis.ui?.notifications?.[kind]?.(msg);
@@ -98,7 +98,9 @@ export function installUI(GM, FB) {
 
     const el = document.createElement("div");
     el.id = NOTE_ID;
-    const withSave = (() => { try { return localStorage.getItem(LS_WITH_SAVE) === "1"; } catch { return false; } })();
+    // Unticked on every note (PT-QA 12-27): each attached save is ~12 MB and Foundry clients cannot delete files,
+    // so a remembered tick would fill the feedback folder with no way to prune it from the game.
+    const withSave = false;
     const where = [context.scene?.name, context.time?.label].filter(Boolean).join(" · ") || "—";
     const evText = ev ? `${ev.name ?? ev.sourceId} · row ${ev.row ?? "?"}${ev.contentId ? ` · ${ev.contentId}` : ev.rowId ? ` · row ${ev.rowId}` : ""}` : "no event running";
     el.innerHTML = `
@@ -155,7 +157,6 @@ export function installUI(GM, FB) {
       for (const b of el.querySelectorAll("button")) b.disabled = true;
       el.querySelector('[data-f="msg"]').textContent = "Saving…";
       const ws = el.querySelector('[data-f="withSave"]').checked;
-      try { localStorage.setItem(LS_WITH_SAVE, ws ? "1" : "0"); } catch { /* private mode */ }
       const gm = await caps.gm;
       const player = caps.player ? await caps.player : null;
       const r = await GM.saveNote({
