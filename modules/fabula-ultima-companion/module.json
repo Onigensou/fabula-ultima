@@ -713,6 +713,7 @@
     "scripts/playtest-console/feedback/playtest-feedback.js",
     "scripts/playtest-console/checkpoints/pt-b-checkpoints.js",
     "scripts/playtest-console/story/playtest-story.js",
+    "scripts/playtest-console/where-next/playtest-where-next.js",
     "scripts/playtest-console/pt-d/pt-d.js"
   ],
   "styles": [
