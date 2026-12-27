@@ -75,6 +75,21 @@
   const MSG_EXECUTE_START = "ONI_EVENT_EXECUTE_START_V1";
   const MSG_EXECUTE_DONE = C.MSG_EVENT_EXECUTE_DONE || "ONI_EVENT_EXECUTE_DONE_V1";
   const MSG_EXECUTE_ERROR = C.MSG_EVENT_EXECUTE_ERROR || "ONI_EVENT_EXECUTE_ERROR_V1";
+  // GM -> every client: an event cut off by a GM reload may start again
+  // (event-recovery.js): forget that the party stands in it.
+  const MSG_REARM = "ONI_EVENT_REARM_V1";
+  // A request no GM answers (the GM is reloading) stops counting as running
+  // after this long, so the event can be asked for again.
+  const REQUEST_ANSWER_MS = 20000;
+  const unanswered = new Map();   // tileId -> timer
+
+  function answered(tileId) {
+    const id = String(tileId || "");
+    const timer = unanswered.get(id);
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    unanswered.delete(id);
+  }
 
   const FALLBACK_DEBUG = {
     log: (...args) => console.log(`[ONI][EventSystem][${DEBUG_SCOPE}]`, ...args),
@@ -452,12 +467,20 @@
     return tokens.find(t => t?.actor && party.includes(t.actor.id) && t.actor.testUserPermission?.(user, "OWNER")) ?? null;
   }
 
+  //   resume       { rows, stageId, carry } (event-recovery.js "Continue from the
+  //                GM pause"): run these rows, the rest of a run a GM reload cut
+  //                off, on the scene it had reached. Skips the hidden,
+  //                availability and range gates (the event was already under
+  //                way); its end counts as the event's end.
   async function gmExecuteEventTile({ sceneId, tileId, requesterId }, opts = {}) {
     const preset = opts?.preset === true;
+    const resume = !preset && Array.isArray(opts?.resume?.rows) ? opts.resume : null;
     const onRowResult = typeof opts?.onRowResult === "function" ? opts.onRowResult : null;
     const safeTileId = String(tileId || "");
     const safeSceneId = String(sceneId || "");
-    const playSceneId = preset && opts?.playSceneId ? String(opts.playSceneId) : safeSceneId;
+    const playSceneId = (preset && opts?.playSceneId) ? String(opts.playSceneId)
+      : (resume?.stageId ? String(resume.stageId) : safeSceneId);
+    const Recovery = preset ? null : (window.oni.EventSystem.Recovery ?? null);
 
     const grouped = !!DBG.group?.(DEBUG_SCOPE, `GM Execute Tile [${safeTileId}]`, true);
     // Only a run this call started may be cleaned up on the way out. A refusal
@@ -482,7 +505,7 @@
         return { ok: false, reason: "tileNotFound", tileId: safeTileId };
       }
 
-      if (tileDoc.hidden && !preset) {
+      if (tileDoc.hidden && !preset && !resume) {
         DBG.warn(DEBUG_SCOPE, "Execution blocked because tile is hidden.", { tileId: safeTileId });
         return { ok: false, reason: "tileHidden", tileId: safeTileId };
       }
@@ -499,9 +522,15 @@
         return { ok: false, reason: "noEventRows", tileId: safeTileId };
       }
 
-      if (!preset && !isEventAvailable(tileDoc, data)) {
+      if (!preset && !resume && !isEventAvailable(tileDoc, data)) {
         DBG.warn(DEBUG_SCOPE, "Execution blocked because the event is not available.", { tileId: safeTileId });
         return { ok: false, reason: "notAvailable", tileId: safeTileId };
+      }
+
+      // Cut off by a GM reload and waiting for the GM's answer (event-recovery.js).
+      if (!resume && Recovery?.blocks?.(safeTileId)) {
+        DBG.warn(DEBUG_SCOPE, "Execution blocked: the GM has not answered for this event's interrupted run.", { tileId: safeTileId });
+        return { ok: false, reason: "recoveryPending", tileId: safeTileId };
       }
 
       if (gmActiveExecutions.has(safeTileId)) {
@@ -535,7 +564,7 @@
         DBG.warn(DEBUG_SCOPE, "Execution blocked: GM-only event requested by a player.", { tileId: safeTileId, requesterId });
         return { ok: false, reason: "gmOnly", tileId: safeTileId };
       }
-      if (!stepIn && !preset) {
+      if (!stepIn && !preset && !resume) {
         const proximity = await checkProximityForTile(tileDoc, partyToken, null);
         if (!proximity.ok) {
           DBG.warn(DEBUG_SCOPE, "Execution blocked by proximity check.", {
@@ -559,12 +588,15 @@
         try { cancel = (await playtest.before("event", { sceneId: playSceneId, sourceId: safeTileId, doc: tileDoc, data, preset })) === false; } catch (_) {}
         if (cancel) return { ok: false, reason: "playtestStale", tileId: safeTileId };
       }
+      // A small note of what the event can change, kept in this GM's browser
+      // until it ends (event-recovery.js): a GM reload halfway can be undone.
+      Recovery?.begin?.({ sceneId: safeSceneId, playSceneId, sourceId: safeTileId, doc: tileDoc, data, carry: resume?.carry ?? null });
       markTileRunning(safeTileId);
       // Sockets do not echo, so the GM running it never gets its own "start":
       // take this event's "!" off this GM's screen here, as other clients do.
       window.oni.EventSystem.Core?.hideRunningCandidate?.(safeTileId);
       // Stepped in on arrival: the other players may still be drawing the map.
-      if (stepIn) await waitForPlayersOnScene(playSceneId);
+      if (stepIn || resume) await waitForPlayersOnScene(playSceneId);
       window.oni.EventSystem.Flow?.begin(safeTileId, playSceneId, tileDoc);
 
       emitSocketMessage(MSG_EXECUTE_START, {
@@ -595,9 +627,19 @@
 
       const flow = window.oni.EventSystem.Flow;
 
+      // The lists being run, top to bottom, and the row each is on: at a GM
+      // pause, what is still to come is a place to carry on from after a GM
+      // reload (event-recovery.js). Child lists run awaited, so a stack holds.
+      const frames = [];
+
       // One list of rows, top to bottom. A row that owns child lists (a
       // choice, a condition) runs the one it picks through context.runRows.
-      const runList = (rows) => Logic.runRows(rows, {
+      const runList = async (rows) => {
+        const frame = { rows, index: -1 };
+        frames.push(frame);
+        try { return await runFrame(rows, frame); } finally { frames.pop(); }
+      };
+      const runFrame = (rows, frame) => Logic.runRows(rows, {
         aborted: () => !!flow?.isAborted?.(safeTileId),
         isCritical: (row) => EventRegistry.peek(row?.type)?.critical === true,
 
@@ -612,6 +654,7 @@
 
         execute: async (row, index, total, next) => {
           const def = EventRegistry.peek(row?.type);
+          frame.index = index;
 
           // Rows act on the GM's canvas: with the GM viewing another scene,
           // the event waits here for them (rows marked offStage need no canvas).
@@ -637,6 +680,12 @@
           // Playtest Console fast-forward (Mistilteinn GM only; absent anywhere
           // else): true at once unless it holds the event before a battle or
           // scene change; false = the event was ended meanwhile.
+          if (Recovery?.isRestartRow?.(row)) {
+            try {
+              Recovery.restartPoint(safeTileId, Recovery.continuationOf(frames), flow?.stageOf?.(safeTileId) ?? playSceneId, def?.label ?? "");
+            } catch (e) { DBG.warn(DEBUG_SCOPE, "Could not note the restart point.", e); }
+          }
+
           const ptGate = window.oni?.PlaytestHooks?.beforeRow?.(safeTileId, row, def);
           if (ptGate !== undefined && ptGate !== true && !(await ptGate)) {
             return { ok: true, stop: true, aborted: true };
@@ -659,9 +708,12 @@
         }
       });
 
-      const outcome = await runList(data.eventRows);
+      const outcome = await runList(resume ? normalizeEventRows(resume.rows) : data.eventRows);
+      // Read before the run is cleared below: End (the GM) or a time limit.
+      const endReason = outcome?.aborted ? (flow?.abortReason?.(safeTileId) ?? "end") : null;
 
       if (!outcome?.ok) {
+        Recovery?.finish?.(safeTileId, { outcome: "done" });
         DBG.warn(DEBUG_SCOPE, "Sequence stopped because a row failed.", {
           tileId: safeTileId,
           outcome
@@ -692,6 +744,7 @@
         && Logic.usesRunMemory(data.eventRows, data, (type) => EventRegistry.peek(type))) {
         await state.markRun(safeSceneId, safeTileId);
       }
+      Recovery?.finish?.(safeTileId, outcome.aborted ? { outcome: "ended", reason: endReason } : { outcome: "done" });
 
       DBG.log(DEBUG_SCOPE, "Event sequence finished.", {
         tileId: safeTileId,
@@ -714,6 +767,7 @@
       };
     } catch (e) {
       DBG.error(DEBUG_SCOPE, "GM execution failed.", e);
+      if (started) Recovery?.finish?.(safeTileId, { outcome: "done" });
 
       emitSocketMessage(MSG_EXECUTE_ERROR, {
         sceneId: playSceneId,
@@ -1089,6 +1143,36 @@
       this._queueScan("forceEndLocal");
     },
 
+    // An event cut off by a GM reload may start again here: the party no
+    // longer counts as standing in it, nothing counts it as running. Only for
+    // the event event-recovery.js names (never a blanket reset).
+    rearmLocal(sourceId) {
+      const id = String(sourceId || "");
+      if (!id) return;
+      this._steppedIn.delete(id);
+      answered(id);
+      releaseHold(id);
+      if (!gmActiveExecutions.has(id)) unmarkTileRunning(id);
+      this._queueScan("rearm");
+    },
+
+    // GM: re-arm it on every client, this one included.
+    rearm(sourceId, sceneId = null) {
+      const id = String(sourceId || "");
+      if (!id || !game.user?.isGM) return;
+      this.rearmLocal(id);
+      emitSocketMessage(MSG_REARM, { sourceId: id, sceneId: sceneId ? String(sceneId) : null, userId: game.user.id });
+    },
+
+    // GM: carry an interrupted event on from its GM pause (event-recovery.js).
+    async resume({ sceneId, tileId, rows, stageId = null, carry = null } = {}) {
+      if (!game.user?.isGM) return { ok: false, reason: "notGM" };
+      const id = String(tileId || "");
+      const result = await gmExecuteEventTile({ sceneId, tileId: id, requesterId: game.user.id }, { resume: { rows, stageId, carry } });
+      this._queueScan("after-resume");
+      return result;
+    },
+
     async requestExecute(tileId) {
       const safeTileId = String(tileId || "");
 
@@ -1142,7 +1226,18 @@
           releaseHold(safeTileId);
           unmarkTileRunning(safeTileId);
           this._queueScan("requestExecuteEmitFailed");
+          return;
         }
+
+        // No GM answers while the GM page reloads: without this the event
+        // counted as running here until this page reloaded too (QS-8).
+        answered(safeTileId);
+        unanswered.set(safeTileId, setTimeout(() => {
+          unanswered.delete(safeTileId);
+          releaseHold(safeTileId);
+          unmarkTileRunning(safeTileId);
+          this._queueScan("request-unanswered");
+        }, REQUEST_ANSWER_MS));
       } catch (e) {
         releaseHold(safeTileId);
         unmarkTileRunning(safeTileId);
@@ -1211,6 +1306,7 @@
 
             const runningTileId = String(msg?.payload?.tileId || "");
             if (runningTileId) {
+              answered(runningTileId);
               markTileRunning(runningTileId);
               releaseHold(runningTileId);   // the event's own lock holds from here
               announceExecution("start", msg?.payload?.sceneId, runningTileId, msg?.payload?.gmUserId ?? null);
@@ -1227,6 +1323,7 @@
 
             const finishedTileId = String(msg?.payload?.tileId || "");
             if (finishedTileId) {
+              answered(finishedTileId);
               releaseHold(finishedTileId);
               unmarkTileRunning(finishedTileId);
               announceExecution("done", msg?.payload?.sceneId, finishedTileId);
@@ -1241,12 +1338,20 @@
 
             const erroredTileId = String(msg?.payload?.tileId || "");
             if (erroredTileId) {
+              answered(erroredTileId);
               releaseHold(erroredTileId);
               unmarkTileRunning(erroredTileId);
               announceExecution("done", msg?.payload?.sceneId, erroredTileId);
             }
 
             this._queueScan("after-execute-error");
+            return;
+          }
+
+          if (msg.type === MSG_REARM) {
+            const sender = game.users?.get(msg?.payload?.userId ?? "");
+            if (!sender?.isGM) return;
+            this.rearmLocal(msg?.payload?.sourceId);
             return;
           }
         } catch (e) {

@@ -277,6 +277,13 @@
     return endHidden.has(String(sourceId || ""));
   }
 
+  // A GM-only note of another kind in the same corner (event-recovery.js:
+  // an interrupted event, an event ended early). The caller removes it.
+  function notice(el) {
+    if (!game.user?.isGM || !el) return;
+    root().appendChild(el);
+  }
+
   Hooks.on("oniEventExecuteStart", ({ sceneId, sourceId } = {}) => {
     if (!sourceId || !canvas?.scene || sceneId !== canvas.scene.id) return;
     add(sourceId);
@@ -303,7 +310,8 @@
     installed: true,
     setPanel,
     setEndHidden,
-    isEndHidden
+    isEndHidden,
+    notice
   };
 
   console.debug(INSTALL_TAG, "Installed. API: window.oni.EventSystem.GmChip");

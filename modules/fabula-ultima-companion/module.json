@@ -398,6 +398,7 @@
     "scripts/event-system/event-configUI.js",
     "scripts/event-system/event-runtimeUI.js",
     "scripts/event-system/event-executeCore.js",
+    "scripts/event-system/event-recovery.js",
     "scripts/event-system/event-bootstrap.js",
     "scripts/event-system/pose-spots/pose-spot-core.js",
     "scripts/event-system/pose-spots/pose-spot-config.js",
