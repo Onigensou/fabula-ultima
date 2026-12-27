@@ -243,7 +243,7 @@ function installGM(PT) {
       if (!t) return null;
       const x = Math.round(t.document.x), y = Math.round(t.document.y);
       let cell = null;
-      try { const o = canvas.grid.getOffset({ x, y }); cell = { i: o.i, j: o.j }; } catch { /* gridless */ }
+      try { if (canvas.grid?.type !== CONST.GRID_TYPES.GRIDLESS) { const o = canvas.grid.getOffset({ x, y }); cell = { i: o.i, j: o.j }; } } catch { /* no grid */ }
       return { name: t.document.name ?? null, x, y, cell };
     } catch { return null; }
   }
@@ -260,11 +260,12 @@ function installGM(PT) {
   function readEvent() {
     try {
       const d = window.oni?.EventSystem?.Flow?.diagnose?.();
+      // Several events can run at once (a story event + a talk): the one whose row started last comes first.
       const running = (d?.running ?? []).map((r) => {
         const cur = current.get(String(r.sourceId)) ?? null;
         return { sourceId: r.sourceId, name: r.name ?? null, scene: r.scene ?? null, row: r.row ?? null, summary: r.summary ?? null,
-          rowId: cur?.rowId ?? null, contentId: cur?.contentId ?? null, rowType: cur?.rowType ?? null, held: r.held ?? 0, locked: !!r.locked };
-      });
+          rowId: cur?.rowId ?? null, contentId: cur?.contentId ?? null, rowType: cur?.rowType ?? null, text: cur?.text ?? null, rowAt: cur?.at ?? null, held: r.held ?? 0, locked: !!r.locked };
+      }).sort((a, b) => String(b.rowAt ?? "").localeCompare(String(a.rowAt ?? "")));
       return { running, activeElsewhere: (d?.active ?? []).length - running.length > 0 };
     } catch { return null; }
   }

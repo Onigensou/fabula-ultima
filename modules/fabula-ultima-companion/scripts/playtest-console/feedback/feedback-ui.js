@@ -42,9 +42,9 @@ function ensureStyle() {
 #oni-playtest-console .ptc-sel .pt-muted{margin-bottom:4px}
 #oni-playtest-console select.ptc-select{background:#30343c;color:#e4e6eb;border:1px solid #5a606c;border-radius:4px;height:22px;max-width:190px}
 #oni-playtest-console .ptc-path{font:11px/1.3 Consolas,monospace;word-break:break-all;color:#c8e1ff}
-#${NOTE_ID}{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:120;width:480px;background:#1d1f24;color:#e4e6eb;
+#${NOTE_ID}{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:100050;width:480px;background:#1d1f24;color:#e4e6eb;
   border:1px solid #6ea8fe;border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.6);font:12px/1.4 "Signika","Segoe UI",sans-serif;pointer-events:auto}
-#${NOTE_ID} .h{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#28466e;border-radius:6px 6px 0 0;font-weight:700}
+#${NOTE_ID} .h{display:flex;gap:6px;align-items:center;padding:5px 8px;background:#28466e;border-radius:6px 6px 0 0;font-weight:700;cursor:move;user-select:none}
 #${NOTE_ID} .h .grow{flex:1}
 #${NOTE_ID} .b{padding:8px;display:flex;flex-direction:column;gap:6px}
 #${NOTE_ID} .meta{color:#8b93a1;font-size:11px}
@@ -119,6 +119,13 @@ export function installUI(GM, FB) {
         <div class="row"><span class="grow err" data-f="msg"></span><button type="button" data-act="cancel">Cancel</button><button type="button" class="primary" data-act="save">Save note</button></div>
       </div>`;
     el.addEventListener("pointerdown", (e) => e.stopPropagation());
+    // Drag by the title bar (the box sits above the game's dialogue boxes; move it off a line to read it).
+    el.querySelector(".h").addEventListener("pointerdown", (e) => {
+      const r = el.getBoundingClientRect(); const dx = e.clientX - r.left, dy = e.clientY - r.top;
+      const move = (m) => Object.assign(el.style, { left: `${Math.max(0, Math.min(window.innerWidth - 80, m.clientX - dx))}px`, top: `${Math.max(0, Math.min(window.innerHeight - 40, m.clientY - dy))}px`, transform: "none" });
+      const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    });
     document.body.appendChild(el);
     const box = { el, urls: [], caps, saving: false };
     S.box = box;
