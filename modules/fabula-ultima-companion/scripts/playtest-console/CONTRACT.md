@@ -149,3 +149,30 @@ keep the state and end the playtest.
 
 `PT.version === 1`. Additive changes keep the number; anything that breaks a
 call above bumps it and is announced to the lanes first.
+
+## 8. Engine hook points (PT-D extension)
+
+The shared engine reads ONE object, `window.oni.PlaytestHooks`, at a few
+places. PT-D (`pt-d/pt-d.js`) creates it, frozen, inside `oniPlaytestReady`,
+so it exists only on a Mistilteinn GM client with the console. Anywhere else
+it is `undefined` and every site below is skipped (same values, same objects,
+no extra `await`); with the console loaded but playtest mode off (or speed
+Normal) every function returns its input unchanged and `beforeRow` returns
+`true` synchronously (`pt-d/pt-d-engine.test.mjs` runs the real
+event-flow.js / event-client.js both ways).
+
+| Site | Hook | Effect when paced |
+|---|---|---|
+| event-flow.js `wait()` | `waitMs(sourceId, ms) → ms` | timed waits count faster |
+| event-flow.js `setActiveBubble()` | `onLine(sourceId, bubbleId)` | the GM completes / closes the line via `FU.DialogUI.control` |
+| event-client.js `run()` | `clientData(kind, data) → data` | shorter `camera.pan` / `screen.effect` / `bgm.fade` for every client (a copy; the caller's object is untouched) |
+| event-showText-execute.js, event-rows-float.js | `line({ speed, pace }) → { speed, pace }` | the line's typing speed goes out with it |
+| event-executeCore.js row loop | `beforeRow(sourceId, row, def) → true \| Promise<boolean>` | holds before battle / scene change / sleep / credits; `false` = ended meanwhile |
+| dp-random-battle.js `resolveLanding()` | `encountersOff() → boolean` | random rolls and travel danger miss; fixed battles still happen |
+| time-system/field-monsters.js `tick()` | `encountersOff()` | field monsters stand still |
+
+Other lanes: add a function to this object only through PT-D's installer
+(one owner), and never read it from a player-reachable code path that
+sends anything over a socket. `event-gmChip.js` also gained a read-only
+`GmChip.isEndHidden(sourceId)` (the console's Emergency End respects a GM
+pause that hides End).
