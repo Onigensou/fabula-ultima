@@ -13,6 +13,9 @@
 //     aspect   CSS aspect-ratio of the screenshot box (default "16 / 9")
 //     closeKeys extra key codes that close it (Conflict Event uses KeyI)
 //     textOnly  true = no screenshot box at all (Mistilteinn's battle tutorial cards)
+//     spotlight a HUD id or CSS selector (or a list) outlined while the card is up; a
+//               page's own `spotlight` wins (tutorial-spotlight.js). Rule (Oni 12-27):
+//               the card that first introduces a HUD element spotlights it.
 //     onClose(reason)   "done" (Next on the last page) | "closed" (X, Esc,
 //                        a click on the dim, right-click) | "replaced" | "forced"
 //   closeTutorialPanel({ silent, reason })   isTutorialPanelOpen()
@@ -24,6 +27,7 @@
 
 import { playSfx, preloadSfx } from "../battle-director/director-sfx.js";
 import { hudScale } from "../battle-director/director-player-hud.js";
+import { attachSpotlight, spotlightFor } from "./tutorial-spotlight.js";
 
 const VEIL_ID = "fu-tut-veil";
 const STYLE_ID = "fu-tut-style";
@@ -31,7 +35,7 @@ const SOUND_BASE = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/
 export const TUTORIAL_SFX = { open: SOUND_BASE + "BattleCursor_3.wav", nav: SOUND_BASE + "BattleCursor_4.wav", volume: 0.5 };
 export const TUTORIAL_SIGIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M12 4.2 13.7 10.3 19.8 12 13.7 13.7 12 19.8 10.3 13.7 4.2 12 10.3 10.3z"/></svg>';
 
-const S = { open: false, page: 0, cfg: null, decoded: new Map(), sfxLoaded: false };
+const S = { open: false, page: 0, cfg: null, decoded: new Map(), sfxLoaded: false, spot: null };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
 /** Page text: plain text, with **bold** marking the words to highlight. */
@@ -51,14 +55,14 @@ export function preloadTutorialImages(pages) {
 }
 
 /** Open the card. Returns false if there is nothing to show. */
-export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#b3261e", pages = [], aspect = "16 / 9", closeKeys = [], onClose = null, textOnly = false } = {}) {
+export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#b3261e", pages = [], aspect = "16 / 9", closeKeys = [], onClose = null, textOnly = false, spotlight = null } = {}) {
   pages = (pages ?? []).filter((p) => p && (p.text || p.image));
   if (!pages.length) return false;
   if (S.open) closeTutorialPanel({ silent: true, reason: "replaced" });
   ensureStyle();
   if (!S.sfxLoaded) { S.sfxLoaded = true; preloadSfx([TUTORIAL_SFX.open, TUTORIAL_SFX.nav]).catch(() => {}); }
   preloadTutorialImages(pages);
-  S.cfg = { kicker, title, accent, pages, aspect, closeKeys, onClose };
+  S.cfg = { kicker, title, accent, pages, aspect, closeKeys, onClose, spotlight };
   S.open = true;
   S.page = 0;
   const veil = document.createElement("div");
@@ -83,6 +87,8 @@ export function openTutorialPanel({ kicker = "Tutorial", title = "", accent = "#
   });
   veil.addEventListener("contextmenu", (ev) => { ev.preventDefault(); closeTutorialPanel({ reason: "closed" }); });
   document.body.appendChild(veil);
+  S.spot = attachSpotlight(veil);
+  S.spot.set(spotlightFor(spotlight, pages[0]));
   window.addEventListener("keydown", onKey, true);
   playSfx(TUTORIAL_SFX.open, TUTORIAL_SFX.volume);
   return true;
@@ -93,6 +99,8 @@ export function closeTutorialPanel({ silent = false, reason = "forced" } = {}) {
   const cb = S.cfg?.onClose;
   S.open = false;
   S.cfg = null;
+  S.spot?.stop();   // the ring stays where it is and fades out with the card
+  S.spot = null;
   window.removeEventListener("keydown", onKey, true);
   const veil = document.getElementById(VEIL_ID);
   if (veil) {
@@ -133,6 +141,7 @@ async function flip(d) {
     img.className = "in";
     box.appendChild(img);
   }
+  S.spot?.set(spotlightFor(S.cfg?.spotlight, p));
   text.classList.add("swap");
   setTimeout(() => { if (S.page === next) { text.innerHTML = tutorialMarkup(p.text); text.classList.remove("swap"); } }, 160);
   veil.querySelectorAll(".dots i").forEach((dot, i) => dot.classList.toggle("on", i === next));

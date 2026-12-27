@@ -5,7 +5,9 @@
 // "fabula-arcana"); the card itself is system-tutorial-panel.js.
 //
 // API: FUCompanion.api.systemTutorial
-//   .register(id, { kicker, title, accent, aspect, pages:[{ image, text }] })
+//   .register(id, { kicker, title, accent, aspect, spotlight, pages:[{ image, text, spotlight }] })
+//                                             spotlight = a HUD id / CSS selector outlined while
+//                                             the card (or that page) is up: tutorial-spotlight.js
 //   .get(id) / .list()                        → [{ id, title }]
 //   .open(id)                                 this screen only (returns false if unknown)
 //   .showToEveryone(id, { waitFor })          GM: opens it on every connected screen and
@@ -19,6 +21,7 @@
 // ============================================================================
 
 import { openTutorialPanel, closeTutorialPanel, isTutorialPanelOpen } from "./system-tutorial-panel.js";
+import { registerSpotlightTarget } from "./tutorial-spotlight.js";
 
 const NS = "fabula-ultima-companion";
 const TAG = "[FU][SystemTutorial]";
@@ -111,5 +114,6 @@ Hooks.once("ready", () => {
     register: registerTutorial, get: getTutorial, list: listTutorials,
     open: openTutorial, close: () => closeTutorialPanel({ reason: "closed" }),
     showToEveryone: showTutorialToEveryone, closeEverywhere: closeTutorialEverywhere,
+    spotlightTarget: registerSpotlightTarget,   // (id, selector | () => Element[]): a HUD id cards can spotlight
   };
 });

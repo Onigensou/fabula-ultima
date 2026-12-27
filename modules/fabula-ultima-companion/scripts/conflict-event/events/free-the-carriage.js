@@ -94,6 +94,19 @@ export const CARDS = Object.freeze({
 });
 const tutId = (key) => `cs001-battle-${key}`;
 
+// Tutorial spotlight (Oni 12-27: a HUD element a card talks about glows while the card is up;
+// system-tutorial/tutorial-spotlight.js ids). One entry per page of CARDS, null = no spotlight.
+export const SPOTLIGHT = Object.freeze({
+  objective: ["objective-clock", "objective-clock"],
+  actions: ["take-turn", null],
+  damage: ["hp", "hp"],
+  defence: ["defense", null],
+  help: [null, "objective-clock"],
+  tick: ["objective-clock"],
+  kit: ["mp", null],
+  win: ["objective-clock", null],
+});
+
 // ── In-battle lines (mockup T1–T3) ──────────────────────────────────────────
 // Said in the battle's own speech box (FU.SystemMessage kind "speech": a name plate, no
 // battler needed: the Coachman is not in the fight and Roland stays inside the carriage).
@@ -267,7 +280,7 @@ async function advance(ctx, cause) {
 
 function register() {
   for (const [key, [title, pages]] of Object.entries(CARDS)) {
-    registerTutorial(tutId(key), { kicker: KICKER, title, accent: ACCENT, textOnly: true, pages: pages.map((text) => ({ text })) });
+    registerTutorial(tutId(key), { kicker: KICKER, title, accent: ACCENT, textOnly: true, pages: pages.map((text, i) => ({ text, spotlight: SPOTLIGHT[key]?.[i] ?? null })) });
   }
 
   registerConflictEvent({
@@ -292,9 +305,9 @@ function register() {
       color: "#8a6d3b",
       line: "Fill the Free the Carriage clock to win.",
       pages: [
-        { text: CARDS.objective[1][0] + " " + CARDS.objective[1][1] },
-        { text: CARDS.help[1][0] + " " + CARDS.help[1][1] },
-        { text: CARDS.tick[1][0] },
+        { text: CARDS.objective[1][0] + " " + CARDS.objective[1][1], spotlight: "objective-clock" },
+        { text: CARDS.help[1][0] + " " + CARDS.help[1][1], spotlight: "objective-clock" },
+        { text: CARDS.tick[1][0], spotlight: "objective-clock" },
       ],
     },
 
