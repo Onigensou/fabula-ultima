@@ -240,3 +240,22 @@ Other lanes: add a function to this object only through PT-D's installer
 sends anything over a socket. `event-gmChip.js` also gained a read-only
 `GmChip.isEndHidden(sourceId)` (the console's Emergency End respects a GM
 pause that hides End).
+
+## 10. PT-F extension: feedback saves (Console v2, PM B6; additive, v1)
+
+PT-C's feedback note can carry a **restorable save** (`feedback/<session>/N-003-save.json`); without
+one the note is **diagnostic only** (`item.snapshot: "restorable" | "diagnostic"`). A feedback save's
+`blob.playtest` is stamped (v2, `feedback/feedback-load-core.js saveStamp`):
+`{ kind: "feedback-save", v: 2, localId, session, savedAt, made: { worldId, worldVersion, engine,
+content, foundry, system, profile, saveVersion }, cheats }`. Every note's `context.cheats`
+(`readCheats`) lists what the console had changed since playtest mode began: event speed, skip,
+encounters off, PT-D battle shortcuts (`source: "pt-d.battle"`), Emergency End (`"pt-d.end"`),
+skips / fast-forwards (`pt-d.skip` / `pt-d.pace` log kinds), story edits (`source: "pt-e…"`),
+loads (checkpoint / quick / rewind / `Load attached save`). Lanes that add new state-changing
+tools: give your `mutate` a `source` so it is classified (anything else lands in "other").
+
+Feedback tab section `pt-f.load` ("Load a note's save") loads one through `PT.restoreBlob`
+(restore point first) after `compatCheck` (blockers refuse, warnings need a yes). GM-console
+handle: `window.oni.PlaytestPtF = { listSessions, listNotes, inspect(ref), load(ref, { acceptWarnings,
+enterIfOff }), askAndLoad(ref), current(), last() }`; `ref` = `{ session, localId }` or a string a
+report names (`"<session>/N-003"`, a save path).

@@ -258,8 +258,12 @@ export function buildItem(input = {}) {
       log: list(c.log, 15),
       overrides: list(c.overrides, 40),
       playtest: c.playtest ?? null,
+      // PT-F (Console v2): speed, skips, encounters off, forced outcomes, story edits, jumps at capture time.
+      cheats: c.cheats && typeof c.cheats === "object" ? c.cheats : null,
     },
     images: list(input.images, 4),
+    // PT-F: "restorable" = a save is attached (loadable); "diagnostic" = context + pictures only.
+    snapshot: input.save?.file ? "restorable" : "diagnostic",
     save: input.save ?? null,
     problems: list(input.problems, 10),
   };
