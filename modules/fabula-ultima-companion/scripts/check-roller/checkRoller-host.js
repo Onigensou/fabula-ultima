@@ -238,8 +238,10 @@
     if (!need.check && !need.fumble && !need.opp) return;
     const actor = await Rules.actorFrom(p.meta?.actorUuid);
     const party = globalThis.FUCompanion?.api?.Spectator?.partyActorIds?.() ?? [];
+    // The ledger never pays past its cap, so "+1" is only promised below it.
+    const room = Rules.points(actor) < (globalThis.FabulaLedger?.Logic?.FP_CAP ?? Infinity);
     p.state = { ...s, sent: { check: true, fumble: !!(s.sent?.fumble || need.fumble), opp: !!(s.sent?.opp || need.opp) },
-      fp: s.fp || (need.fumble && !!actor && party.includes(actor.id)) };
+      fp: s.fp || (need.fumble && room && !!actor && party.includes(actor.id)) };
     // Marked first: a reload from here on can only lose a report, never send it twice.
     await write(m, p);
     report(m, p, actor, need);
