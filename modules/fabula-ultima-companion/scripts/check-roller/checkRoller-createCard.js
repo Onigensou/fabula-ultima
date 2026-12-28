@@ -608,6 +608,9 @@
     `;
   };
 
+  // checkRoller-host.js rebuilds the stored card after a Trait, a Bond or a skill.
+  MANAGER.buildCardHtml = buildCardHtml;
+
    // ---------------------------------------------------------------------------
   // Adapter: renderCard
   // ---------------------------------------------------------------------------
@@ -632,6 +635,10 @@
     } catch (e) {
       console.warn(`${TAG} Portrait resolve skipped:`, e);
     }
+
+    // What the screens and the GM's client follow (checkRoller-host.js): `seq` counts
+    // changes, `last` says what the latest one was, `sent` what has been reported.
+    payload.state = { seq: 1, last: { kind: "roll", keys: ["a", "b"] }, hist: [], used: {}, sent: {}, fp: false };
 
     const html = buildCardHtml(payload);
 

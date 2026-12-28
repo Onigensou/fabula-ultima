@@ -386,8 +386,8 @@
 
     // Dice sizes
     p.check.dice = isObj(p.check.dice) ? p.check.dice : {};
-    p.check.dice.A = clampInt(p.check.dice.A, 4, 20); // Fabula dice are typically d6-d12, but we’ll allow broader safely
-    p.check.dice.B = clampInt(p.check.dice.B, 4, 20);
+    p.check.dice.A = clampInt(p.check.dice.A, 4, 12); // d12 is the top of the attribute ladder (shared/check-rules.js)
+    p.check.dice.B = clampInt(p.check.dice.B, 4, 12);
 
     // DL (optional)
     if (p.check.dl === "" || p.check.dl == null) {
