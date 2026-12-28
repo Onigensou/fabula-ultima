@@ -21,6 +21,7 @@ import vm from "node:vm";
 const HERE = dirname(fileURLToPath(import.meta.url));
 // CR_API_SRC=<file> runs the same checks against another copy (the red run: the pre-hook cr-api.js).
 const SRC = readFileSync(process.env.CR_API_SRC || resolve(HERE, "cr-api.js"), "utf8");
+const RULES = readFileSync(resolve(HERE, "../shared/check-rules.js"), "utf8");
 let fails = 0;
 const ok = (cond, msg) => { if (cond) console.log("  ok   " + msg); else { fails++; console.log("  FAIL " + msg); } };
 
@@ -63,6 +64,7 @@ function boot({ isGM, owner = true, dice = [] }) {
   };
   sandbox.window = sandbox; sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
+  vm.runInContext(RULES, sandbox, { filename: "check-rules.js" });
   vm.runInContext(SRC, sandbox, { filename: "cr-api.js" });
   for (const f of hooks.once.ready || []) f();
   return { sandbox, calls, emitted, send: (m) => socketHandler(m), resolved: () => calls.filter((c) => c.n === "oni:checkResolved") };

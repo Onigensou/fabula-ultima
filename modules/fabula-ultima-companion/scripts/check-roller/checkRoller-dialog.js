@@ -1,1060 +1,202 @@
 /**
- * [CheckRoller] Dialog — Foundry VTT v12
+ * [CheckRoller] Panel — pick two Attributes and roll
  * -----------------------------------------------------------------------------
- * Purpose:
- * - Provides the "openDialog" adapter for ONI.CheckRoller Manager.
- * - Uses the finalized UI from CheckRoller_Dialog_UIDESIGNER (mirrored layout/feel).
- * - Builds a payload for a Fabula Ultima check (A+B), with modifiers and optional DL preset.
+ * The "openDialog" adapter of ONI.CheckRoller. Same content as the old window
+ * (pickers, Advanced with type, DL label and modifiers), but it is our own panel:
+ * it grows out of the dice button and shrinks back into it. Approved mockup:
+ * check-roller r13. Looks: styles/check-roller.css.
  *
- * Notes:
- * - DL is shown as a non-editable label (mirrors UI designer). If you want DL in payload,
- *   pass it via openDialog(context) as context.dl (number) and optionally:
- *   - context.dlVisibility: "shown" | "hidden"
- *   - context.visibility: "all" | "gm" | "self"
- *
- * Local-only SFX (mirrors UI designer):
- * - Dialog open: BattleCursor_4.wav
- * - Attribute scroll/cycle: BattleCursor_1.wav
+ * openDialog(context) → the payload to roll, or null when it was cancelled.
+ *   context.dl (number), context.dlVisibility "shown" | "hidden",
+ *   context.visibility "all" | "gm" | "self". The dice button sets none of them:
+ *   a check with a Difficulty Level is Request Check's job.
  */
-
 (() => {
-  const TAG = "[ONI][CheckRoller:Dialog]";
+  const TAG = "[ONI][CheckRoller:Panel]";
   const MANAGER = globalThis.ONI?.CheckRoller;
+  if (!MANAGER?.screen) { console.error(`${TAG} checkRoller-screen.js must load first`); return; }
+  const Rules = globalThis.ONI.CheckRules, Screen = MANAGER.screen;
 
-  if (!MANAGER || !MANAGER.__isCheckRollerManager) {
-    ui?.notifications?.error("Check Roller: Manager not found. Run [CheckRoller] Manager first.");
-    console.error(`${TAG} Manager not found at ONI.CheckRoller`);
-    return;
+  const ORDER = ["MIG", "DEX", "INS", "WLP"];
+  const START = { a: "DEX", b: "MIG" };
+  const TYPES = [["Attribute", "Attribute Check"], ["Accuracy", "Accuracy Check"], ["Magic", "Magic Check"], ["Opposed", "Opposed Check"], ["Open", "Open Check (DL Hidden)"]];
+  // Attribute switch: the old one drifts aside and fades out; near the end of that
+  // fade the next one fades in from the other side.
+  const SLIDE = { move: 58, out: 210, start: 150, in: 340, easeOut: "cubic-bezier(.4,0,.7,.4)", easeIn: "cubic-bezier(.22,1,.36,1)" };
+  const GROW = [{ opacity: 0, transform: "scale(.06)" }, { opacity: 1, transform: "scale(1.045)", offset: 0.5, easing: "ease-in-out" }, { transform: "scale(.982)", offset: 0.72, easing: "ease-in-out" }, { transform: "scale(1.007)", offset: 0.88, easing: "ease-in-out" }, { opacity: 1, transform: "scale(1)" }];
+  const SHRINK = [{ opacity: 1, transform: "scale(1)", easing: "ease-out" }, { opacity: 1, transform: "scale(1.035)", offset: 0.3, easing: "cubic-bezier(.6,0,.9,.4)" }, { opacity: 0, transform: "scale(.05)" }];
+  const GROW_MS = 520, SHRINK_MS = 270, SQUASH_AT = 190, WHEEL_MS = 90;
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const int = (v) => Math.trunc(Number(v) || 0);
+  const ICON = {
+    dice: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2l8 7-8 7-8-7zM13 15l5-5h5v12H11v-5z"/></svg>`,
+    x: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg>`,
+  };
+  const TAIL = `<svg class="tail" viewBox="0 0 24 34" aria-hidden="true"><path d="M0 3C8 6 15 11 22 18C14 18 7 22 0 31"/></svg>`;
+
+  /** Who rolls: the GM's selected token, or the player's own character. */
+  function rollerTarget() {
+    const tok = canvas?.tokens?.controlled?.[0], doc = tok?.document;
+    const fromToken = tok?.actor && doc
+      ? { actor: tok.actor, uuid: doc.uuid, name: tok.name ?? tok.actor.name, img: tok.actor.img ?? doc.texture?.src ?? "" } : null;
+    if (game.user.isGM) return fromToken;
+    const c = game.user.character;
+    return c ? { actor: c, uuid: c.uuid, name: c.name, img: c.img ?? "" } : fromToken;
   }
 
-  // ---------------------------------------------------------------------------
-  // SFX (LOCAL ONLY) — mirrors UI designer
-  // ---------------------------------------------------------------------------
-  const SFX = {
-    open:  "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/BattleCursor_4.wav",
-    scroll:"https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Sound/BattleCursor_1.wav",
-    volumeOpen: 0.85,
-    volumeScroll: 0.75
-  };
+  let pan = null, open = null;      // open = { who, form, context, resolve }
 
-  function playLocalSfx(src, volume = 0.8) {
-    if (!src) return;
-
-    try {
-      if (game?.audio?.play) return game.audio.play(src, { volume });
-    } catch (_) {}
-
-    try {
-      if (globalThis.AudioHelper?.play) {
-        try { return AudioHelper.play({ src, volume, autoplay: true, loop: false }, false); } catch (_) {}
-        try { return AudioHelper.play({ src, volume, autoplay: true, loop: false }, { broadcast: false }); } catch (_) {}
-        try { return AudioHelper.play({ src, volume, autoplay: true, loop: false }); } catch (_) {}
-      }
-    } catch (_) {}
-
-    try {
-      const a = new Audio(src);
-      a.volume = volume;
-      a.play();
-    } catch (_) {}
+  // ── markup ───────────────────────────────────────────────────────────────
+  const face = (k) => { const a = open.form[k]; return `<img src="${MANAGER.CONST.ICONS[a]}" alt="">${a}`; };
+  const size = (k) => `d${Rules.dieOf(open.who.actor, open.form[k])}`;
+  const picker = (k) => `<div class="pc" data-pick="${k}"><button type="button" data-crp="cyc" data-v="${k}-" aria-label="Previous Attribute">◀</button><button type="button" class="mid" data-crp="cyc" data-v="${k}+" aria-label="Next Attribute"><span class="face">${face(k)}</span><i class="dsz">${size(k)}</i></button><button type="button" data-crp="cyc" data-v="${k}+" aria-label="Next Attribute">▶</button></div>`;
+  const modRow = (m, i) => `<div class="mr"><input type="text" data-f="l${i}" aria-label="Modifier source ${i + 1}" placeholder="Source (e.g., Buff: Inspired)" value="${esc(m[0])}"><input type="number" data-f="v${i}" aria-label="Modifier value ${i + 1}" value="${m[1]}"><button type="button" class="rm" data-crp="rm" data-v="${i}" aria-label="Remove modifier ${i + 1}">✕</button></div>`;
+  function html() {
+    const { form, who, context } = open;
+    return `<div class="sh"><div class="pk">${picker("a")}${picker("b")}</div><div class="adv"><button type="button" data-crp="adv" aria-expanded="false"><span>Advanced</span><i>(click to expand)</i></button><div class="fold"><div class="clip"><div class="in"><div><b>Roller</b>: ${esc(game.user.name)}<br><b>Actor</b>: ${esc(who.name)}</div><div class="g2"><label>Check Type<select data-f="type">${TYPES.map(([v, l]) => `<option value="${v}"${v === form.type ? " selected" : ""}>${l}</option>`).join("")}</select></label><label>DL (GM-set)<span class="dl">${context.dl ?? "—"}</span></label></div><div class="mh"><b>Modifiers</b><button type="button" data-crp="add">+ Add</button></div><div class="ml">${form.mods.map(modRow).join("")}</div></div></div></div></div></div><div class="ft"><button type="button" class="def" data-crp="roll">${ICON.dice} Roll</button><button type="button" data-crp="cancel">${ICON.x} Cancel</button></div>${TAIL}`;
   }
 
-  // ---------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------
-  const safeStr = (v, fb = "") => (typeof v === "string" ? v : (v == null ? fb : String(v)));
-  const safeInt = (v, fb = 0) => {
-    const n = typeof v === "number" ? v : parseInt(String(v ?? "").replace(/[^\d-]/g, ""), 10);
-    return Number.isFinite(n) ? n : fb;
-  };
-  const safeNum = (v, fb = 0) => {
-    const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[^\d.-]/g, ""));
-    return Number.isFinite(n) ? n : fb;
-  };
-  const clamp = (n, a, b) => Math.max(a, Math.min(b, safeNum(n, a)));
-  const clampInt = (n, a, b) => Math.max(a, Math.min(b, safeInt(n, a)));
-
-      const getDefaultRollerTarget = () => {
-    const tok = canvas?.tokens?.controlled?.[0];
-    const tokenDoc = tok?.document ?? null;
-    const tokenUuid = tokenDoc?.uuid ?? null;
-    const tokenActor = tok?.actor ?? null;
-
-    // Prefer Actor portrait (portrait-style), fallback to token texture if needed
-    const tokenPortraitUrl =
-      tokenActor?.img ??
-      tokenDoc?.texture?.src ??
-      tok?.texture?.src ??
-      "";
-
-    // ✅ GM: MUST use the currently controlled token (no fallback)
-    if (game.user.isGM) {
-      if (tokenActor && tokenUuid) {
-        return {
-          actor: tokenActor,
-          actorUuid: tokenUuid, // TokenDocument UUID
-          actorName: tok?.name ?? tokenActor.name ?? "Token",
-          portraitUrl: tokenPortraitUrl
-        };
-      }
-      return null;
-    }
-
-    // Player: prefer linked character first
-    if (game.user.character) {
-      const a = game.user.character;
-      return {
-        actor: a,
-        actorUuid: a.uuid,
-        actorName: a.name,
-        portraitUrl: a.img ?? ""
-      };
-    }
-
-    // (Optional) keep your old fallback if you still want it
-    if (tokenActor && tokenUuid) {
-      return {
-        actor: tokenActor,
-        actorUuid: tokenUuid,
-        actorName: tok?.name ?? tokenActor.name ?? "Token",
-        portraitUrl: tokenPortraitUrl
-      };
-    }
-
-    return null;
-  };
-
-  // Try to read die sizes from actor system data in a tolerant way.
-  const detectDieSize = (actor, attrKeyUpper) => {
-    const fallback = 8;
-    if (!actor) return fallback;
-
-    const attrUpper = String(attrKeyUpper || "").toUpperCase();
-    const keyLower = attrUpper.toLowerCase();
-
-    const sys = actor.system || actor.data?.data || {};
-
-    // 0) ✅ Your Fabula Ultima keys (highest priority)
-    const propsKeyByAttr = {
-      DEX: "dex_current",
-      MIG: "mig_current",
-      INS: "ins_current",
-      WLP: "wlp_current"
-    };
-
-    const parseDie = (v) => {
-      if (v == null) return null;
-      if (typeof v === "number") return v;
-      const s = String(v).trim().toLowerCase();
-      const m = s.match(/d(\d+)/);
-      if (m) return parseInt(m[1], 10);
-      const n = parseInt(s.replace(/[^\d]/g, ""), 10);
-      return Number.isFinite(n) ? n : null;
-    };
-
-    const propsKey = propsKeyByAttr[attrUpper];
-    if (propsKey) {
-      const n = parseDie(sys?.props?.[propsKey]);
-      if (Number.isFinite(n) && n >= 4 && n <= 20) return n;
-    }
-
-    // Fallback: other possible system layouts (kept for safety)
-    const candidates = [];
-
-    // 1) system.attributes.dex.die
-    candidates.push(sys?.attributes?.[keyLower]?.die);
-    candidates.push(sys?.attributes?.[keyLower]?.dice);
-    candidates.push(sys?.attributes?.[keyLower]?.dieSize);
-    candidates.push(sys?.attributes?.[keyLower]?.size);
-
-    // 2) system.stats.dex.die
-    candidates.push(sys?.stats?.[keyLower]?.die);
-    candidates.push(sys?.stats?.[keyLower]?.dice);
-    candidates.push(sys?.stats?.[keyLower]?.dieSize);
-
-    // 3) system.characteristics.dex.die
-    candidates.push(sys?.characteristics?.[keyLower]?.die);
-    candidates.push(sys?.characteristics?.[keyLower]?.dice);
-
-    for (const c of candidates) {
-      const n = parseDie(c);
-      if (Number.isFinite(n) && n >= 4 && n <= 20) return n;
-    }
-
-    return fallback;
-  };
-
-  // ---------------------------------------------------------------------------
-  // UI (mirrors UIDESIGNER)
-  // ---------------------------------------------------------------------------
-  const ATTR_ORDER = ["MIG", "DEX", "INS", "WLP"];
-
-  const ATTR_META = {
-    DEX: { name: "DEX", icon: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/boot.png" },
-    MIG: { name: "MIG", icon: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/asan.png" },
-    INS: { name: "INS", icon: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/book.png" },
-    WLP: { name: "WLP", icon: "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/stat.png" }
-  };
-
-  const CHECK_TYPES = [
-    { value: "Attribute", label: "Attribute Check" },
-    { value: "Accuracy", label: "Accuracy Check" },
-    { value: "Magic", label: "Magic Check" },
-    { value: "Opposed", label: "Opposed Check" },
-    { value: "Open", label: "Open Check (DL Hidden)" }
-  ];
-
-  const DEFAULT_TUNING = {
-    dialogWidth: 820,
-    dialogHeight: 520,
-
-    rootGap: 12,
-    rootPadding: 12,
-
-    pickerHeight: 56,
-    pickerRadius: 14,
-    pickerGap: 12,
-    pickerBorderW: 3,
-
-    pickerIconSize: 30,
-    pickerNameSize: 14,
-    pickerNameWeight: 900,
-
-    pickerDieSize: 13,
-    pickerDieOpacity: 0.55,
-
-    arrowSize: 16,
-    arrowOpacity: 0.75,
-    arrowHitW: 34,
-
-    slidePx: 22,
-    animMs: 180,
-
-    // Typography restore (for Modifiers + general)
-    baseFontSize: 13,
-    inputFontSize: 13,
-    modRowInputH: 32,
-    modRowPadX: 10
-  };
-
-  // Keep tuning local to dialog instance (no shared mutable global)
-  const makeTuning = () => {
-    try {
-      if (foundry?.utils?.deepClone) return foundry.utils.deepClone(DEFAULT_TUNING);
-    } catch (_) {}
-    return JSON.parse(JSON.stringify(DEFAULT_TUNING));
-  };
-
-  const renderTypeOptions = (selected) =>
-    CHECK_TYPES.map(t => `<option value="${t.value}" ${t.value === selected ? "selected" : ""}>${t.label}</option>`).join("");
-
-  const indexOfAttr = (attr) => {
-    const a = String(attr || "").toUpperCase();
-    const i = ATTR_ORDER.indexOf(a);
-    return i >= 0 ? i : 0;
-  };
-
-  const cycleAttrBySteps = (attr, steps) => {
-    const i = indexOfAttr(attr);
-    const len = ATTR_ORDER.length;
-    const next = (i + (steps % len) + len) % len;
-    return ATTR_ORDER[next];
-  };
-
-  function buildContentLayer(attr) {
-    const meta = ATTR_META[attr] || { name: String(attr), icon: "" };
-    const el = document.createElement("div");
-    el.className = "oni-crd-layer";
-    el.dataset.layer = "content";
-    el.innerHTML = `
-      <img class="oni-crd-attrIcon" src="${meta.icon}" alt="${meta.name}">
-      <div class="oni-crd-attrName">${meta.name}</div>
-    `;
-    return el;
+  // ── motion ───────────────────────────────────────────────────────────────
+  const dieButton = () => document.getElementById("oni-cr-button");
+  function squash() {
+    if (!Screen.calm()) dieButton()?.animate([{ scale: "1" }, { scale: "1.18 .8", offset: 0.3 }, { scale: ".9 1.12", offset: 0.6 }, { scale: "1" }], { duration: 340, easing: "ease-out" });
+  }
+  /** Beside the dice button. In a battle the GM's button is hidden (the GM desk opens this): stand on the desk instead. */
+  function place() {
+    const b = dieButton()?.getBoundingClientRect(), beside = !!b?.width && getComputedStyle(dieButton()).visibility !== "hidden";
+    pan.classList.toggle("notail", !beside);
+    const base = beside ? null : window.oni?.HudDock?.rightBase?.();
+    pan.style.right = base ? `${Math.max(12, innerWidth - base.x)}px` : "";
+    pan.style.bottom = base ? `${Math.max(38, innerHeight - base.top + 12)}px` : "";
+    pan.style.setProperty("--ocr-org", base ? "100% 100%" : "calc(100% + 44px) calc(100% - 30px)");
+  }
+  function show() {
+    pan.getAnimations().forEach((a) => a.cancel());
+    pan.innerHTML = html(); pan.hidden = false; pan.inert = false;
+    place(); squash(); Screen.sfx("open");
+    document.body.classList.add("ocr-pan-open");
+    if (!Screen.calm()) pan.animate(GROW, { duration: GROW_MS, easing: "cubic-bezier(.2,.8,.3,1)" });
+    pan.querySelector(".def").focus({ preventScroll: true });
+  }
+  function hide() {
+    pan.inert = true; document.body.classList.remove("ocr-pan-open");
+    const end = () => { pan.hidden = true; };
+    if (Screen.calm()) return end();
+    pan.animate(SHRINK, { duration: SHRINK_MS, fill: "forwards" }).finished.then(end, () => {});
+    setTimeout(squash, SQUASH_AT);
+  }
+  function close(payload = null) {
+    if (!open) return;
+    const { resolve } = open;
+    open = null; hide(); resolve(payload);
   }
 
-  function buildDieLayer(actor, attr) {
-    const die = detectDieSize(actor, attr);
-    const el = document.createElement("div");
-    el.className = "oni-crd-layer oni-crd-dieLayer";
-    el.dataset.layer = "die";
-    el.textContent = `d${die}`;
-    return el;
-  }
-
-  function ensureHostHasOneLayer(hostEl, makeLayerFn, arg1, arg2, label) {
-    if (!hostEl) return;
-    const layers = Array.from(hostEl.querySelectorAll(".oni-crd-layer"));
-    if (layers.length === 1) return;
-
-    hostEl.innerHTML = "";
-    hostEl.appendChild(makeLayerFn(arg1, arg2));
-    console.log(TAG, `[SafetyRebuild] ${label} host reset -> 1 layer`);
-  }
-
-  function animateSwap(hostEl, oldLayer, newLayer, dir, tuning) {
-    const enterFrom = dir < 0 ? "oni-crd-enter-from-left" : "oni-crd-enter-from-right";
-    const exitTo    = dir < 0 ? "oni-crd-exit-to-right"   : "oni-crd-exit-to-left";
-
-    return new Promise((resolve) => {
-      newLayer.classList.add(enterFrom);
-      hostEl.appendChild(newLayer);
-
-      // Force reflow
-      newLayer.offsetHeight;
-
-      requestAnimationFrame(() => {
-        newLayer.classList.remove(enterFrom);
-        oldLayer.classList.add(exitTo);
-      });
-
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-
-        const layers = Array.from(hostEl.querySelectorAll(".oni-crd-layer"));
-        for (const el of layers) {
-          if (el !== newLayer) el.remove();
-        }
-
-        newLayer.classList.remove(
-          "oni-crd-enter-from-left",
-          "oni-crd-enter-from-right",
-          "oni-crd-exit-to-left",
-          "oni-crd-exit-to-right"
-        );
-
-        resolve();
-      };
-
-      const onEnd = (ev) => {
-        if (ev.propertyName !== "transform" && ev.propertyName !== "opacity") return;
-        newLayer.removeEventListener("transitionend", onEnd);
-        finish();
-      };
-      newLayer.addEventListener("transitionend", onEnd);
-
-      setTimeout(finish, Math.max(60, Number(tuning.animMs) + 120));
-    });
-  }
-
-  function renderAttrPicker(slot, state, actor) {
-    const attr = slot === "A" ? state.attrA : state.attrB;
-    const meta = ATTR_META[attr] || { name: String(attr), icon: "" };
-    const die = detectDieSize(actor, attr);
-
-    return `
-      <div class="oni-crd-picker" data-slot="${slot}" data-attr="${attr}">
-        <button type="button" class="oni-crd-arrow" data-dir="-1" aria-label="Previous Attribute">
-          <span class="oni-crd-arrowGlyph">◀</span>
-        </button>
-
-        <button type="button" class="oni-crd-midBtn" aria-label="Cycle Attribute">
-          <div class="oni-crd-midGrid">
-            <div class="oni-crd-contentHost" data-host="content">
-              <div class="oni-crd-layer" data-layer="content">
-                <img class="oni-crd-attrIcon" src="${meta.icon}" alt="${meta.name}">
-                <div class="oni-crd-attrName">${meta.name}</div>
-              </div>
-            </div>
-
-            <div class="oni-crd-dieHost" data-host="die">
-              <div class="oni-crd-layer oni-crd-dieLayer" data-layer="die">d${die}</div>
-            </div>
-          </div>
-        </button>
-
-        <button type="button" class="oni-crd-arrow" data-dir="1" aria-label="Next Attribute">
-          <span class="oni-crd-arrowGlyph">▶</span>
-        </button>
-      </div>
-    `;
-  }
-
-  function renderModRowHtml(idx, label, value) {
-    const safeLabel = String(label ?? "");
-    const safeValue = Number.isFinite(+value) ? +value : 0;
-    return `
-      <div class="oni-crd-modRow" data-idx="${idx}">
-        <input type="text" class="oni-crd-input oni-crd-modLabel" name="modLabel_${idx}" value="${safeLabel}" placeholder="Source (e.g., Buff: Inspired)" />
-        <input type="number" class="oni-crd-input oni-crd-modValue" name="modValue_${idx}" value="${safeValue}" />
-        <button type="button" class="oni-crd-smallBtn oni-crd-mod-remove" data-idx="${idx}" title="Remove">✕</button>
-      </div>
-    `;
-  }
-
-function getCss(tuning) {
-  return `
-    .oni-crd-root{
-      --crd-dialogW: ${tuning.dialogWidth}px;
-      --crd-gap: ${tuning.rootGap}px;
-      --crd-pad: ${tuning.rootPadding}px;
-
-      --crd-pickerH: ${tuning.pickerHeight}px;
-      --crd-pickerR: ${tuning.pickerRadius}px;
-      --crd-pickerGap: ${tuning.pickerGap}px;
-      --crd-pickerBW: ${tuning.pickerBorderW}px;
-
-      --crd-icon: ${tuning.pickerIconSize}px;
-      --crd-nameFS: ${tuning.pickerNameSize}px;
-      --crd-nameW: ${tuning.pickerNameWeight};
-      --crd-dieFS: ${tuning.pickerDieSize}px;
-      --crd-dieOp: ${tuning.pickerDieOpacity};
-
-      --crd-arrowFS: ${tuning.arrowSize}px;
-      --crd-arrowOp: ${tuning.arrowOpacity};
-      --crd-arrowHitW: ${tuning.arrowHitW}px;
-
-      --crd-slide: ${tuning.slidePx}px;
-      --crd-animMs: ${tuning.animMs}ms;
-
-      --crd-baseFS: ${tuning.baseFontSize}px;
-      --crd-inputFS: ${tuning.inputFontSize}px;
-      --crd-modH: ${tuning.modRowInputH}px;
-      --crd-modPX: ${tuning.modRowPadX}px;
-
-      --parch-1: #fff3dc;
-      --parch-2: #f3e2bd;
-      --parch-3: #e8cea0;
-      --ink: #2b1f17;
-      --edge: rgba(87,58,33,.95);
-      --gold: #FFBB55;
-      --gold-soft: rgba(255,187,85,.25);
-    }
-
-    .oni-crd-root{ font-size: var(--crd-baseFS); }
-
-    .oni-crd-shell{
-      display:flex; gap: var(--crd-gap); padding: var(--crd-pad);
-      box-sizing: border-box;
-      align-items:flex-start;
-    }
-
-    /* Let content define height (no reserved empty area) */
-    .oni-crd-preview{ flex: 1; min-width: 320px; }
-
-    .oni-crd-pickersRow{ display:grid; grid-template-columns: 1fr 1fr; gap: var(--crd-pickerGap); margin-bottom: 10px; }
-
-    .oni-crd-picker{
-      display:grid;
-      grid-template-columns: var(--crd-arrowHitW) 1fr var(--crd-arrowHitW);
-      align-items:center;
-      height: var(--crd-pickerH);
-      border-radius: var(--crd-pickerR);
-      border: var(--crd-pickerBW) solid var(--edge);
-      background:
-        radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.55) 0%, rgba(255,255,255,.20) 22%, transparent 40%),
-        linear-gradient(180deg, var(--parch-1) 0%, var(--parch-2) 55%, var(--parch-3) 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,.70),
-        inset 0 0 0 2px rgba(255,255,255,.10),
-        0 6px 14px rgba(0,0,0,.10);
-      overflow:hidden; user-select:none;
-    }
-
-    .oni-crd-picker:focus-within{
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,.70),
-        inset 0 0 0 2px rgba(255,255,255,.12),
-        0 6px 14px rgba(0,0,0,.12),
-        0 0 0 3px var(--gold-soft);
-      border-color: var(--gold);
-    }
-
-    .oni-crd-arrow{
-      height:100%; width:100%; border:none; background:transparent; cursor:pointer;
-      opacity: var(--crd-arrowOp); display:flex; align-items:center; justify-content:center;
-      padding:0;
-    }
-    .oni-crd-arrowGlyph{ font-size: var(--crd-arrowFS); line-height:1; color: var(--ink); }
-
-    .oni-crd-midBtn{
-      height:100%; width:100%;
-      border:none; background:transparent; cursor:pointer;
-      padding: 6px 10px; box-sizing:border-box;
-    }
-
-    .oni-crd-midGrid{
-      height:100%;
-      display:grid;
-      grid-template-columns: 1fr auto;
-      align-items:center;
-      column-gap: 10px;
-      min-width:0;
-    }
-
-    .oni-crd-contentHost{
-  position:relative;
-  height:100%;
-  overflow:hidden;
-  min-width:0;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
-
-.oni-crd-dieHost{
-  position:relative;
-  height:100%;
-  overflow:hidden;
-
-  /* ✅ reserve space so the "auto" column doesn't collapse */
-  min-width: 52px;
-
-  display:flex;
-  align-items:center;
-  justify-content:flex-end;
-}
-
-    .oni-crd-layer{
-      position:absolute; inset:0;
-      display:flex; align-items:center; justify-content:center;
-      gap: 10px;
-      opacity: 1;
-      transform: translateX(0);
-      will-change: transform, opacity;
-      transition:
-        transform var(--crd-animMs) cubic-bezier(.22,.90,.25,1.00),
-        opacity   var(--crd-animMs) cubic-bezier(.22,.90,.25,1.00);
-    }
-
-    .oni-crd-attrIcon{
-      width: var(--crd-icon); height: var(--crd-icon);
-      object-fit: contain;
-      border:0 !important; outline:none !important; box-shadow:none !important;
-      background:transparent !important;
-      flex: 0 0 auto;
-    }
-
-    .oni-crd-attrName{
-      font-size: var(--crd-nameFS);
-      font-weight: var(--crd-nameW);
-      color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 2.5em;
-    }
-
-    .oni-crd-dieLayer{
-      justify-content:flex-end;
-      padding-right: 2px;
-      font-size: var(--crd-dieFS);
-      font-style: italic;
-      opacity: var(--crd-dieOp);
-      color: var(--ink);
-    }
-
-    .oni-crd-enter-from-left { transform: translateX(calc(var(--crd-slide) * -1)); opacity: 0; }
-    .oni-crd-enter-from-right{ transform: translateX(var(--crd-slide)); opacity: 0; }
-    .oni-crd-exit-to-left { transform: translateX(calc(var(--crd-slide) * -1)); opacity: 0; }
-    .oni-crd-exit-to-right{ transform: translateX(var(--crd-slide)); opacity: 0; }
-
-    /* Advanced minimal */
-    .oni-crd-adv{ margin-top: 6px; border-radius: 12px; overflow:hidden; background: rgba(0,0,0,0.06); }
-    .oni-crd-advSummary{
-      height: 32px; display:flex; align-items:center; justify-content:space-between;
-      cursor:pointer; padding: 0 10px; user-select:none; font-weight: 900;
-    }
-    .oni-crd-advSummary::-webkit-details-marker{ display:none; }
-    .oni-crd-advHint{ opacity:.65; font-weight:700; }
-    .oni-crd-advBody{ padding: 10px; display:flex; flex-direction:column; gap: 10px; }
-    .oni-crd-uuid{ opacity:.65; margin-left: 6px; font-size: 12px; }
-
-    .oni-crd-kv{ margin: 2px 0; }
-    .oni-crd-dim{ opacity: .7; }
-
-    .oni-crd-advGrid{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .oni-crd-field{ display:flex; flex-direction:column; gap: 6px; }
-
-    /* Inputs font restored */
-    .oni-crd-input{
-      height: 30px;
-      padding: 0 8px;
-      box-sizing: border-box;
-      font-size: var(--crd-inputFS);
-    }
-
-    .oni-crd-dlLabel{
-      height:30px; display:flex; align-items:center; padding: 0 10px;
-      border-radius:8px; background: rgba(255,255,255,.55);
-      border: 1px solid rgba(90,70,55,.45);
-      font-weight: 800;
-      font-size: var(--crd-inputFS);
-    }
-    .oni-crd-helpText{ opacity: 0.7; font-size: 12px; }
-
-    /* Modifiers restored look + anti-squash fix */
-    .oni-crd-modHeader{ display:flex; justify-content:space-between; align-items:center; gap: 10px; }
-
-    .oni-crd-modRow{
-      display:flex;
-      gap: 8px;
-      align-items:center;
-      margin: 6px 0;
-      flex-wrap: nowrap;
-    }
-
-    .oni-crd-modLabel{
-      flex: 1 1 auto;
-      min-width: 240px;
-      height: var(--crd-modH);
-      padding: 0 var(--crd-modPX);
-      font-size: var(--crd-inputFS);
-      box-sizing: border-box;
-    }
-
-    .oni-crd-modValue{
-      flex: 0 0 90px;
-      width: 90px;
-      min-width: 90px;
-      height: var(--crd-modH);
-      padding: 0 var(--crd-modPX);
-      font-size: var(--crd-inputFS);
-      box-sizing: border-box;
-    }
-
-    .oni-crd-mod-remove{
-      flex: 0 0 44px;
-      width: 44px;
-      min-width: 44px;
-    }
-
-        .oni-crd-smallBtn{
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 8px;
-      cursor:pointer;
-      font-weight: 800;
-      font-size: var(--crd-inputFS);
-    }
-
-    /* ---------------------------
-     * Dialog footer safeguard:
-     * prevent Roll/Cancel from stretching
-     * --------------------------- */
-    .oni-crd-dialog .dialog-buttons{
-      flex: 0 0 auto !important;
-      align-items: center !important;
-    }
-
-    .oni-crd-dialog .dialog-buttons button{
-      height: 52px !important;
-    }
-    `;
-  }
-
-  // Mod list helpers (mirrors designer)
-  const reindexModRows = (html) => {
-    const rows = html.find(".oni-crd-modRow");
-    rows.each((i, el) => {
-      el.dataset.idx = String(i);
-      const $el = $(el);
-      $el.find(".oni-crd-mod-remove").attr("data-idx", String(i));
-      $el.find(".oni-crd-modLabel").attr("name", `modLabel_${i}`);
-      $el.find(".oni-crd-modValue").attr("name", `modValue_${i}`);
-    });
-  };
-
-  const addModRow = (html) => {
-    const list = html.find(".oni-crd-modList");
-    const idx = list.find(".oni-crd-modRow").length;
-    list.append(renderModRowHtml(idx, "", 0));
-    reindexModRows(html);
-  };
-
-  const removeModRow = (html, idx) => {
-    const row = html.find(`.oni-crd-modRow[data-idx="${idx}"]`);
-    row.remove();
-    if (html.find(".oni-crd-modRow").length < 1) addModRow(html);
-    reindexModRows(html);
-  };
-
-  // ---------------------------------------------------------------------------
-  // Register Adapter: openDialog
-  // ---------------------------------------------------------------------------
-  MANAGER.registerAdapter("openDialog", async (context = {}) => {
-    if (MANAGER.isRunning()) {
-      ui?.notifications?.warn("Check Roller is already running. Finish the current check first.");
-      return null;
-    }
-
-        const target = getDefaultRollerTarget();
-    const actor = target?.actor || null;
-
-    if (!actor) {
-      if (game.user.isGM) {
-        ui?.notifications?.warn("Check Roller (GM): Please select a token first.");
-      } else {
-        ui?.notifications?.warn("Check Roller: No linked actor (and no controlled token).");
-      }
-      return null;
-    }
-
-    const ACTOR_UUID = target.actorUuid;
-    const ACTOR_NAME = target.actorName;
-    const PORTRAIT_URL = safeStr(target.portraitUrl, "");
-
-    // Presets (optional)
-    const presetVisibility = safeStr(context?.visibility, "all");
-    const presetDlVisibility = safeStr(context?.dlVisibility, "hidden");
-
-    const presetDlRaw = context?.dl;
-    const presetDl = Number.isFinite(Number(presetDlRaw)) ? safeInt(presetDlRaw, 0) : null;
-    const dlLabelText = (presetDl == null) ? "—" : String(presetDl);
-
-    // State
-    const state = {
-      attrA: "DEX",
-      attrB: "MIG",
-      checkType: "Attribute"
-    };
-
-    // Attribute change queues (mirrors designer)
-    const slotCtl = {
-      A: { busy: false, pendingSteps: 0 },
-      B: { busy: false, pendingSteps: 0 }
-    };
-
-    // Dialog open SFX guard (per dialog)
-    let openSfxPlayed = false;
-
-    const tuning = makeTuning();
-
-    const renderHtml = () => `
-      <div class="oni-crd-root">
-        <style id="oni-crd-style">${getCss(tuning)}</style>
-
-        <div class="oni-crd-shell">
-          <div class="oni-crd-preview">
-            <div class="oni-crd-previewFrame">
-
-              <div class="oni-crd-pickersRow">
-                ${renderAttrPicker("A", state, actor)}
-                ${renderAttrPicker("B", state, actor)}
-              </div>
-
-              <details class="oni-crd-adv" data-adv>
-                <summary class="oni-crd-advSummary">
-                  <span class="oni-crd-advTitle">Advanced</span>
-                  <span class="oni-crd-advHint">(click to expand)</span>
-                </summary>
-
-                <div class="oni-crd-advBody">
-
-                  <div class="oni-crd-advBlock">
-                    <div class="oni-crd-kv"><b>Roller</b>: <span>${safeStr(game.user.name)}</span></div>
-                                        <div class="oni-crd-kv">
-                      <b>Actor</b>: <span>${safeStr(ACTOR_NAME)}</span>
-                      <span class="oni-crd-uuid">(${safeStr(ACTOR_UUID)})</span>
-                    </div>
-                  </div>
-
-                  <div class="oni-crd-advGrid">
-                    <div class="oni-crd-field">
-                      <label class="oni-crd-label"><b>Check Type</b></label>
-                      <select name="checkType" class="oni-crd-input">
-                        ${renderTypeOptions(state.checkType)}
-                      </select>
-                    </div>
-
-                    <div class="oni-crd-field">
-                      <label class="oni-crd-label"><b>DL (GM-set)</b></label>
-                      <div class="oni-crd-dlLabel" data-dlLabel>${dlLabelText}</div>
-                      <div class="oni-crd-helpText">This is a label (not editable). A GM tool/script sets it.</div>
-                      <input type="hidden" name="dl" value="${presetDl == null ? "" : presetDl}">
-                      <input type="hidden" name="dlHidden" value="${presetDlVisibility === "shown" ? "0" : "1"}">
-                    </div>
-                  </div>
-
-                  <div class="oni-crd-modWrap">
-                    <div class="oni-crd-modHeader">
-                      <label class="oni-crd-label"><b>Modifiers</b> <span class="oni-crd-dim">(sources)</span></label>
-                      <button type="button" class="oni-crd-smallBtn oni-crd-mod-add">+ Add</button>
-                    </div>
-
-                    <div class="oni-crd-modList">
-                      ${renderModRowHtml(0, "", 0)}
-                      ${renderModRowHtml(1, "", 0)}
-                    </div>
-
-                    <div class="oni-crd-helpText">Tip: Use short labels. These are additive modifiers.</div>
-                  </div>
-
-                </div>
-              </details>
-
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    // Queued attribute change (mirrors designer)
-    async function runAttrChangeQueued(html, slot, steps) {
-      const ctl = slotCtl[slot];
-      if (!ctl) return;
-
-      const picker = html.find(`.oni-crd-picker[data-slot="${slot}"]`)[0];
-      if (!picker) return;
-
-      if (ctl.busy) {
-        ctl.pendingSteps += steps;
-        ctl.pendingSteps = Math.max(-20, Math.min(20, ctl.pendingSteps));
+  function slide(k, dir) {
+    const m = pan.querySelector(`[data-pick="${k}"] .mid`), calm = Screen.calm();
+    const swap = (cls, content, move) => {
+      const cur = m.querySelector(`.${cls}:not(.out)`);
+      if (calm) { cur.innerHTML = content; return; }
+      const enter = (el, delay) => el.animate([{ transform: `translateX(${dir * move}px)`, opacity: 0 }, { transform: "translateX(0)", opacity: 1 }], { duration: SLIDE.in, delay, easing: SLIDE.easeIn, fill: "backwards" });
+      const st = getComputedStyle(cur), op = Number(st.opacity);
+      // Pressed again before the new one is visible: change what is coming in.
+      if (op < 0.08 && m.querySelector(`.${cls}.out`)) {
+        const left = Math.max(0, SLIDE.start - (cur._in?.currentTime ?? 0));
+        cur.getAnimations().forEach((a) => a.cancel()); cur.innerHTML = content; cur._in = enter(cur, left);
         return;
       }
+      const from = st.transform === "none" ? "translateX(0)" : st.transform;
+      cur.getAnimations().forEach((a) => a.cancel());
+      cur.classList.add("out"); cur.setAttribute("aria-hidden", "true");
+      cur.animate([{ transform: from, opacity: op }, { transform: `translateX(${-dir * move}px)`, opacity: 0 }], { duration: SLIDE.out, easing: SLIDE.easeOut, fill: "forwards" }).finished.then(() => cur.remove(), () => {});
+      const now = document.createElement(cur.tagName);
+      now.className = cls; now.innerHTML = content; m.append(now); now._in = enter(now, SLIDE.start);
+    };
+    swap("face", face(k), SLIDE.move); swap("dsz", size(k), 0);
+  }
 
-      if (steps !== 0) playLocalSfx(SFX.scroll, SFX.volumeScroll);
+  // ── actions ──────────────────────────────────────────────────────────────
+  function drawMods() { pan.querySelector(".ml").innerHTML = open.form.mods.map(modRow).join(""); }
+  function payload() {
+    const { form, who, context } = open;
+    const parts = form.mods.map(([l, v]) => ({ label: String(l).trim(), value: int(v) })).filter((m) => m.label || m.value).map((m) => ({ label: m.label || "Modifier", value: m.value }));
+    const out = {
+      kind: "fu_check",
+      meta: {
+        userId: game.user.id, userName: game.user.name, actorUuid: who.uuid, actorName: who.name,
+        visibility: String(context.visibility ?? "all"),
+        dlVisibility: form.type !== "Open" && context.dlVisibility === "shown" ? "shown" : "hidden",
+        invoked: { trait: false, bond: false }, ui: { tuning: { portraitUrl: who.img } },
+      },
+      check: {
+        type: form.type, attrs: [form.a, form.b],
+        dice: { A: Rules.dieOf(who.actor, form.a), B: Rules.dieOf(who.actor, form.b) },
+        modifier: { total: parts.reduce((n, m) => n + m.value, 0), parts },
+      },
+    };
+    if (context.dl != null) out.check.dl = context.dl;
+    return out;
+  }
+  const ACT = {
+    cyc(v) {
+      const k = v[0], d = v[1] === "+" ? 1 : -1;
+      open.form[k] = ORDER[(ORDER.indexOf(open.form[k]) + d + ORDER.length) % ORDER.length];
+      Screen.sfx("scroll"); slide(k, d);
+    },
+    adv() {
+      const a = pan.querySelector(".adv"), on = a.classList.toggle("on");
+      a.firstElementChild.setAttribute("aria-expanded", on); Screen.sfx("scroll");
+    },
+    add() { open.form.mods.push(["", 0]); drawMods(); const l = pan.querySelector(".ml"); l.scrollTop = l.scrollHeight; Screen.sfx("scroll"); },
+    rm(v) { open.form.mods.splice(Number(v), 1); if (!open.form.mods.length) open.form.mods.push(["", 0]); drawMods(); Screen.sfx("scroll"); },
+    roll() { close(payload()); },
+    cancel() { Screen.sfx("open"); close(); },
+  };
 
-      ctl.busy = true;
-      const dir = steps === 0 ? 0 : Math.sign(steps);
+  function build() {
+    if (pan) return;
+    pan = document.createElement("div");
+    pan.id = "oni-crs-pan"; pan.hidden = true;
+    pan.setAttribute("role", "dialog"); pan.setAttribute("aria-label", "Check Roller");
+    document.body.append(pan);
+    pan.addEventListener("click", (e) => { const b = e.target.closest("[data-crp]"); if (open && b) { e.stopPropagation(); ACT[b.dataset.crp](b.dataset.v); } });
+    pan.addEventListener("input", (e) => {
+      const f = e.target.dataset.f; if (!open || !f) return;
+      if (f === "type") open.form.type = e.target.value;
+      else open.form.mods[Number(f.slice(1))][f[0] === "l" ? 0 : 1] = e.target.value;
+    });
+    let wheelAt = -999;
+    pan.addEventListener("wheel", (e) => {
+      const p = e.target.closest("[data-pick]"); if (!open || !p) return;
+      e.preventDefault();
+      if (e.timeStamp - wheelAt < WHEEL_MS) return;
+      wheelAt = e.timeStamp; ACT.cyc(p.dataset.pick + (e.deltaY > 0 ? "+" : "-"));
+    }, { passive: false });
+    addEventListener("keydown", (e) => {
+      if (!open) return;
+      const field = pan.contains(e.target) && e.target.matches("input, select");
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); ACT.cancel(); }
+      else if (e.key === "Enter" && field && !e.isComposing) { e.preventDefault(); e.stopImmediatePropagation(); ACT.roll(); }
+    }, true);
+    addEventListener("resize", () => { if (open) place(); });
+  }
 
-      const curAttr = String(picker.dataset.attr || "").toUpperCase() || (slot === "A" ? state.attrA : state.attrB);
-      const ch = picker.querySelector('[data-host="content"]');
-      const dh = picker.querySelector('[data-host="die"]');
-
-      ensureHostHasOneLayer(ch, (a) => buildContentLayer(a), curAttr, null, `slot=${slot} content (pre)`);
-      ensureHostHasOneLayer(dh, (a) => buildDieLayer(actor, a), curAttr, null, `slot=${slot} die (pre)`);
-
-      const nextAttr = cycleAttrBySteps(curAttr, steps);
-
-      if (slot === "A") state.attrA = nextAttr;
-      else state.attrB = nextAttr;
-      picker.dataset.attr = nextAttr;
-
-      const oldContent = ch.querySelector(".oni-crd-layer");
-      const oldDie = dh.querySelector(".oni-crd-layer");
-      const newContent = buildContentLayer(nextAttr);
-      const newDie = buildDieLayer(actor, nextAttr);
-
-      try {
-        await Promise.all([
-          animateSwap(ch, oldContent, newContent, dir, tuning),
-          animateSwap(dh, oldDie, newDie, dir, tuning)
-        ]);
-      } catch (e) {
-        console.warn(`${TAG} [AnimError] slot=${slot}`, e);
-      }
-
-      ensureHostHasOneLayer(ch, (a) => buildContentLayer(a), nextAttr, null, `slot=${slot} content (post)`);
-      ensureHostHasOneLayer(dh, (a) => buildDieLayer(actor, a), nextAttr, null, `slot=${slot} die (post)`);
-
-      ctl.busy = false;
-
-      const pending = ctl.pendingSteps;
-      ctl.pendingSteps = 0;
-
-      if (pending !== 0) runAttrChangeQueued(html, slot, pending);
+  MANAGER.registerAdapter("openDialog", async (context = {}) => {
+    if (open) { ACT.cancel(); return null; }      // the button again closes it
+    if (MANAGER.isRunning() || Screen.rolling()) return null;
+    const who = rollerTarget();
+    if (!who) {
+      ui.notifications?.warn(game.user.isGM ? "Check Roller (GM): Please select a token first." : "Check Roller: No linked actor (and no controlled token).");
+      return null;
     }
-
-    // Build Dialog
-    return await new Promise((resolve) => {
-      const d = new Dialog({
-        title: "Check Roller",
-        content: renderHtml(),
-        buttons: {
-          roll: {
-            icon: '<i class="fas fa-dice"></i>',
-            label: "Roll",
-            callback: (html) => {
-              // Read check type (in Advanced)
-              const checkType = safeStr(html.find(`[name="checkType"]`).val(), state.checkType);
-
-              // Attributes chosen by picker state
-              const attrA = safeStr(state.attrA, "DEX").toUpperCase();
-              const attrB = safeStr(state.attrB, "MIG").toUpperCase();
-
-              // Dice are derived from actor stats (consistent with attribute picker)
-              const dieA = clampInt(detectDieSize(actor, attrA), 4, 20);
-              const dieB = clampInt(detectDieSize(actor, attrB), 4, 20);
-
-              // (optional but nice) keep the UI fields in sync at the moment of roll
-              html.find(`[name="dieA"]`).val(dieA);
-              html.find(`[name="dieB"]`).val(dieB);
-
-              // DL (optional preset)
-              const dlRaw = html.find(`[name="dl"]`).val();
-              const dl = (dlRaw === "" || dlRaw == null) ? null : safeInt(dlRaw, 0);
-
-              // dlHidden is represented by dlVisibility; default hidden unless context says shown
-              const dlHidden = (checkType === "Open") ? true : (presetDlVisibility !== "shown");
-
-              // Modifiers
-              const parts = [];
-              const rows = html.find(".oni-crd-modRow");
-              rows.each((i, el) => {
-                const $row = $(el);
-                const label = safeStr($row.find(".oni-crd-modLabel").val(), "").trim();
-                const value = safeInt($row.find(".oni-crd-modValue").val(), 0);
-                if (label.length || value !== 0) {
-                  parts.push({ label: label.length ? label : "Modifier", value });
-                }
-              });
-              const total = parts.reduce((a, b) => a + safeInt(b.value, 0), 0);
-
-              // Build payload (same structure as old dialog)
-                const payload = {
-                kind: "fu_check",
-                meta: {
-                  userId: game.user.id,
-                  userName: game.user.name,
-                  actorUuid: ACTOR_UUID,
-                  actorName: ACTOR_NAME,
-                  visibility: presetVisibility,
-                  dlVisibility: dlHidden ? "hidden" : "shown",
-                  invoked: { trait: false, bond: false },
-
-                  // ✅ Override the Manager default (Cherry) with the real roller portrait
-                  ui: {
-                    tuning: {
-                      portraitUrl: PORTRAIT_URL
-                    }
-                  }
-                },
-                check: {
-                  type: checkType,
-                  attrs: [attrA, attrB],
-                  dice: { A: dieA, B: dieB },
-                  modifier: { total, parts }
-                }
-              };
-
-              if (dl != null) payload.check.dl = dl;
-
-              console.log(`${TAG} Payload built:`, payload);
-              resolve(payload);
-            }
-          },
-          cancel: {
-            icon: '<i class="fas fa-times"></i>',
-            label: "Cancel",
-            callback: () => resolve(null)
-          }
-        },
-        default: "roll",
-        close: () => resolve(null),
-        render: (html) => {
-         // Width only (height will auto-fit)
-const w = clamp(tuning.dialogWidth, 520, 1400);
-d.setPosition({ width: w });
-
-try { d.element?.addClass?.("oni-crd-dialog"); } catch (_) {}
-
-// Advanced starts collapsed
-const adv = html.find("[data-adv]")[0];
-if (adv) adv.open = false;
-
-// Auto-fit height to content, and refit when Advanced expands/collapses
-const fitHeight = () => {
-  const $win = d.element;
-  if (!$win?.length) return;
-
-  const headerH = $win.find(".window-header").outerHeight(true) ?? 0;
-
-  // Measure OUR content (not Foundry's ".window-content")
-  const rootEl = html.find(".oni-crd-root")[0];
-  const bodyH = rootEl ? (rootEl.scrollHeight ?? rootEl.offsetHeight ?? 0) : 0;
-
-  // Footer (Roll / Cancel row)
-  const footerH = $win.find(".dialog-buttons").outerHeight(true) ?? 0;
-
-  const paddingFudge = 18;
-  const minH = 220;
-  const maxH = clamp(tuning.dialogHeight, 380, 1100);
-
-  const targetH = headerH + bodyH + footerH + paddingFudge;
-  d.setPosition({ height: clamp(targetH, minH, maxH) });
-};
-
-// Fit once after the dialog finishes rendering layout
-setTimeout(() => {
-  fitHeight();
-  setTimeout(fitHeight, 60);
-  setTimeout(fitHeight, 180);
-}, 0);
-
-if (adv) {
-  adv.addEventListener("toggle", () => {
-    setTimeout(fitHeight, 0);
-    setTimeout(fitHeight, 60);
-    setTimeout(fitHeight, 180);
-  });
-}
-
-          // Play open SFX once (local only)
-          if (!openSfxPlayed) {
-            openSfxPlayed = true;
-            playLocalSfx(SFX.open, SFX.volumeOpen);
-          }
-
-          // Modifiers add/remove
-          html.on("click", ".oni-crd-mod-add", (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            addModRow(html);
-          });
-
-          html.on("click", ".oni-crd-mod-remove", (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            const idx = Number(ev.currentTarget?.dataset?.idx ?? -1);
-            if (!Number.isFinite(idx) || idx < 0) return;
-            removeModRow(html, idx);
-          });
-
-          // Check type change updates state (so we can default even if Advanced collapsed)
-          html.on("change", `[name="checkType"]`, () => {
-            state.checkType = safeStr(html.find(`[name="checkType"]`).val(), state.checkType);
-          });
-
-          // Arrow click
-          html.on("click", ".oni-crd-picker .oni-crd-arrow", (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            const picker = ev.currentTarget.closest(".oni-crd-picker");
-            const slot = picker?.dataset?.slot;
-            const dir = Number(ev.currentTarget?.dataset?.dir ?? 0);
-            if (!slot || !Number.isFinite(dir) || !dir) return;
-            runAttrChangeQueued(html, slot, dir);
-          });
-
-          // Mid click cycles forward (+1)
-          html.on("click", ".oni-crd-picker .oni-crd-midBtn", (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            const picker = ev.currentTarget.closest(".oni-crd-picker");
-            const slot = picker?.dataset?.slot;
-            if (!slot) return;
-            runAttrChangeQueued(html, slot, 1);
-          });
-
-          // Wheel: native event with passive:false
-          const pickers = html.find(".oni-crd-picker").toArray();
-          for (const el of pickers) {
-            el.addEventListener("wheel", (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-
-              const slot = el?.dataset?.slot;
-              const dy = e.deltaY ?? 0;
-              const dir = dy > 0 ? 1 : -1;
-
-              if (!slot) return;
-              runAttrChangeQueued(html, slot, dir);
-            }, { passive: false });
-          }
-
-          // Initial reindex for mod rows
-          reindexModRows(html);
-        }
-     }, {
-  width: tuning.dialogWidth,
-  resizable: true
-});
-
-      d.render(true);
+    if (Screen.choosing()) Screen.cancel();
+    build();
+    const dl = context.dl == null || !Number.isFinite(Number(context.dl)) ? null : int(context.dl);
+    return new Promise((resolve) => {
+      open = { who, resolve, context: { ...context, dl }, form: { ...START, type: "Attribute", mods: [["", 0], ["", 0]] } };
+      show();
     });
   });
-  console.debug(`${TAG} Adapter installed: openDialog (New UI integrated)`);
+  MANAGER.panel = { isOpen: () => !!open, close: () => close() };
+  console.debug(`${TAG} Installed`);
 })();

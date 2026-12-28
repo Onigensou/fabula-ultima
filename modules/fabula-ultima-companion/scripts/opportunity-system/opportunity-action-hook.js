@@ -7,9 +7,10 @@
  *    Fires BEFORE reactions (which trigger on Confirm, after AdvanceDamage).
  *    Only the attacker's owner sees the picker.
  *
- * 2. Check Roller — pipeline step registered after "render".
- *    CheckRoller runs on the rolling player's own client, so offer() shows
- *    the dialog directly without GM socket routing.
+ * 2. Check Roller — a pipeline step after "render" consumes the Advantage
+ *    charge the roll used. The Opportunity itself is offered by
+ *    check-roller/checkRoller-host.js once the roll is FINAL, whichever roll
+ *    made the critical (it used to be offered on the first roll only).
  */
 (() => {
   const TAG       = "[ONI][OpportunitySystem:ActionHook]";
@@ -98,8 +99,6 @@
   // ── 2. Check Roller pipeline step ───────────────────────────────────────────
   // Registered after "ready" so ONI.CheckRoller is guaranteed to exist.
   // Runs after the "render" step — the card is already posted and visible.
-  // CheckRoller is always local to the roller's own client, so offer() shows
-  // the dialog directly (no GM socket needed).
   Hooks.once("ready", () => {
     const MANAGER = globalThis.ONI?.CheckRoller;
     if (!MANAGER?.__isCheckRollerManager) {
@@ -139,35 +138,6 @@
       { afterId: "render" }
     );
 
-    // ── Opportunity offer step ───────────────────────────────────────────────────
-    MANAGER.registerStep(
-      {
-        id: "opportunity",
-        label: "Offer opportunity on crit",
-        run: async (ctx) => {
-          const result = ctx.result;
-          // Only fire on true crit (fumble overrides)
-          if (!result?.isCrit || result?.isFumble) return ctx;
-
-          const sys = globalThis.ONI?.OpportunitySystem;
-          if (!sys) return ctx;
-
-          const actorUuid = ctx.payload?.meta?.actorUuid ?? "";
-          const actorName = ctx.payload?.meta?.actorName ?? "Unknown";
-
-          await sys.offer({
-            actorUuid,
-            actorName,
-            source:  "check_roller",
-            context: { checkRollerCtx: ctx },
-          }).catch(e => console.error(TAG, "CheckRoller offer() error:", e));
-
-          return ctx;
-        },
-      },
-      { afterId: "render" }
-    );
-
-    console.debug(`${TAG} CheckRoller "opportunity-advantage" (post-render) and "opportunity" steps registered.`);
+    console.debug(`${TAG} CheckRoller "opportunity-advantage" (post-render) step registered.`);
   });
 })();

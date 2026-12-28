@@ -6,7 +6,7 @@
  * Trigger paths:
  *   - Action pipeline:  opportunity-action-hook.js → offer() on attacker-owner client
  *   - CheckRequester:   cr-api.js → processCheckCrits() on GM (awaited before reactions)
- *   - Check Roller:     CheckRoller pipeline step (after "render") → offer() locally
+ *   - Check Roller:     check-roller/checkRoller-host.js → offer() on the GM once the roll is final
  *
  * Two-phase flow:
  *   PROMPT PHASE  — all user decisions (picker + effect pre handler)

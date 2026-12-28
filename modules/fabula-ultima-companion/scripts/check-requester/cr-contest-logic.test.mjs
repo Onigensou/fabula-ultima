@@ -9,6 +9,7 @@ const side = (a, b, extra = {}) => ({ a, b, mods: [], ...extra });
 
 // ── ranking (core p.48) ──
 ok(L.isCrit(side(6, 6)) && !L.isCrit(side(5, 5)) && L.isCrit(side(8, 8)), "crit = doubles of 6+");
+ok(L.isCrit(side(5, 5, { crit: { critMin: 5, critRange: 0 } })) && L.isCrit(side(6, 7, { crit: { critMin: 6, critRange: 1 } })) && !L.isCrit(side(6, 7)) && !L.isCrit(side(1, 1, { crit: { critMin: 1, critRange: 1 } })), "a side's own critical range counts; 1+1 still never");
 ok(L.isFumble(side(1, 1)) && !L.isCrit(side(1, 1)), "1+1 is a fumble, never a crit");
 ok(L.leaderIndex([side(8, 8), side(9, 10)]) === 0, "a crit (16) beats a bigger total (19) — the book's Montblanc example");
 ok(L.leaderIndex([side(6, 6), side(8, 8)]) === -1, "two crits are a draw whatever their totals");

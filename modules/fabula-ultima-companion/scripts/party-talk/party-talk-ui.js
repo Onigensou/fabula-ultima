@@ -17,6 +17,12 @@
 // token's actor, a picked actor (@name / click the portrait) or the narrator.
 // Spectators see bubbles and the log but never get a text box.
 //
+// CHECK ROLLS — the Check Roller (check-roller/checkRoller-screen.js) puts its
+// speech balloons in this column too, through PartyTalk.rolls. They stack with
+// the lines in the order they happen, but they are not lines: they do not count
+// toward the two shown, never wait, and also show where Talk itself is off
+// (battles and events). The talk log lists them.
+//
 // Keys live in party-talk-input.js; the pure rules in party-talk-core.js.
 // ============================================================================
 
@@ -185,31 +191,81 @@ function playPop() {
 // Party Talk floats above the bottom-left stack, which the HUD dock owns
 // (scripts/shared/hud-dock.js): button row, advancement badges, controller
 // badge. Foundry's hotbar is not a dock member, so it is the floor.
+// In battle (rolls only) the floor is the battle HUD at the bottom left: the GM
+// desk's Units panel, or the party cards on a player's screen.
+const BATTLE_FLOOR = "#fud-gm-desk .gmd-roster, #fud-gm-desk .gmd-wait .row, .dhud-root .dhud-card, .dhud-root .dhud-pcard";
+function battleFloor(H) {
+  let top = H;
+  for (const el of document.querySelectorAll(BATTLE_FLOOR)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.left > 520 || r.top < H * 0.35 || r.top >= top) continue;
+    if (el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+    top = r.top;
+  }
+  return Math.round(H - top);
+}
 function measureStack() {
   const H = innerHeight;
   const hb = document.getElementById("hotbar");
   const hotbarTop = hb && hb.offsetParent !== null ? H - hb.getBoundingClientRect().top : 0;
   const dockTop = globalThis.oni?.HudDock?.stackTop?.() ?? 0;
-  return Math.round(Math.max(dockTop, hotbarTop));
+  return Math.round(Math.max(dockTop, hotbarTop, S.allowed ? 0 : battleFloor(H)));
+}
+/** The GM desk's tool column stands on the left edge: the balloons go beside it. */
+function measureLeft() {
+  const bar = S.allowed ? null : document.querySelector("#fud-gm-desk .gmd-bar");
+  const r = bar?.getBoundingClientRect();
+  return r?.width && r.right > 0 && r.left < 200 ? Math.round(r.right + 14) : 0;
 }
 function layoutDock() {
   if (!D.root) return;
   const s = measureStack();
   if (s !== S.stack) { S.stack = s; D.root.style.setProperty("--pt-stack", `${s}px`); }
+  const left = measureLeft();
+  if (left !== S.left) { S.left = left; D.root.style.setProperty("--pt-left", `${left}px`); }
   if (S.promptOpen) D.root.style.setProperty("--pt-prompt-h", `${Math.round(D.prompt.getBoundingClientRect().height)}px`);
 }
 
 // ── stack (FLIP so bubbles glide) ──────────────────────────────────────────
-function flip(mutate) {
-  const els = [...D.col.querySelectorAll(".pt-talk:not(.leave)"), D.pills];
-  const before = new Map(els.map((el) => [el, el.getBoundingClientRect().top]));
-  mutate();
+// A roll's balloon is measured by its layout place: it scales while it pops in.
+const topOf = (el) => (el.classList.contains("ocrs") ? D.col.offsetTop + el.offsetTop : el.getBoundingClientRect().top);
+let gliding = false;
+function flip(mutate, ease = { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" }) {
+  if (gliding) return mutate();
+  gliding = true;
+  const els = [...D.col.querySelectorAll(".pt-talk:not(.leave), .ocrs:not(.bye)"), D.pills];
+  const before = new Map(els.map((el) => [el, topOf(el)]));
+  try { mutate(); } finally { gliding = false; }
   for (const [el, top] of before) {
-    if (!el.isConnected) continue;
-    const dy = top - el.getBoundingClientRect().top;
+    if (!el.isConnected || el.classList.contains("bye")) continue;
+    const dy = top - topOf(el);
     if (Math.abs(dy) < 1) continue;
-    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" });
+    el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], ease);
   }
+}
+
+// ── check rolls in the same column (see the header) ────────────────────────
+const hasRolls = () => !!D.col?.querySelector(".ocrs");
+const rolls = {
+  add(el) { layoutDock(); D.col.insertBefore(el, D.pills); },
+  glide(mutate, ease) { flip(mutate, ease); },
+  changed() { layoutDock(); },
+  /** Add this roll to the talk log, or update it after a reroll. */
+  log(roll) {
+    let actor = null;
+    try { const d = fromUuidSync(roll.actorUuid); actor = d?.documentName === "Actor" ? d : d?.actor ?? null; } catch { /* */ }
+    const face = speakerFromActor(actor)?.face ?? resolveFace({ name: roll.name, img: roll.img, flag: null });
+    const had = S.log.find((l) => l.roll?.id === roll.id);
+    if (had) { had.roll = roll; if (S.logOpen) renderLog(); return; }
+    addLog({ mode: "roll", ts: Date.now(), speaker: { name: roll.name, face }, roll });
+  },
+};
+function rollLogEl(r) {
+  const el = document.createElement("span");
+  el.className = "pt-roll";
+  if (r.rolling) { el.textContent = "Rolling…"; return el; }
+  el.innerHTML = `Rolled <strong>${r.total}</strong><small>${r.dice.map(([icon, n]) => icon + n).join(" + ")}${r.bonus ? ` ${r.bonus}` : ""}</small>${r.crit ? '<i class="pt-crit">Critical</i>' : r.fumble ? '<i class="pt-fumble">Fumble</i>' : ""}`;
+  return el;
 }
 
 function showBubble(line) {
@@ -360,9 +416,13 @@ function renderLog() {
     const div = document.createElement("div");
     const b = document.createElement("b"); b.textContent = line.speaker.name;
     const em = document.createElement("em"); em.textContent = ago(line.ts);
-    const sp = document.createElement("span");
-    sp.lang = langOf(line.text);
-    renderSegs(sp, segsOf(line), Infinity);
+    let sp;
+    if (line.roll) sp = rollLogEl(line.roll);
+    else {
+      sp = document.createElement("span");
+      sp.lang = langOf(line.text);
+      renderSegs(sp, segsOf(line), Infinity);
+    }
     div.append(b, em, document.createElement("br"), sp);
     li.append(faceEl(line.speaker.face), div);
     D.logList.appendChild(li);
@@ -687,7 +747,7 @@ function gateTick() {
     if (!allowed && was !== false) { clearAll(); closePrompt(); if (S.logOpen) toggleLog(false); }
   }
   // Re-dock while anything is on screen (HUD pieces come and go with the scene mode).
-  if (S.allowed && (S.promptOpen || S.bubbles.size)) layoutDock();
+  if ((S.allowed && (S.promptOpen || S.bubbles.size)) || hasRolls()) layoutDock();
   // rAF sleeps in a hidden tab; keep the clock honest from here too.
   for (const id of S.queue.expire(performance.now())) retire(id);
   if (S.typing.size) renderPills();
@@ -772,7 +832,8 @@ function injectStyles() {
   position: fixed; inset: 0; pointer-events: none; z-index: 950;
   font-family: "Signika", "Leelawadee UI", "Yu Gothic UI", "Meiryo", "Noto Sans Thai", "Noto Sans JP", system-ui, sans-serif;
 }
-#${LAYER_ID}.pt-off .pt-col { display: none; }
+#${LAYER_ID}.pt-off .pt-col > :not(.ocrs) { display: none; }
+#${LAYER_ID}:has(.pt-log:not([hidden])) .pt-col { opacity: 0; visibility: hidden; }
 /* The party menu (z 10000) is a full-screen overlay: while it is up, Talk draws above it
    (Item Windows at 10075 stay above Talk). */
 body.fud-pm-open #${LAYER_ID} { z-index: 10050; }
@@ -790,7 +851,7 @@ body.fud-pm-open #${LAYER_ID} { z-index: 10050; }
 /* column */
 /* Docked above the bottom-left HUD stack (hotbar, mode buttons, controller badge, Players):
    --pt-stack = its measured height (layoutDock). While the box is open the column sits above the box. */
-#${LAYER_ID} .pt-col { position: absolute; left: ${u(1.6)}; bottom: max(${u(7.4)}, calc(var(--pt-stack, 186px) + 12px)); width: ${u(42)};
+#${LAYER_ID} .pt-col { position: absolute; left: max(${u(1.6)}, var(--pt-left, 0px)); bottom: max(${u(7.4)}, calc(var(--pt-stack, 186px) + 12px)); width: ${u(42)};
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: ${u(0.9)};
   transition: bottom .25s cubic-bezier(.16,1,.3,1); }
 #${LAYER_ID}.pt-typing .pt-col { bottom: calc(var(--pt-stack, 0px) + 8px + var(--pt-prompt-h, ${u(6)}) + 10px); }
@@ -951,6 +1012,12 @@ body.fud-pm-open #${LAYER_ID} { z-index: 10050; }
 .pt-log li.shout span { font-weight: 700; }
 .pt-log li.think span { font-style: italic; color: #c9bfae; }
 .pt-log li.action span { font-style: italic; color: #e3cf9f; }
+.pt-log .pt-roll { display: inline-flex; align-items: center; gap: ${u(0.6)}; }
+.pt-log .pt-roll strong { font-size: 1.2em; color: #ffe3a3; }
+.pt-log .pt-roll small { display: inline-flex; align-items: center; gap: ${u(0.25)}; font-size: .92em; color: #c9bfae; }
+.pt-log .pt-roll img { width: ${u(1.35)}; height: ${u(1.35)}; object-fit: contain; border: 0; }
+.pt-log .pt-roll i { font-style: normal; font-weight: 700; font-size: .85em; }
+.pt-crit { color: #f5c542; } .pt-fumble { color: #ff9a8f; }
 .pt-log .pt-empty { color: #8d8270; padding: 0 ${u(1.3)}; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -985,7 +1052,7 @@ Hooks.once("ready", () => {
 
     window.oni = window.oni || {};
     window.oni.PartyTalk = {
-      openPrompt, closePrompt, toggleLog, canTalk, isPromptOpen, talkAllowedHere, insertItem,
+      openPrompt, closePrompt, toggleLog, canTalk, isPromptOpen, talkAllowedHere, insertItem, rolls,
       /** Test/console helper: send a line as this user's default speaker. */
       say(text, mode = "say") {
         if (!canTalk() || !MODES.includes(mode)) return false;

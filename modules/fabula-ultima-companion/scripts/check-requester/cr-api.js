@@ -88,49 +88,9 @@
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
   // ── Equipped-gear action-scoped Check buffs (e.g. Encyclopedia +2 Study) ──
-  // When the GM tags a Request Check with one or more named actions (Study /
-  // Stealth / Strength / Mobility), each tag is matched — purely BY STRING —
-  // against every selected actor's EQUIPPED-gear passive `check_buff` rows and
-  // any matching +N is folded into that actor's roll as a modifier. This reuses
-  // the exact engine the Study action already runs (sumEquippedCheckBuffs in
-  // battle-director/skill-effects.js); the dropdown just opens it up to arbitrary
-  // checks. cr-api.js is a CLASSIC script, so the module is reached by absolute
-  // URL (relative import() would resolve against the page, not this file) and the
-  // promise is cached WITHOUT a cache-bust so we share the canonical singleton.
-  let _seBuffFnPromise = null;
-  const getCheckBuffFn = () => {
-    if (!_seBuffFnPromise) {
-      _seBuffFnPromise = import(
-        `${window.location.origin}/modules/${MODULE_ID}/scripts/battle-director/skill-effects.js`
-      ).then(m => m?.sumEquippedCheckBuffs ?? null)
-       .catch(e => { console.warn(TAG, "check_buff: skill-effects import failed:", e); return null; });
-    }
-    return _seBuffFnPromise;
-  };
-
-  // Resolve an actor's equipped check_buff modifiers for the given action tokens.
-  // Returns [{label, value}] ready to merge into modifierParts. Deduped per gear
-  // source so picking two actions a single gear covers never double-counts.
-  async function resolveEquippedCheckBuffMods(actor, actions) {
-    const list = Array.isArray(actions)
-      ? actions.map(a => String(a ?? "").trim().toLowerCase()).filter(Boolean)
-      : [];
-    if (!actor || !list.length) return [];
-    const fn = await getCheckBuffFn();
-    if (typeof fn !== "function") return [];
-    const bySource = new Map(); // gear name → amount (first match wins per gear)
-    for (const cmd of list) {
-      let res = null;
-      try { res = fn(actor, cmd) ?? null; } catch (e) { console.warn(TAG, "check_buff resolve:", e); }
-      for (const p of (res?.parts ?? [])) {
-        const src = p?.source ?? "Equipment";
-        if (!bySource.has(src)) bySource.set(src, safeInt(p?.amount, 0));
-      }
-    }
-    return [...bySource.entries()]
-      .filter(([, amt]) => amt !== 0)
-      .map(([src, amt]) => ({ label: src, value: amt }));
-  }
+  // Each tag the GM picked is matched BY STRING against the character's
+  // `check_buff` rows. Shared with the Check Roller: shared/check-rules.js.
+  const resolveEquippedCheckBuffMods = (actor, actions) => globalThis.ONI.CheckRules.equippedBuffs(actor, actions);
 
   // Decide whether the final die should play intense anticipation.
   // Always intense if the total lands within 3 of DL (close call).
@@ -142,12 +102,10 @@
   };
 
   // ── Actor utilities ───────────────────────────────────────────────────────
-  // Capped at d12 — the RAW top of the attribute ladder. A +2 buff on someone
-  // already at d12 would otherwise roll a d14, which is not a Fabula die.
-  // Twin of the clamp in snapshot.js attrDieSize; keep the two in step.
-  const MAX_ATTR_DIE = 12;
-  const getDieSize = (actor, attr) =>
-    Math.min(safeInt(actor?.system?.props?.[`${attr.toLowerCase()}_current`], 8), MAX_ATTR_DIE);
+  // The die cap, the critical rule, invoke costs, Divination and Lucky Seven are
+  // shared with the Check Roller: shared/check-rules.js.
+  const Rules = globalThis.ONI.CheckRules;
+  const getDieSize = Rules.dieOf;
 
   const getFP = actor => safeInt(actor?.system?.props?.fabula_point, 0);
 
@@ -155,11 +113,9 @@
   // an npc_rank) spends Ultima Points, a player character Fabula Points — the same
   // rule as the Battle Director's invoke (invoke/invoke-core.js getPointResource).
   // Bonds stay Fabula-Point only: Villains have no Bonds (core p.101).
-  const isNpcActor = actor => String(actor?.system?.props?.npc_rank ?? "").trim() !== "";
-  const getTraitResource = actor => isNpcActor(actor)
-    ? { key: "ultima_point", label: "Ultima Point", short: "UP" }
-    : { key: "fabula_point", label: "Fabula Point", short: "FP" };
-  const getTraitPoints = actor => safeInt(actor?.system?.props?.[getTraitResource(actor).key], 0);
+  const isNpcActor = Rules.isNpc;
+  const getTraitResource = Rules.traitResource;
+  const getTraitPoints = Rules.points;
 
   const getTokenImg = actor => {
     const std   = String(actor?.system?.props?.sprite_standard ?? "").trim();
@@ -199,34 +155,9 @@
     return null;
   };
 
-  const collectBonds = (actor) => {
-    const P   = actor?.system?.props ?? {};
-    const POS = new Set(["admiration", "loyalty", "affection"]);
-    const NEG = new Set(["inferiority", "mistrust", "hatred"]);
-    const bonds = [];
-    for (let i = 1; i <= 6; i++) {
-      const name = String(P[`bond_${i}`] ?? "").trim();
-      if (!name) continue;
-      const emotions = [1, 2, 3]
-        .map(j => String(P[`emotion_${i}_${j}`] ?? "").trim().toLowerCase())
-        .filter(Boolean);
-      let filledPos = 0, filledNeg = 0;
-      for (const e of emotions) {
-        if (POS.has(e)) filledPos++;
-        else if (NEG.has(e)) filledNeg++;
-      }
-      bonds.push({ idx: i, name, bonus: Math.min(3, emotions.length), filledPos, filledNeg });
-    }
-    return bonds;
-  };
+  const collectBonds = Rules.bonds;
 
-  const findDivinationAe = (actor) => {
-    for (const ae of (actor?.effects ?? [])) {
-      const fl = ae.flags?.[MODULE_ID] ?? {};
-      if (fl.chargeKey === "divination" && safeInt(fl.charges, 0) > 0) return ae;
-    }
-    return null;
-  };
+  const findDivinationAe = Rules.divination;
 
   // Observer-model Divination (RAW, Entropist): a creature OTHER than the checker
   // may force the reroll using ITS OWN divination charges ("after a creature you
@@ -234,14 +165,7 @@
   // actor the LOCAL user controls (GM → any) that holds divination charges and is
   // NOT the checking actor (that's the self-path, handled by findDivinationAe).
   // Client-local: each client offers the button iff it controls a charge-holder.
-  const findObserverDivinationActor = (checkingActorUuid) => {
-    for (const actor of (game.actors ?? [])) {
-      if (!actor?.isOwner) continue;
-      if (actor.uuid === checkingActorUuid) continue;
-      if (findDivinationAe(actor)) return actor;
-    }
-    return null;
-  };
+  const findObserverDivinationActor = Rules.observerDivination;
 
   // GM-side "is a divination reroll possible on this check at all" (self OR any
   // observer anywhere) — broadcast via st.canDivination so the checker's client
@@ -255,16 +179,7 @@
     return false;
   };
 
-  const consumeDivinationCharge = async (actor) => {
-    const ae = findDivinationAe(actor);
-    if (!ae) return { ok: false };
-    const newCharges = safeInt(ae.flags?.[MODULE_ID]?.charges, 1) - 1;
-    try {
-      if (newCharges <= 0) await ae.delete();
-      else await ae.update({ [`flags.${MODULE_ID}.charges`]: newCharges });
-      return { ok: true, remaining: newCharges };
-    } catch (e) { console.error(TAG, "consumeDivinationCharge:", e); return { ok: false }; }
-  };
+  const consumeDivinationCharge = Rules.spendDivination;
 
   // ── Lucky Seven (Phase 2b) ─────────────────────────────────────────────────
   // SELF-only (RAW "replace one of YOUR dice"): the checking actor replaces one
@@ -274,33 +189,7 @@
   // charges API. Returns the ready + store effects + current lucky number, or
   // null when unavailable (no Ready charge — out of combat / already used — or no
   // Lucky Number store).
-  const chargesApi = () => globalThis?.FUCompanion?.api?.charges ?? null;
-  const LS_USED_SCENE_FLAG = "luckySevenUsedScene";
-  const currentSceneId = () => canvas?.scene?.id ?? game.scenes?.current?.id ?? game.scenes?.active?.id ?? null;
-  const findLuckyState = (actor) => {
-    const api = chargesApi();
-    if (!api || !actor) return null;
-    const store = api.findOnActor(actor, { key: "lucky_number" })[0];
-    if (!store) return null;                                  // no value store → never
-    const ready = api.findOnActor(actor, { key: "lucky_seven" })[0] ?? null;
-    const sceneId = currentSceneId();
-    const usedScene = store.effect.flags?.[MODULE_ID]?.[LS_USED_SCENE_FLAG] ?? null;
-    // Available IN combat via the "Lucky Seven Ready" charge (armed at
-    // conflict_start), OR — OUT of combat, where no Ready charge exists — once per
-    // Foundry scene, tracked by a scene-id marker on the store AE (auto-resets
-    // when the scene changes). A re-armed Ready charge (a new conflict) overrides
-    // a stale marker, so each new battle still grants a fresh use.
-    const available = !!ready || (!!sceneId && usedScene !== sceneId);
-    if (!available) return null;
-    return {
-      readyEffect: ready?.effect ?? null,
-      readyCharges: ready?.charges ?? 0,
-      storeEffect: store.effect,
-      luckyNumber: store.charges,
-      sceneId,
-      viaReady: !!ready,
-    };
-  };
+  const findLuckyState = Rules.lucky;
 
   // ── Dice & math ───────────────────────────────────────────────────────────
   // Generic dice roller — the shared primitive for "roll N dice of any size".
@@ -325,7 +214,9 @@
     return (await ONI.Dice.roll(1, f)).total;
   };
 
-  const computeCheck = (rollA, rollB, modParts, dl, singleDie = false) => {
+  // crit = Rules.critOf(actor): the character's own critical range (as in battle). A
+  // fumble stays 1 + 1 here.
+  const computeCheck = (rollA, rollB, modParts, dl, singleDie = false, crit = null) => {
     const modTotal = (modParts ?? []).reduce((a, p) => a + safeInt(p?.value, 0), 0);
     if (singleDie) {
       const total = rollA + modTotal;
@@ -335,8 +226,7 @@
     const hr       = Math.max(rollA, rollB);
     const base     = rollA + rollB;
     const total    = base + modTotal;
-    const isFumble = rollA === 1 && rollB === 1;
-    const isCrit   = !isFumble && rollA === rollB && hr >= 6;
+    const { isFumble, isCrit } = Rules.score(rollA, rollB, [], { ...(crit ?? {}), fumbleMax: 1 });
     const pass     = dl != null && Number.isFinite(Number(dl)) ? total >= Number(dl) : null;
     return { hr, base, modTotal, total, isFumble, isCrit, pass };
   };
@@ -380,7 +270,7 @@
       ) ?? [];
       const buffMods  = await resolveEquippedCheckBuffMods(actor, opts.checkBuffActions);
       const modParts = [...actorMods, ...buffMods, ...(modifiers ?? [])];
-      const computed = computeCheck(rollA, rollB, modParts, dl, singleDie);
+      const computed = computeCheck(rollA, rollB, modParts, dl, singleDie, Rules.critOf(actor));
       results.push({
         actorUuid: actor.uuid, actorName: actor.name, tokenImg: getTokenImg(actor),
         attrA, attrB, dieA, dieB, rollA, rollB, singleDie: !!singleDie,
@@ -1460,7 +1350,7 @@
     const allDone  = st.rollA !== null && (isSingle || st.rollB !== null);
     if (!allDone) { syncPanel(slot); return; }
     const rB = isSingle ? st.rollA : (st.rollB ?? st.rollA);
-    st.result = computeCheck(st.rollA, rB, st.modifierParts, ses.dl, ses.opts?.singleDie);
+    st.result = computeCheck(st.rollA, rB, st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
     // Record pre-invoke pass state so doConfirm can detect outcome flips
     if (st.initialPass === undefined) st.initialPass = st.result.pass;
     syncPanel(slot);
@@ -1528,7 +1418,7 @@
     const oldTotal = st.result?.total ?? null;
     st.modifierParts = [...(st.modifierParts ?? []), { label: "Planning", value: buff.bonus }];
     const isSingle = !!st.singleDie;
-    st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
+    st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
     const newTotal = st.result.total;
     const totalRollup = oldTotal !== null && oldTotal !== newTotal ? { from: oldTotal, to: newTotal } : null;
     const panelEl = getPanelEl(slot);
@@ -1565,7 +1455,7 @@
     st.usedTrait = true; st.canTrait = false;
     st.rollA = newA;
     if (!isSingle) st.rollB = newB;
-    st.result = computeCheck(newA, isSingle ? newA : newB, st.modifierParts, ses.dl, ses.opts?.singleDie);
+    st.result = computeCheck(newA, isSingle ? newA : newB, st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
 
     // Build animation descriptor first — reused for local playback and broadcast.
     const modTotal = (st.modifierParts ?? []).reduce((a, p) => a + safeInt(p?.value, 0), 0);
@@ -1630,7 +1520,7 @@
     }
     st.modifierParts = [...(st.modifierParts ?? []), { label: `Bond: ${bond.name}`, value: bond.bonus }];
     const isSingle = !!st.singleDie;
-    st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
+    st.result = computeCheck(st.rollA, isSingle ? st.rollA : (st.rollB ?? st.rollA), st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
     st.usedBond = true; st.canBond = false;
     const newTotal = st.result.total;
     const totalRollup = oldTotal !== null && oldTotal !== newTotal ? { from: oldTotal, to: newTotal } : null;
@@ -1662,7 +1552,7 @@
     const isSingle = !!st.singleDie;
     st.rollA = newA;
     if (!isSingle) st.rollB = newB;
-    st.result = computeCheck(newA, isSingle ? newA : newB, st.modifierParts, ses.dl, ses.opts?.singleDie);
+    st.result = computeCheck(newA, isSingle ? newA : newB, st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
     st.usedDivination = true; st.canDivination = false;
 
     const modTotal = (st.modifierParts ?? []).reduce((a, p) => a + safeInt(p?.value, 0), 0);
@@ -1721,27 +1611,15 @@
     // Spend the once-per-scene budget first (abort if it fails): the Ready charge
     // IN combat, else the scene-id marker OUT of combat. Always stamp the marker
     // too, so a later out-of-combat check this same scene is correctly blocked.
-    const api = chargesApi();
-    if (luck.viaReady) {
-      const spent = await api.consume(luck.readyEffect, { count: 1, deleteWhenEmpty: true });
-      if (!spent?.ok) { ui.notifications?.error("Lucky Seven: could not spend the once-per-scene charge."); return; }
-    }
-    if (luck.sceneId) {
-      try { await luck.storeEffect.update({ [`flags.${MODULE_ID}.${LS_USED_SCENE_FLAG}`]: luck.sceneId }); }
-      catch (e) {
-        console.error(TAG, "Lucky Seven: scene-marker write failed:", e);
-        if (!luck.viaReady) { ui.notifications?.error("Lucky Seven: could not mark used this scene."); return; }
-      }
-    }
+    if (!(await Rules.spendLucky(luck))) { ui.notifications?.error("Lucky Seven: could not spend this scene's use."); return; }
 
     st.rollA = newA;
     if (!isSingle) st.rollB = newB;
-    st.result = computeCheck(newA, isSingle ? newA : newB, st.modifierParts, ses.dl, ses.opts?.singleDie);
+    st.result = computeCheck(newA, isSingle ? newA : newB, st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
     st.usedLuckySeven = true; st.canLuckySeven = false;
 
     // The replaced face becomes the new lucky number (never delete the store).
-    try { await api.set(luck.storeEffect, oldFace, { deleteWhenEmpty: false }); }
-    catch (e) { console.warn(TAG, "Lucky-number writeback failed (swap still applied):", e); }
+    await Rules.setLuckyNumber(luck, oldFace);
 
     const modTotal = (st.modifierParts ?? []).reduce((a, p) => a + safeInt(p?.value, 0), 0);
     const effTotal = (isSingle ? newA : newA + newB) + modTotal;
@@ -1791,7 +1669,7 @@
     const singleDie = ses.opts?.singleDie ?? false;
     const rA  = st.rollA ?? 0;
     const rB  = isSingle ? rA : (st.rollB ?? rA);
-    const res = st.result ?? computeCheck(rA, rB, st.modifierParts, ses.dl, singleDie);
+    const res = st.result ?? computeCheck(rA, rB, st.modifierParts, ses.dl, singleDie, st.crit);
 
     st.confirmed = true;
     syncPanel(slot);
@@ -1937,7 +1815,7 @@
         if (!st) return;
         Object.assign(st, { rollA, rollB, modifierParts: modifierParts ?? [], usedTrait, usedBond, usedDivination, usedLuckySeven, usedPlanning: !!usedPlanning });
         const isSingle = !!st.singleDie;
-        if (rollA !== null) st.result = computeCheck(rollA, isSingle ? rollA : (rollB ?? rollA), st.modifierParts, ses.dl, ses.opts?.singleDie);
+        if (rollA !== null) st.result = computeCheck(rollA, isSingle ? rollA : (rollB ?? rollA), st.modifierParts, ses.dl, ses.opts?.singleDie, st.crit);
         const panelEl = getPanelEl(slot);
         if (animateDice?.length && panelEl) {
           showZone(panelEl, "result", false);
@@ -2119,6 +1997,7 @@
         actorUuid: actor.uuid, actorName: actor.name, tokenImg: getTokenImg(actor),
         attrA, attrB, singleDie: opts.singleDie ?? false,
         dieA, dieB: opts.singleDie ? dieA : getDieSize(actor, attrB),
+        crit: Rules.critOf(actor),
         checkBuffMods,
       };
     }));
@@ -2413,12 +2292,12 @@
   // invokes and reacts exactly as a Skill Check does. Not a public API: names
   // may change with this file.
   ONI.CheckRequester._internal = {
-    MODULE_ID, SOCKET_CH, ATTR_ICONS, MAX_ATTR_DIE, LS_USED_SCENE_FLAG,
+    MODULE_ID, SOCKET_CH, ATTR_ICONS, MAX_ATTR_DIE: Rules.MAX_DIE,
     safeInt, esc, wait,
     getDieSize, getFP, isNpcActor, getTraitResource, getTraitPoints, getTokenImg,
     resolveActor, resolveActorInput, canOwnerAct, collectBonds,
     findDivinationAe, findObserverDivinationActor, consumeDivinationCharge,
-    chargesApi, findLuckyState, currentSceneId,
+    findLuckyState,
     rollDie, computeCheck, resolveEquippedCheckBuffMods,
     emitCheckReactions,
     emitOpposedLoss,
