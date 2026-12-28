@@ -338,8 +338,23 @@
     return (await refresh()) ?? null;
   }
 
+  // Switch and variable writes go one at a time. A new name takes the table's
+  // next free row, so two new names written at the same moment both took the
+  // same row and the first one was gone for good (12-28: a night at the inn
+  // lost M2_RECEIPT_LEFT to rolandCaptured, 42 ms apart). Each write reads the
+  // table only when its turn comes. A failed write never holds up the next.
+  let tableWrites = Promise.resolve();
+  function oneAtATime(write) {
+    const turn = tableWrites.then(write);
+    tableWrites = turn.catch(() => {});
+    return turn;
+  }
+
   // value: true | false | "toggle". Returns the new state, or null.
-  async function setSwitch(name, value) {
+  function setSwitch(name, value) {
+    return oneAtATime(() => writeSwitch(name, value));
+  }
+  async function writeSwitch(name, value) {
     const label = String(name ?? "").trim();
     const actor = await writableActor();
     if (!actor || !label) return null;
@@ -366,7 +381,10 @@
   }
 
   // op: "set" | "add" | "sub". Returns the new value, or null.
-  async function setVariable(name, op, value) {
+  function setVariable(name, op, value) {
+    return oneAtATime(() => writeVariable(name, op, value));
+  }
+  async function writeVariable(name, op, value) {
     const label = String(name ?? "").trim();
     const actor = await writableActor();
     if (!actor || !label) return null;
@@ -405,7 +423,10 @@
   }
 
   // Store text as it is. Returns the text, or null.
-  async function setVariableText(name, text) {
+  function setVariableText(name, text) {
+    return oneAtATime(() => writeVariableText(name, text));
+  }
+  async function writeVariableText(name, text) {
     const label = String(name ?? "").trim();
     const actor = await writableActor();
     if (!actor || !label) return null;
@@ -497,7 +518,10 @@
     });
   }
 
-  async function restore(snap) {
+  function restore(snap) {
+    return oneAtATime(() => writeSnapshot(snap));
+  }
+  async function writeSnapshot(snap) {
     const actor = await writableActor();
     if (!actor || !snap) return false;
     if (snap.partyActorId && snap.partyActorId !== actor.id) {

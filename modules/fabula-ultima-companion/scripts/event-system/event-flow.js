@@ -92,6 +92,10 @@
     // A travelling event (Change Scene, the opening's scene moves) comes back as active once the
     // GM hands it over on the new map; until then this client is still inside it (arrivalPending).
     carried: new Map(),
+    // Every client, the locks of travelling events kept on while the map changes: sourceId -> timer.
+    carriedLocks: new Map(),
+    // Every client, events the GM has just announced as travelling with their screen kept (Client.KIND_TRAVEL).
+    travelNoted: new Set(),
 
     // GM, what other clients may ask of the event this client runs: name -> fn
     requestHandlers: new Map(),
@@ -195,8 +199,23 @@
     entry.timer = entry.held ? null : pausableTimeout(() => forceEnd(sourceId), LOCK_MAX_MS);
   }
 
+  // A cutscene that changes map (Change Scene) keeps the party still, and with it the game HUD hidden, until it is
+  // handed over on the new map. The lock used to drop with the old map, and the HUD came back for ~2 s (12-28). If
+  // nothing hands it over, the lock goes after CARRY_WAIT_MS, so a lost GM never leaves a player stuck.
+  function carryLock(sourceId) {
+    clearTimeout(state.carriedLocks.get(sourceId));
+    state.carriedLocks.set(sourceId, setTimeout(() => dropCarriedLock(sourceId), CARRY_WAIT_MS));
+  }
+  function dropCarriedLock(sourceId, { unlock = true } = {}) {
+    if (!state.carriedLocks.has(sourceId)) return;
+    clearTimeout(state.carriedLocks.get(sourceId));
+    state.carriedLocks.delete(sourceId);
+    if (unlock && !state.active.has(sourceId)) applyLock(sourceId, false);
+  }
+
   function setActive(sourceId, locked, gmUserId = null) {
     state.carried.delete(sourceId);
+    dropCarriedLock(sourceId, { unlock: false });   // applyLock below sets it as the event wants it
     let entry = state.active.get(sourceId);
     if (!entry) {
       entry = { locked: false, timer: null, gmUserId: null, held: false };
@@ -231,13 +250,14 @@
     else endActive(id);
   }
 
-  function endActive(sourceId) {
+  function endActive(sourceId, { keepLock = false } = {}) {
     const entry = state.active.get(sourceId);
     if (!entry) return;
 
     entry.timer?.clear();
     state.active.delete(sourceId);
-    applyLock(sourceId, false);
+    if (keepLock && entry.locked) carryLock(sourceId);
+    else applyLock(sourceId, false);
     syncInput();
   }
 
@@ -255,6 +275,8 @@
 
   function onExecuteDone({ sourceId } = {}) {
     state.carried.delete(sourceId);
+    state.travelNoted.delete(sourceId);
+    dropCarriedLock(sourceId);
     endActive(sourceId);
   }
 
@@ -864,6 +886,7 @@
 
   Hooks.on("oniEventExecuteStart", onExecuteStart);
   Hooks.on("oniEventExecuteDone", onExecuteDone);
+  Hooks.on("oniEventTravel", ({ sourceId } = {}) => { if (sourceId) state.travelNoted.add(String(sourceId)); });
   Hooks.on("fuDialogBubblePress", () => { press(); });
   // Foundry also tears the canvas down to redraw the SAME scene when certain
   // fields change on the viewed scene, the weather among them (the time
@@ -904,7 +927,8 @@
     for (const sourceId of state.active.keys()) state.carried.set(sourceId, now);
     // Nothing hands it over (it ended meanwhile, or it was not travelling): look again once the wait is over.
     if (state.active.size) setTimeout(() => window.oni.EventSystem.Core?._queueScan?.("arrival-wait-over"), CARRY_WAIT_MS + 50);
-    for (const sourceId of [...state.active.keys()]) endActive(sourceId);
+    for (const sourceId of [...state.active.keys()]) endActive(sourceId, { keepLock: state.travelNoted.has(sourceId) });
+    state.travelNoted.clear();
     for (const run of state.running.values()) {
       if (run.travelling || !run.bubbleId) continue;
       try { globalThis.FU?.DialogUI?.control?.(run.bubbleId, "close"); } catch (_) {}
