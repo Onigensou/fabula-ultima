@@ -191,17 +191,38 @@ function playPop() {
 // Party Talk floats above the bottom-left stack, which the HUD dock owns
 // (scripts/shared/hud-dock.js): button row, advancement badges, controller
 // badge. Foundry's hotbar is not a dock member, so it is the floor.
+// In battle (rolls only) the floor is the battle HUD at the bottom left: the GM
+// desk's Units panel, or the party cards on a player's screen.
+const BATTLE_FLOOR = "#fud-gm-desk .gmd-roster, #fud-gm-desk .gmd-wait .row, .dhud-root .dhud-card, .dhud-root .dhud-pcard";
+function battleFloor(H) {
+  let top = H;
+  for (const el of document.querySelectorAll(BATTLE_FLOOR)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.left > 520 || r.top < H * 0.35 || r.top >= top) continue;
+    if (el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+    top = r.top;
+  }
+  return Math.round(H - top);
+}
 function measureStack() {
   const H = innerHeight;
   const hb = document.getElementById("hotbar");
   const hotbarTop = hb && hb.offsetParent !== null ? H - hb.getBoundingClientRect().top : 0;
   const dockTop = globalThis.oni?.HudDock?.stackTop?.() ?? 0;
-  return Math.round(Math.max(dockTop, hotbarTop));
+  return Math.round(Math.max(dockTop, hotbarTop, S.allowed ? 0 : battleFloor(H)));
+}
+/** The GM desk's tool column stands on the left edge: the balloons go beside it. */
+function measureLeft() {
+  const bar = S.allowed ? null : document.querySelector("#fud-gm-desk .gmd-bar");
+  const r = bar?.getBoundingClientRect();
+  return r?.width && r.right > 0 && r.left < 200 ? Math.round(r.right + 14) : 0;
 }
 function layoutDock() {
   if (!D.root) return;
   const s = measureStack();
   if (s !== S.stack) { S.stack = s; D.root.style.setProperty("--pt-stack", `${s}px`); }
+  const left = measureLeft();
+  if (left !== S.left) { S.left = left; D.root.style.setProperty("--pt-left", `${left}px`); }
   if (S.promptOpen) D.root.style.setProperty("--pt-prompt-h", `${Math.round(D.prompt.getBoundingClientRect().height)}px`);
 }
 
@@ -830,7 +851,7 @@ body.fud-pm-open #${LAYER_ID} { z-index: 10050; }
 /* column */
 /* Docked above the bottom-left HUD stack (hotbar, mode buttons, controller badge, Players):
    --pt-stack = its measured height (layoutDock). While the box is open the column sits above the box. */
-#${LAYER_ID} .pt-col { position: absolute; left: ${u(1.6)}; bottom: max(${u(7.4)}, calc(var(--pt-stack, 186px) + 12px)); width: ${u(42)};
+#${LAYER_ID} .pt-col { position: absolute; left: max(${u(1.6)}, var(--pt-left, 0px)); bottom: max(${u(7.4)}, calc(var(--pt-stack, 186px) + 12px)); width: ${u(42)};
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: ${u(0.9)};
   transition: bottom .25s cubic-bezier(.16,1,.3,1); }
 #${LAYER_ID}.pt-typing .pt-col { bottom: calc(var(--pt-stack, 0px) + 8px + var(--pt-prompt-h, ${u(6)}) + 10px); }
