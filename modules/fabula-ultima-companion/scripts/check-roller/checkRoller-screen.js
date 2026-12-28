@@ -31,6 +31,7 @@
   const ANSWER_MS = 8000;           // the GM's client never applied a paid change
   const DOING = { trait: "a die to reroll", bond: "a Bond", lucky: "a die to replace" };
   const WIDE_BONDS = 3;
+  const FADED_MS = T.FUMBLE.wait + T.FUMBLE.fade;
 
   // ── small helpers ────────────────────────────────────────────────────────
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -179,8 +180,9 @@
       + (done ? "" : (mayAct(r) ? invokes(r, !!r.wait) : "") + skills(r, !!r.wait));
   }
   function fillChat(el, r) {
-    const gone = r.fumble && !r.rolling;
-    el.className = `ocrs cc${gone ? " gone" : ""}`;
+    // "set": already grey. Opening the sidebar would otherwise play the fade again.
+    const gone = r.fumble && !r.rolling, set = gone && performance.now() - r.fumAt >= FADED_MS;
+    el.className = `ocrs cc${gone ? " gone" : ""}${set ? " set" : ""}`;
     if (gone && el._fum !== r.seq) {
       el._fum = r.seq;
       el.style.setProperty("--ocr-fd", `${Math.round(T.FUMBLE.wait - (performance.now() - r.fumAt))}ms`);
@@ -343,6 +345,7 @@
     const hit = (r.crit || r.fumble) && !oldCrit;
     if (hit) sfx(r.crit ? "crit" : "fumble");
     payday(r); logRoll(r); draw();
+    if (r.fumble) setTimeout(draw, FADED_MS + 50);
     if (hit && !calm()) for (const [key, el] of nodes) if (key.endsWith(r.id)) {
       const c = r.fumble ? "shake" : "burst";
       el.classList.add(c); setTimeout(() => el.classList.remove(c), 700);

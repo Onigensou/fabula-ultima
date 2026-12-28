@@ -213,6 +213,7 @@
 /* ── only in the game ─────────────────────────────────────────────────────── */
 .ocrs.shadow { box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 3px rgba(91,63,38,.75) }
 .ocrs.cc { width:auto; margin:18px 4px 2px 0; --ocr-k:1 }
+.ocrs.gone.set { animation:none }
 .ocrs .dl { position:absolute; right:calc(-6px*var(--ocr-k)); bottom:calc(-10px*var(--ocr-k)); z-index:5; padding:calc(1px*var(--ocr-k)) calc(7px*var(--ocr-k)); border-radius:99px; border:1px solid #cfa057; background:#f7ecd9; color:#8a4b22; font-size:calc(11px*var(--ocr-k)); font-weight:700; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,.14) }
 #oni-party-talk .pt-col { isolation:isolate }
 #oni-crs-pan.notail .tail { display:none }
