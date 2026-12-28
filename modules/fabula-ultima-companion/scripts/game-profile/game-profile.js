@@ -65,6 +65,9 @@
         // The party names itself in play: its tokens follow the name, saves carry it, New Game puts the
         // default back (event-gameState.js renameParty).
         partyNaming: true,
+        // A stretch where only some ways are open (scripts/story-gate/way-gate.js, world content/ways.json): the
+        // opening, until the Mayor's welcome is over.
+        wayGate: true,
       },
       // Per-system settings blocks, read with config(key).
       config: {

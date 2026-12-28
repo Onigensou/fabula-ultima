@@ -168,7 +168,9 @@ function openGmPanel() {
   ensure();
   const pop = el.querySelector(".ft-pop");
   const W = ["clear", "cloudy", "rain", "storm", "fog", "snow"];
-  pop.innerHTML = `<h4>Time (GM)</h4>
+  const early = globalThis.FU?.WayGate?.early?.();   // the story keeps some ways shut: the GM may open them (way-gate.js)
+  pop.innerHTML = `${early ? `<h4>${early.title ?? "Closed ways"}</h4>
+    <div class="ft-row" style="margin-bottom:10px"><button class="ft-btn" data-a="gm-ways">${early.button ?? "Open them now"}</button></div>` : ""}<h4>Time (GM)</h4>
     <div class="ft-row"><button class="ft-btn" data-a="gm-adv">+1 period</button><button class="ft-btn" data-a="gm-sleep">Sleep</button><button class="ft-btn" data-a="gm-pause">${T().state().paused ? "Resume" : "Pause"} clock</button><button class="ft-btn" data-a="gm-reset">Reset to Day 1</button></div>
     <h4 style="margin-top:10px">Weather now</h4>
     <div class="ft-row">${W.map((w) => `<button class="ft-btn" data-a="gm-w" data-w="${w}" title="${W_LABEL[w]}">${ICON[w]}</button>`).join("")}<button class="ft-btn" data-a="gm-w" data-w="">Auto</button></div>
@@ -192,6 +194,7 @@ async function onClick(ev) {
   if (a === "gm-adv") return ask("advanceBy", { periods: 1, reason: "gm" });
   if (a === "gm-sleep") return ask("sleep");
   if (a === "gm-pause") { closePop(); return ask("setPaused", { paused: !T().state().paused }); }
+  if (a === "gm-ways") { closePop(); return globalThis.FU.WayGate.openEarly(); }
   if (a === "gm-reset") { closePop(); return ask("reset"); }
   if (a === "gm-w") return ask("setWeather", { weather: b.dataset.w || null });
 }

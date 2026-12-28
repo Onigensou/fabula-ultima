@@ -513,7 +513,7 @@
         return { ok: false, reason: "tileHidden", tileId: safeTileId };
       }
 
-      const data = readEventData(tileDoc);
+      let data = readEventData(tileDoc);
 
       if (!data.isEventTile) {
         DBG.warn(DEBUG_SCOPE, "Execution blocked because tile is not an Event Tile.", { tileId: safeTileId });
@@ -577,6 +577,15 @@
           });
           return { ok: false, reason: "outOfRange", tileId: safeTileId, proximity };
         }
+      }
+
+      // A door or street exit to a place that is not open yet (story-gate/way-gate.js, off unless the game's
+      // profile asks for it): somebody says so instead, the party stays here, and the event has not run.
+      const shut = (!preset && !resume) ? globalThis.FU?.WayGate?.insteadOf?.(scene, data.eventRows) : null;
+      if (shut) {
+        DBG.log(DEBUG_SCOPE, "The way is not open yet.", { tileId: safeTileId, to: shut.to, way: shut.way });
+        if (!shut.rows.length) return { ok: false, reason: "wayShut", tileId: safeTileId };
+        data = { ...data, eventRows: shut.rows, onceOnly: false };
       }
 
       gmActiveExecutions.add(safeTileId);

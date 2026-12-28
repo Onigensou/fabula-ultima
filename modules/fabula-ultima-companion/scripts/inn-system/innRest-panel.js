@@ -87,15 +87,16 @@ const MIRROR_KIND = "inn.offer";
 
 // Plain, socket-safe description of the offer — what both the operator's
 // prompt and every watcher's copy are drawn from.
-function viewOf({ innName, plan, hasRoom }) {
+function viewOf({ innName, plan, hasRoom, restHeld = "" }) {
   let note;
   if (!plan.ok) note = plan.reason;
   else if (plan.covered.length) note = `The party coffer covers ${plan.covered.map(a => a.name).join(", ")} (${plan.cofferNeed}z).`;
   else note = `${plan.price}z each.`;
   if (plan.ok && !hasRoom) note += " (No rooms are set up here — Short Rest only.)";
+  else if (plan.ok && restHeld) note += ` ${restHeld}`;
   return {
     innName, total: plan.total, note: note ?? "", blocked: !plan.ok,
-    restOff: !plan.ok || !hasRoom, shortOff: !plan.ok,
+    restOff: !plan.ok || !hasRoom || !!restHeld, shortOff: !plan.ok,
   };
 }
 
@@ -154,14 +155,15 @@ const keyOf = (btns, btn) => btn === btns.rest ? "rest" : btn === btns.short ? "
  * @param {string} o.innName   innkeeper's name
  * @param {object} o.plan      planCharge() result
  * @param {boolean} o.hasRoom  the lobby links a camp scene (else Rest is off)
+ * @param {string} [o.restHeld] why the story allows no night here now (else Rest is on)
  * @returns {Promise<"rest"|"short"|null>}
  */
-export function showInnPrompt({ innName, plan, hasRoom }) {
+export function showInnPrompt({ innName, plan, hasRoom, restHeld = "" }) {
   closeInnPrompt();
   ensureStyle();
 
   return new Promise((resolve) => {
-    const view = viewOf({ innName, plan, hasRoom });
+    const view = viewOf({ innName, plan, hasRoom, restHeld });
     const { el, btns } = buildPromptEl(view);
     const order = [btns.rest, btns.short, btns.leave].filter(b => !b.disabled);
     const answerOf = (btn) => btn === btns.rest ? "rest" : btn === btns.short ? "short" : null;

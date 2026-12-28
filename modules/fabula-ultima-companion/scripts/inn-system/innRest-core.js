@@ -47,6 +47,7 @@ export async function openInn(innToken) {
     innName: innToken?.document?.name || innToken?.actor?.name || "Innkeeper",
     plan,
     hasRoom: !!campSceneFor(scene),
+    restHeld: globalThis.FU?.WayGate?.restHeld?.() ?? "",
   });
   if (!choice) return;
 
@@ -77,6 +78,10 @@ export async function execute({ mode, sceneId, innTokenId, userId } = {}) {
     const innTok = scene?.tokens?.get(innTokenId);
     if (!innTok?.actor || !isInnActor(innTok.actor)) return reply(userId, false, "That is not an innkeeper.");
     if (mode !== "rest" && mode !== "short")         return reply(userId, false, "Unknown inn request.");
+
+    // The story keeps the party up (story-gate/way-gate.js): no night here yet, a short rest is fine.
+    const held = mode === "rest" ? globalThis.FU?.WayGate?.restHeld?.() : null;
+    if (held) return reply(userId, false, held);
 
     const campScene = mode === "rest" ? campSceneFor(scene) : null;
     if (mode === "rest" && !campScene) {

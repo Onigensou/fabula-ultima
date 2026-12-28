@@ -121,6 +121,9 @@ async function handleNow(payload = {}) {
   const userId = requesterUserId ?? game.user.id;
   const isGM = !!game.users.get(userId)?.isGM;
   const st = readState();
+  // The story holds the clock (story-gate/way-gate.js, world content/ways.json): for everybody, the GM and events too.
+  const held = globalThis.FU?.WayGate?.timeHeld?.(op, payload, st, isGM);
+  if (held) return { ok: false, reason: held };
   switch (op) {
     case "watch": {
       if (!(await isMainController(userId))) return { ok: false, reason: "Only the party leader can use the Pocket Watch." };
