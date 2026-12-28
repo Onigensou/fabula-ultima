@@ -121,6 +121,7 @@
       },
       state: {
         a: null, b: null, mods, accepted: false, out: false,
+        crit: globalThis.ONI.CheckRules.critOf(actor),
         res: { kind: pts > 0 || !npc ? (npc ? "up" : "fp") : "none", n: pts, key: res.key },
         usedTrait: false, usedBond: false, usedLucky: false, usedDiv: false,
         anyDoubles: globalThis.FUCompanion?.api?.symbols?.rebellionActive?.(actor) === true,   // Symbol of Rebellion
@@ -135,7 +136,7 @@
     const s = C.state;
     return {
       sides: s.sides.map((x) => ({ a: x.a, b: x.b, mods: x.mods, accepted: x.accepted, out: x.out, res: { kind: x.res.kind, n: x.res.n },
-        usedTrait: x.usedTrait, usedBond: x.usedBond, usedLucky: x.usedLucky, usedDiv: x.usedDiv, lucky: x.lucky, anyDoubles: x.anyDoubles === true })),
+        usedTrait: x.usedTrait, usedBond: x.usedBond, usedLucky: x.usedLucky, usedDiv: x.usedDiv, lucky: x.lucky, crit: x.crit, anyDoubles: x.anyDoubles === true })),
       phase: s.phase, answering: s.answering, windowSeq: s.windowSeq, windowSeconds: C.opts.answerSeconds,
       options: s.options, bench: s.bench, benchOpen: s.phase === "answer", notes: s.notes, round: s.round, rolling: s.rolling,
     };
@@ -320,10 +321,9 @@
       const luck = S.findLuckyState(actor); if (!luck) return nextStep();
       const die = it.choice === "b" ? "b" : "a";
       const old = st[die], Lnum = luck.luckyNumber;
-      const api = S.chargesApi();
-      if (luck.viaReady) { const spent = await api?.consume?.(luck.readyEffect, { count: 1, deleteWhenEmpty: true }); if (!spent?.ok) return nextStep(); }
-      if (luck.sceneId) { try { await luck.storeEffect.update({ [`flags.${MODULE_ID}.${S.LS_USED_SCENE_FLAG}`]: luck.sceneId }); } catch (e) { console.warn(TAG, "lucky marker", e); } }
-      try { await api?.set?.(luck.storeEffect, old, { deleteWhenEmpty: false }); } catch (e) { console.warn(TAG, "lucky writeback", e); }
+      const Rules = globalThis.ONI.CheckRules;
+      if (!(await Rules.spendLucky(luck))) return nextStep();
+      await Rules.setLuckyNumber(luck, old);
       st[die] = Lnum; st.usedLucky = true; st.lucky = old;
       await emit({ t: "lucky", side: i, die, value: Lnum, toast: `🍀 Lucky Seven · ${old} → ${Lnum}. New lucky number: ${old}`, total: L().total(st) }, { withState: true });
       return changed(i);
