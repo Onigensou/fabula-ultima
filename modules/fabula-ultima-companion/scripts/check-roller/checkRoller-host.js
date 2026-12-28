@@ -95,7 +95,9 @@
     if (!h) { h = { id: m.id, lock: null, landAt: 0, timer: 0, job: Promise.resolve() }; H.set(m.id, h); }
     return h;
   }
-  const landed = (h) => Date.now() >= h.landAt;
+  // Screens start a roll at slightly different moments: allow for it.
+  const SLACK_MS = 600;
+  const landed = (h) => Date.now() >= h.landAt - SLACK_MS;
   const setStatus = (h) => send("status", { id: h.id, wait: h.lock && CHOOSES.has(h.lock.kind) ? { kind: h.lock.kind, by: h.lock.user } : null });
   const CHOOSES = new Set(["trait", "bond", "lucky"]);
   function unlock(h) { if (!h.lock) return; clearTimeout(h.lock.timer); h.lock = null; }
@@ -138,7 +140,7 @@
     },
     /** The roller's card closed ("closed") or its time ran out ("time"). */
     done(h, m, msg) {
-      if (authorId(m) !== msg.user || h.lock || !landed(h)) return;
+      if (authorId(m) !== msg.user || h.lock || !landed(h)) return;   // a changed roll reports again
       if (msg.why === "closed" && allyCanDivine(m)) return;   // the timer still ends it
       return finish(h, m);
     },

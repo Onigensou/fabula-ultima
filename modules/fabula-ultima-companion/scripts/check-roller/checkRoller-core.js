@@ -111,6 +111,13 @@
       p.check.modifier.parts = [..._actorMods, ...(p.check.modifier.parts ?? [])];
     }
 
+    // Gear that helps EVERY check (Cat Ears "+1 to any check"). Battle adds its own to
+    // Accuracy and Magic. Bonuses to one kind of check are offered on the result card.
+    if (!["accuracy", "magic"].includes(String(p?.check?.type ?? "").toLowerCase())) {
+      const every = await Rules.equippedBuffs(actor, ["any"]);
+      if (every.length) p.check.modifier.parts = [...every, ...(p.check.modifier.parts ?? [])];
+    }
+
     const rA = await rollDie(p?.check?.dice?.A);
     const rB = await rollDie(p?.check?.dice?.B);
     const { dieA, dieB, hr, modifierTotal, total, isCrit, isFumble, pass } = scoreCheck(p, actor, rA, rB);

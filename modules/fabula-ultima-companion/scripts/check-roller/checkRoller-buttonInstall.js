@@ -3,7 +3,8 @@
  * -----------------------------------------------------------------------------
  * Purpose:
  * - Installs a small floating button on the client UI for the Check Roller.
- * - Player clicks -> calls ONI.CheckRoller.openDialog() (later will open dialog).
+ * - Click opens the roll panel (checkRoller-dialog.js); a second click closes it.
+ * - Its tooltip shows the last roll (written by checkRoller-screen.js).
  *
  * Design goals:
  * - Collision-safe DOM ids/classes (prefixed).
@@ -137,6 +138,7 @@ Hooks.once("ready", () => {
         padding: 8px 10px;
         font-size: 12px;
         color: rgba(255,255,255,0.9);
+        text-align: left;
         white-space: nowrap;
         opacity: 0;
         transform: translate(4px, -50%);
@@ -149,6 +151,8 @@ Hooks.once("ready", () => {
         opacity: 1;
         transform: translate(0, -50%);
       }
+
+      body.ocr-pan-open #${DOM.BTN_ID} .oni-cr-tip { opacity: 0; }
 
       #${DOM.BTN_ID}[data-disabled="1"] {
         opacity: 0.55;
@@ -190,7 +194,7 @@ Hooks.once("ready", () => {
     btn.setAttribute("aria-label", CFG.label);
 
     btn.innerHTML = `
-      <div class="oni-cr-tip">${CFG.label}</div>
+      <div class="oni-cr-tip">Check</div>
       <div class="oni-cr-icon">${CFG.iconText}</div>
     `;
 

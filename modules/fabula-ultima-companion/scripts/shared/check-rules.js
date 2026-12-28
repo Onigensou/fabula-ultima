@@ -172,11 +172,59 @@
     catch (e) { console.warn(TAG, "Lucky Number writeback:", e); return false; }
   }
 
+  // ── gear and camp bonuses ────────────────────────────────────────────────
+  // sumEquippedCheckBuffs (battle-director/skill-effects.js) is what the Study
+  // action runs. Reached by absolute URL, without a cache-bust, so this is the same
+  // module the game already loaded.
+  let buffFn = null;
+  const getBuffFn = () => (buffFn ??= import(`${globalThis.location.origin}/modules/${NS}/scripts/battle-director/skill-effects.js`)
+    .then((m) => m?.sumEquippedCheckBuffs ?? null)
+    .catch((e) => { console.warn(TAG, "check bonuses:", e); return null; }));
+  /** Bonuses for the given kinds of check: [{ label, value }], once per source. */
+  async function equippedBuffs(actor, actions) {
+    const list = (Array.isArray(actions) ? actions : []).map((a) => String(a ?? "").trim().toLowerCase()).filter(Boolean);
+    const fn = actor && list.length ? await getBuffFn() : null;
+    if (typeof fn !== "function") return [];
+    const bySource = new Map();
+    for (const cmd of list) {
+      let res = null;
+      try { res = fn(actor, cmd); } catch (e) { console.warn(TAG, "check bonuses:", e); }
+      for (const p of res?.parts ?? []) {
+        const src = p?.source ?? "Equipment";
+        if (!bySource.has(src)) bySource.set(src, int(p?.amount));
+      }
+    }
+    return [...bySource].filter(([, v]) => v).map(([label, value]) => ({ label, value }));
+  }
+  /**
+   * What a roll with no named kind may still use: [{ key, label, value, tags: ["Study"] }].
+   * Bonuses to every check are left out: they are already in the roll.
+   */
+  async function gearOffers(actor) {
+    const out = new Map(), every = new Set((await equippedBuffs(actor, ["any"])).map((b) => b.label));
+    for (const t of ONI.CheckTags?.LIST ?? []) {
+      if (t.key === "any") continue;
+      for (const b of await equippedBuffs(actor, [t.key])) {
+        if (every.has(b.label)) continue;
+        const key = `${b.label}|${b.value}`;
+        if (!out.has(key)) out.set(key, { key, label: b.label, value: b.value, tags: [] });
+        out.get(key).tags.push(t.label);
+      }
+    }
+    return [...out.values()];
+  }
+  /** Planning (camp): the bonus it may still add to this Check, or null. */
+  function planning(actor, { attrA, attrB, label = "", context = null } = {}) {
+    const CB = globalThis.FUCompanion?.api?.campBuffs, buff = CB?.findCampBuff?.(actor, "planning");
+    return buff && CB.rules.planningApplies({ context, label, attrA, attrB }) ? buff : null;
+  }
+
   ONI.CheckRules = Object.freeze({
     MIN_DIE, MAX_DIE, capDie, dieOf, critOf, score,
     actorFrom, actorFromSync, isNpc,
     traitResource, points, tradeCanPay, canPay, pay, bonds,
     divination, observerDivination, spendDivination, chargesOf,
     lucky, spendLucky, setLuckyNumber, LUCKY_USED,
+    equippedBuffs, gearOffers, planning,
   });
 })();
