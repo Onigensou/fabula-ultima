@@ -56,6 +56,7 @@ globalThis.FUCompanion = { api: { getCurrentGameDb: async () => ({ db: { system:
   showToEveryone: async (id) => { shown++; log.push(`card:${id}`); await new Promise((r) => setTimeout(r, 20)); log.push("card closed"); },
 } } };
 const load = (name) => vm.runInThisContext(readFileSync(resolve(HERE, name), "utf8"), { filename: name });
+load("../shared/check-rules.js");
 load("../check-requester/cr-contest-logic.js");
 load("../check-requester/cr-contest.js");
 globalThis.game.actors = Object.assign([HERO, MARY], { get: (id) => [HERO, MARY].find((a) => a.id === id) });
