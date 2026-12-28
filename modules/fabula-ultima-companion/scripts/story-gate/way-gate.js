@@ -5,6 +5,7 @@
 //
 // Who asks:
 //   event-executeCore.js   an event is about to run (GM side)      -> insteadOf()
+//   dp-scene-travel.js     the Travel button's list of places     -> shut()
 //   time-runtime.js        somebody wants to move the clock        -> timeHeld()
 //   innRest-core.js        the party asks for a room               -> restHeld()
 //   time-hud.js            the GM's time panel                     -> early() / openEarly()
@@ -36,6 +37,8 @@ const API = {
   reload: load,
   /** Rows to play instead of this event, or null. rows = the event's own. */
   insteadOf: (scene, rows) => safe(() => Core.insteadOf(S.ways, sw, scene?.name ?? "", rows)),
+  /** Is this place shut now (the Travel button's list)? */
+  shut: (scene) => !!safe(() => Core.liveWays(S.ways, sw).some((w) => !Core.isOpen(w, scene?.name ?? "", sw))),
   timeHeld: (op, payload, now, isGM) => safe(() => Core.timeHeld(S.ways, sw, op, payload, now, isGM)),
   restHeld: () => safe(() => Core.restHeld(S.ways, sw)),
   early: () => (game.user?.isGM ? safe(() => Core.earlyOffer(S.ways, sw)) : null),

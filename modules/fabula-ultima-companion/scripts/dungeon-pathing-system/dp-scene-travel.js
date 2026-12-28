@@ -122,7 +122,8 @@
   function sceneModeOf(scene) { return general(scene).sceneMode ?? null; }
   function isTownScene(scene) { const v = general(scene).isTown; return v === true || v === "true"; }
   // Scene Config "Not a Travel Destination" (joke / secret / one-off maps, e.g. Misty Field).
-  function isNoTravel(scene) { const v = general(scene).noTravelDestination; return v === true || v === "true"; }
+  // Also a place the story keeps shut for now (story-gate/way-gate.js; never in a game without that feature).
+  function isNoTravel(scene) { const v = general(scene).noTravelDestination; return v === true || v === "true" || !!globalThis.FU?.WayGate?.shut?.(scene); }
   function regionOf(scene) { return scene?.folder?.id ?? scene?.folder ?? null; }
   function regionName(id) { return (id && game.folders?.get(id)?.name) || "Other Places"; }
 
@@ -1472,6 +1473,7 @@
         const { toSceneId, actorId, spawnX, spawnY, fromSceneId } = msg.payload ?? {};
         const dest = game.scenes.get(toSceneId);
         if (!dest) { console.warn(TAG, "travel: destination not found:", toSceneId); return; }
+        if (globalThis.FU?.WayGate?.shut?.(dest)) { console.warn(TAG, "travel: the story keeps", dest.name, "shut for now"); return; }
         await setupTokenAndActivate(dest, actorId, spawnX, spawnY, fromSceneId ?? null)
           .catch(e => console.error(TAG, "setupTokenAndActivate (socket) failed:", e));
         return;
