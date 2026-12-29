@@ -414,6 +414,13 @@ Hooks.on("fu.battleEnd", async (info) => {
   setTimeout(() => { S.battle = false; }, 800);
 });
 
+// The battle was dropped because a save is being loaded: there is no result to wait for, and the
+// monsters of the loaded map must be able to start a battle again. The monster itself comes from the save.
+Hooks.on("fu-director-stopped", ({ reason } = {}) => {
+  if (reason !== "save-load" || !(S.battle || S.pendingTag)) return;
+  S.pendingTag = null; S.battle = false; S.lastP = null; S.graceUntil = performance.now() + GRACE_MS;
+});
+
 // ── respawn when time moves ──────────────────────────────────────────────────
 async function writeDefeated(d) {
   const pa = partyActor(); if (!pa) return;

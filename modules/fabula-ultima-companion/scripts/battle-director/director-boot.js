@@ -30,6 +30,7 @@ import { INTENTS } from "./intents.js";
 import { showBattleEndPrompt, closeBattleEndPrompts } from "./battle-end/battle-end-prompt.js";
 import { createBattleDiscard, DISCARD_REASON } from "./battle-discard.js";
 import { resolveReturnTo } from "./battle-end/battle-end-orchestrator.js";
+import { stopTrackFromAnyPlaylist } from "./battle-end/battle-end-transition.js";
 import {
   setFollowupActive,
   isFollowupActive,
@@ -154,7 +155,7 @@ import { installPendingChoices } from "./pending-choices.js";
 import { registerSummonAutopilotSetting, registerSummonAutopilotDevTool } from "./summon-autopilot.js";
 import { isRewardRecipient } from "./battle-end/battle-end-rewards.js";
 import { initDirectorSurfaces, getActiveSurfaces, hasSurface, countSurfaces, clearAllSurfaces } from "./director-surfaces.js";
-import { sweepTransientAEsAtSceneEnd, sweepRetainedSummonsAtSceneEnd, clearQuickSummonLocks, firePassiveTriggers, installRiderAeLinkage, installOnRemoveFollowup, fireResourceChangeTrigger, reapApplierTiedAEs } from "./skill-effects.js";
+import { sweepTransientAEsAtSceneEnd, sweepRetainedSummonsAtSceneEnd, clearQuickSummonLocks, firePassiveTriggers, installRiderAeLinkage, installOnRemoveFollowup, fireResourceChangeTrigger, reapApplierTiedAEs, unhideItems } from "./skill-effects.js";
 
 // A combatant left the battle (leave_combat / destroy_summon / banish / defeat
 // removal / token deleted): drop the AEs whose lifetime ticks on ITS turn. That
@@ -601,6 +602,15 @@ async function forceDropBattle(d) {
   await preflightCleanup();
 }
 
+// What the normal battle end puts back and the stop does not. The load restores worn
+// gear and slots itself, but an item's flags are not part of a save: a hidden item
+// would stay out of the bag until the next battle.
+async function tidyDroppedBattle(d) {
+  const heroes = new Set((d?.dCombat?.combatants ?? []).map((c) => c?.actorDoc).filter((a) => a && !a.isToken));
+  await Promise.all([...heroes].map((a) => unhideItems(a).catch((e) => warn(`discard: hidden items of ${a.name}`, e))));
+  if (d?._victoryTrack) await stopTrackFromAnyPlaylist(d._victoryTrack);
+}
+
 const battleDiscard = createBattleDiscard({
   instance: () => _instance,
   isStopping: () => !!_stopping,
@@ -615,6 +625,7 @@ const battleDiscard = createBattleDiscard({
     await teardownConflictEvent(d);
   },
   force: forceDropBattle,
+  tidy: tidyDroppedBattle,
   hasStored: () => !!findSavedDirectorState(),
   clearStored: clearStoredBattle,
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),

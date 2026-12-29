@@ -24,7 +24,7 @@ const SOCKET_CHANNEL = `module.${MODULE_ID}`;
 // a busy-spin pegging a core until its 8 s deadline. Keep it a real delay.
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
-async function stopTrackFromAnyPlaylist(trackName) {
+export async function stopTrackFromAnyPlaylist(trackName) {
   const name = String(trackName ?? "").trim();
   if (!name) return;
   for (const pl of (game.playlists ?? [])) {

@@ -88,6 +88,8 @@ export function createBattleDiscard(deps) {
       warn(`discard: the battle did not end within ${END_BUDGET_MS / 1000} s (state ${d.state}) — dropping it`);
       await within(Promise.resolve().then(() => deps.force(d)), CLEAR_BUDGET_MS, "forced clean-up");
     }
+    // What only the normal battle end puts back (items hidden for the battle, the victory music).
+    await within(Promise.resolve().then(() => deps.tidy?.(d)), CLEAR_BUDGET_MS, "putting back what the battle end would");
     return { ok: true, forced: !clean };
   }
 

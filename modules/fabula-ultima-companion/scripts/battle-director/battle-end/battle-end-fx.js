@@ -104,7 +104,9 @@ export async function runBattleEndFx(endCtx) {
   }
 
   // 2) Play victory BGM
+  if (director?._discarded) return;   // a save is being loaded over this battle
   if (outcome === "victory" && bgm.playMusic && bgm.name) {
+    director._victoryTrack = bgm.name;   // the discard stops it if the transition never does
     try {
       const r = await playTrackFromAnyPlaylist(bgm.name);
       if (!r.ok) ui.notifications?.warn?.(`BattleEnd: Victory BGM not found: "${bgm.name}"`);

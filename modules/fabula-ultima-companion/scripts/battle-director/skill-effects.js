@@ -11313,6 +11313,17 @@ export async function restoreActionHiddenItems(actor) {
   return upd.length;
 }
 
+// A battle dropped for a save load: hidden items are simply back in the bag. No slot is
+// touched and nothing is re-equipped (restoreHiddenItems does): the load sets those.
+export async function unhideItems(actor) {
+  const NS = "fabula-ultima-companion";
+  const upd = Array.from(actor?.items ?? [])
+    .filter((i) => i?.flags?.[NS]?.hiddenUntilBattleEnd)
+    .map((i) => ({ _id: i.id, [`flags.${NS}.hiddenUntilBattleEnd`]: false, [`flags.${NS}.hiddenFromSlot`]: null }));
+  if (upd.length) await actor.updateEmbeddedDocuments("Item", upd);
+  return upd.length;
+}
+
 // Counterpart to hide_item: bring back every item flagged `hiddenUntilBattleEnd`
 // on an actor. Called at battle START (PREP — robust, runs for every new fight)
 // and battle END (best-effort cleanup). Idempotent.

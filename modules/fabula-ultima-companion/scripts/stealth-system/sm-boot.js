@@ -683,6 +683,14 @@ Hooks.once("ready", () => {
       (e) => console.error(TAG, "resolvePendingConflict threw", e));
   });
 
+  // Dropped for a save load: that fight has no outcome, and the next one must not resolve it.
+  Hooks.on("fu-director-stopped", ({ reason } = {}) => {
+    if (reason !== "save-load" || !game.user?.isGM) return;
+    for (const scene of game.scenes?.contents ?? []) {
+      if (scene.flags?.[MODULE_ID]?.[PENDING_FLAG]) scene.unsetFlag(MODULE_ID, PENDING_FLAG).catch((e) => console.warn(TAG, "pending fight not cleared", e));
+    }
+  });
+
   // Native dragging has to go while a run is live. A movement pool that a
   // player can sidestep by dragging the token is not a movement pool, and a
   // token moved outside the lattice desyncs every cone on the map.

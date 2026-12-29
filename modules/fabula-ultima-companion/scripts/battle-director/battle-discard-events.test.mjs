@@ -147,6 +147,42 @@ await t("director-boot: the teardown runs after the halt and before anything is 
   const at = ["_instance.halt()", "afterHalt?.()", "battleEndForms(", "sweepTransientAEsAtSceneEnd()", "_instance.stop({ reason })", "cleanupDirectorSpawnedTokens(battleScene)"].map((s) => body.indexOf(s));
   assert.ok(at.every((x) => x > 0), JSON.stringify(at)); assert.deepEqual(at, [...at].sort((a, b) => a - b));
 });
+// ── what else only the normal battle end puts back ──────────────────────────
+say("the other leftovers");
+await t("the tidying runs after the stop and before the load; a hang or a throw blocks nothing", async () => {
+  const d = battle("none", [hero("Up")]);
+  const r = rig(d, { tidy: async (x) => { assert.equal(x, d); r.log.push("tidy"); } });
+  assert.equal((await r.discard.end()).forced, false); assert.deepEqual(r.log, ["halt", "teardown (1 tokens)", "tokens deleted", "tidy", "clear"]);
+  for (const tidy of [never, () => { throw new Error("boom"); }]) assert.equal((await rig(battle("none", [hero("Up")]), { tidy, quick: 50 }).discard.end()).ended, true);
+});
+await t("hidden items are back in the bag, in one write; nothing is equipped", async () => {
+  const { unhideItems } = await import("./skill-effects.js"), writes = [];
+  const item = (id, flags) => ({ id, name: id, flags: { [NS]: flags } });
+  const a = { items: [item("book", { hiddenUntilBattleEnd: true }), item("fist", { hiddenUntilBattleEnd: "action", hiddenFromSlot: "main" }), item("sword", {})], updateEmbeddedDocuments: async (_t, u) => writes.push(u) };
+  assert.equal(await unhideItems(a), 2); assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].map((u) => [u._id, u[`flags.${NS}.hiddenUntilBattleEnd`], u[`flags.${NS}.hiddenFromSlot`]]), [["book", false, null], ["fist", false, null]]);
+  a.items = [a.items[2]]; assert.equal(await unhideItems(a), 0); assert.equal(writes.length, 1);
+});
+const track = () => { const played = [], stopped = [], snd = { name: "Victory" }, pl = { name: "P", playing: [], sounds: { getName: (x) => (x === "Victory" ? snd : null) }, stopAll: async () => {}, playSound: async () => { played.push(1); pl.playing = [snd]; }, stopSound: async () => { stopped.push(1); pl.playing = []; } }; game.playlists = [pl]; return { played, stopped, pl }; };
+await t("the victory music: noted when it starts, stopped by name; never started once the battle is dropped", async () => {
+  const { runBattleEndFx } = await import("./battle-end/battle-end-fx.js"), { stopTrackFromAnyPlaylist } = await import("./battle-end/battle-end-transition.js");
+  const end = (director) => ({ director, outcome: "victory", promptResult: { bgm: { playMusic: true, name: "Victory" }, fx: { playAnimation: false } } });
+  const live = { ctx: {} }; let m = track(); await runBattleEndFx(end(live));
+  assert.equal(m.played.length, 1); assert.equal(live._victoryTrack, "Victory"); await stopTrackFromAnyPlaylist(live._victoryTrack); assert.deepEqual(m.pl.playing, []);
+  const dropped = { ctx: {}, _discarded: true }; m = track(); await runBattleEndFx(end(dropped)); assert.equal(m.played.length, 0);
+  assert.match(readFileSync(new URL("./director-boot.js", import.meta.url), "utf8"), /tidy: tidyDroppedBattle,/);
+});
+// the two listeners sit in files that need a whole game: their hook, cut out and run on its own
+const hookOf = (file) => { const src = readFileSync(new URL(file, import.meta.url), "utf8").replaceAll("\r\n", "\n"); const at = src.search(/Hooks\.on\("fu-director-stopped", \(\{ reason \} = \{\}\) => \{\n\s*if \(reason !== "save-load"/); assert.ok(at > 0, file); const body = src.slice(src.indexOf("({ reason }", at)); return body.slice(0, body.search(/\n *\}\);/) + body.match(/\n *\}\);/)[0].length - 2); };
+await t("field monsters can start a battle again; any other end is left to its result", () => {
+  const S = { battle: true, pendingTag: { tag: "x" }, lastP: 1, graceUntil: 0 }, hook = new Function("S", "GRACE_MS", `return ${hookOf("../time-system/field-monsters.js")}`)(S, 1500);
+  hook({ reason: "manual" }); assert.equal(S.battle, true); hook({ reason: "save-load" }); assert.equal(S.battle, false); assert.equal(S.pendingTag, null); assert.ok(S.graceUntil > 1000);
+});
+await t("a stealth map forgets the dropped fight; other maps are not written", () => {
+  const scene = (f) => ({ flags: { [NS]: f }, unset: [], unsetFlag(_n, key) { this.unset.push(key); return Promise.resolve(); } }), a = scene({ stealthPendingConflict: { participants: ["t"] } }), b = scene({});
+  const hook = new Function("game", "MODULE_ID", "PENDING_FLAG", "TAG", `return ${hookOf("../stealth-system/sm-boot.js")}`)({ user: { isGM: true }, scenes: { contents: [a, b] } }, NS, "stealthPendingConflict", "");
+  hook({ reason: "manual" }); assert.deepEqual(a.unset, []); hook({ reason: "save-load" }); assert.deepEqual(a.unset, ["stealthPendingConflict"]); assert.deepEqual(b.unset, []);
+});
 assert.ok(END_BUDGET_MS > CLEAR_BUDGET_MS);
 
 say(`\n${n} passed, ${failed} failed`);
