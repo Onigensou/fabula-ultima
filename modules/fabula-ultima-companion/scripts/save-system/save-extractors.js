@@ -95,6 +95,27 @@
     if (Object.keys(deletions).length) await actor.update(deletions);
   }
 
+  // What a save stores of an actor's system data. `actor.system` has the active
+  // effects worked in. For a computed field that is harmless, it is worked out
+  // again after the load. A field a person fills in is not: saved in a Mutant or
+  // Polymorph form, the raised die would come back as the hero's own die and stay
+  // after the form ends. So where an effect touches such a field, the save takes
+  // the hero's own value.
+  const OWN_FIELD = /^(?:(?:dex|ins|mig|wlp)_base|sprite_\w+|animation_sprite)$/;
+  function ownSystem(actor) {
+    const system = foundry.utils.deepClone(actor.system ?? {});
+    const own = actor._source?.system?.props;
+    if (!own || !system.props) return system;
+    const lists = [actor.effects ?? [], ...[...(actor.items ?? [])].map(i => i.effects ?? [])];
+    for (const list of lists) for (const e of list) for (const c of e.changes ?? []) {
+      const k = String(c?.key ?? "").replace(/^system\.props\./, "").trim();
+      if (!OWN_FIELD.test(k)) continue;
+      if (Object.prototype.hasOwnProperty.call(own, k)) system.props[k] = foundry.utils.deepClone(own[k]);
+      else delete system.props[k];
+    }
+    return system;
+  }
+
   // ── Diff-based embedded application (Tier 2) ────────────────────────────────
   //
   // Replaces delete-all/recreate-all. Unchanged documents are left untouched, so
@@ -1067,7 +1088,7 @@
         if (!actor) continue;
         result[uuid] = {
           name:    actor.name,
-          system:  foundry.utils.deepClone(actor.system  ?? {}),
+          system:  ownSystem(actor),
           flags:   foundry.utils.deepClone(actor.flags   ?? {}),
           items:   (actor._source?.items   ?? []).map(d => foundry.utils.deepClone(d)),
           effects: (actor._source?.effects ?? []).map(d => foundry.utils.deepClone(d)),
@@ -1108,7 +1129,7 @@
         if (memberSet.has(actor.uuid)) continue; // already captured in partyData
         result[actor.uuid] = {
           name:    actor.name,
-          system:  foundry.utils.deepClone(actor.system  ?? {}),
+          system:  ownSystem(actor),
           flags:   foundry.utils.deepClone(actor.flags   ?? {}),
           items:   (actor._source?.items   ?? []).map(d => foundry.utils.deepClone(d)),
           effects: (actor._source?.effects ?? []).map(d => foundry.utils.deepClone(d)),
@@ -1626,7 +1647,7 @@
         if (actor.system?.template === npcTemplateId && actor.prototypeToken?.actorLink) continue;
         result[actor.uuid] = {
           name:    actor.name,
-          system:  foundry.utils.deepClone(actor.system  ?? {}),
+          system:  ownSystem(actor),
           flags:   foundry.utils.deepClone(actor.flags   ?? {}),
           items:   (actor._source?.items   ?? []).map(d => foundry.utils.deepClone(d)),
           effects: (actor._source?.effects ?? []).map(d => foundry.utils.deepClone(d)),

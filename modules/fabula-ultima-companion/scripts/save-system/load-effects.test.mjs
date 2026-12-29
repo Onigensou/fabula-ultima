@@ -41,7 +41,7 @@ function hero({ id = "nemu", name = "Nemu", flags = {}, effects = [], items = []
   a.items = new Coll(); a.effects = new Coll();
   for (const i of items) a.items.set(i._id, itemDoc(i, a));
   for (const e of effects) a.effects.set(e._id, effectDoc(e, a));
-  Object.defineProperty(a, "_source", { get: () => ({ system: a.system, items: a.items.contents.map((i) => i.toObject()), effects: a.effects.contents.map((e) => e.toObject()) }) });
+  Object.defineProperty(a, "_source", { configurable: true, get: () => ({ system: a.system, items: a.items.contents.map((i) => i.toObject()), effects: a.effects.contents.map((e) => e.toObject()) }) });
   a.getEmbeddedCollection = (t) => (t === "Item" ? a.items : a.effects);
   a.update = async (ch) => { await tick(); for (const [k, v] of Object.entries(ch)) setPath(a, k, v); return a; };
   a.setFlag = (ns, k, v) => a.update({ [`flags.${ns}.${k}`]: v }); a.unsetFlag = (ns, k) => a.update({ [`flags.${ns}.-=${k}`]: null });
@@ -160,6 +160,18 @@ const forms = (a) => a.flags[NS].tfaForms?.forms ?? null;
   globalThis.game.users.find = () => null;
   await battleEndForms({ reason: "battle-end" }); await settle();
   is("a battle's own end asks, takes 10 MP and leaves the receipt", [asked, a.system.props.current_mp, names(a)], [1, 30, ["Amphibia", "Forms Kept"]]);
+}
+// 10 a save made in a form holds the hero's own dice
+{
+  const a = put(hero({ items: [theri], effects: [form("f1", "arpaktida")], flags: { tfaForms: { forms: ["arpaktida"] } } }));
+  a.effects.get("f1").changes = [{ key: "ins_base", mode: 5, value: "min(12, INS_BASE_DIE + 2)" }, { key: "defense", mode: 4, value: "13" }];
+  Object.assign(a.system.props, { ins_base: "8", mig_base: "10", defense: 8 });
+  const own = clone(a.system);
+  Object.defineProperty(a, "_source", { get: () => ({ system: own, items: a.items.contents.map((i) => i.toObject()), effects: a.effects.contents.map((e) => e.toObject()) }) });
+  Object.assign(a.system.props, { ins_base: 10, defense: 13 });   // as the sheet shows it, form worked in
+  const p = (await save(a))[a.uuid].system.props;
+  is("the die the form raises is saved as the hero's own, the rest as shown", [p.ins_base, p.mig_base, p.defense], ["8", "10", 13]);
+  is("saving changed nothing on the hero", a.system.props.ins_base, 10);
 }
 
 say(`\n${pass} passed, ${fail} failed`);
