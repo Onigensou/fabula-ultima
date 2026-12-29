@@ -154,6 +154,7 @@
       if (!this._mayVote()) { this._showSpectate(); return; }
 
       SS.UI.openInMode("load");
+      this._picker = SS.UI._el;
       // Lift the file selector above Foundry app windows (menu stays at z-index 60)
       if (SS.UI._el) SS.UI._el.style.zIndex = "1000";
       SS.UI._slotClickHook = (slotId) => this._onSlotSelect(slotId);
@@ -172,8 +173,11 @@
       if (SS?.UI) {
         SS.UI._slotClickHook = null;
         delete SS.UI._doBack;
-        SS.UI.close();
+        // Only the picker this screen opened. Every map update calls this too
+        // (a battle writes one each turn), and it closed the GM's save menu.
+        if (this._picker && SS.UI._el === this._picker) SS.UI.close();
       }
+      this._picker = null;
     }
 
     // ── Slot selected → show wait panel → emit vote ──────────────────────────────
