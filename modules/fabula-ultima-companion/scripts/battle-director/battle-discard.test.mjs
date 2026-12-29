@@ -208,6 +208,25 @@ await t("saving never touches the battle", async () => {
   assert.equal((await c.Core.save(1)).ok, true); assert.deepEqual(c.log, ["write"]);
 });
 
+// ── An event without a battle ──
+const flowOf = (log, { stuck = false } = {}) => {
+  const running = new Map([["mine", {}]]), active = new Map([["mine", {}], ["otherGm", {}]]);
+  return { state: { running, active }, abort: (id, o) => { log.push(`abort:${id}:${o.reason}`); if (id === "mine" && !stuck) setTimeout(() => { log.push("event over"); running.delete(id); }, 60); return running.has(id); } };
+};
+await t("a running event is ended, and is over, before anything of the save is written", async () => {
+  const c = core({ slots: good }); c.ctx.oni = { EventSystem: { Flow: flowOf(c.log) } };
+  assert.equal((await c.Core.load(1)).ok, true);
+  assert.deepEqual(c.log, ["abort:mine:load", "abort:otherGm:load", "event over", "apply:slot1", "hook:fuSaveApplied"]);
+});
+await t("an event that does not let go: the save still loads", async () => {
+  const c = core({ slots: good }); c.ctx.oni = { EventSystem: { Flow: flowOf(c.log, { stuck: true }) } };
+  assert.equal((await c.Core.load(1)).ok, true); assert.ok(c.log.includes("apply:slot1"));
+});
+await t("an empty slot ends no event", async () => {
+  const c = core({ slots: good }); c.ctx.oni = { EventSystem: { Flow: flowOf(c.log) } };
+  assert.equal((await c.Core.load(5)).error, "empty slot"); assert.deepEqual(c.log, []);
+});
+
 // ── C. save menu ────────────────────────────────────────────────────────────
 function menu(loadImpl) {
   const calls = [];

@@ -68,6 +68,32 @@
     catch (e) { console.warn(TAG, "ending the battle before the load failed, loading anyway:", e); return { ended: true, forced: true, forgot: false }; }
   }
 
+  // ── A running event under the load ─────────────────────────────────────────
+  //
+  // An event that is still playing knows nothing of the load: its map goes away,
+  // but its switches, quests and items carry on (rows that need no map run on
+  // without one), so they were written into the loaded save, and the rest of the
+  // scene waited for the GM to come back to its map. So a load ends every event
+  // first. An event that runs on another GM's page is told, not waited for.
+
+  const EVENTS_END_MS = 5000;
+
+  async function endEventsForLoad() {
+    const flow = globalThis.oni?.EventSystem?.Flow;
+    if (!flow?.abort) return [];
+    const mine = [...(flow.state?.running?.keys?.() ?? [])];
+    const ids = [...new Set([...mine, ...(flow.state?.active?.keys?.() ?? [])])];
+    for (const id of ids) {
+      try { flow.abort(id, { reason: "load" }); }
+      catch (e) { console.warn(TAG, "could not end an event before the load:", e); }
+    }
+    const until = Date.now() + EVENTS_END_MS;
+    while (Date.now() < until && mine.some((id) => flow.state.running.has(id))) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return ids;
+  }
+
   // ── Discovery helpers ──────────────────────────────────────────────────────
 
   function resolveActorUuid(id) {
@@ -254,6 +280,9 @@
         console.log(TAG, `The battle was ended for the load${ended?.forced ? " (by force)" : ""}.`);
         try { opts?.onPhase?.("load"); } catch { /* status line only */ }
       }
+
+      const cut = await endEventsForLoad();
+      if (cut.length) console.log(TAG, `Ended for the load: ${cut.length} running event(s).`);
 
       console.log(TAG, `Loading ${names.log}: "${blob.label}"…`);
       const ctx = await buildContext();
