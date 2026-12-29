@@ -699,6 +699,10 @@
       const yFocus    = this._confirmFocus === "yes" ? "is-focus" : "";
       const nFocus    = this._confirmFocus === "no"  ? "is-focus" : "";
       const isDelMode = this._mode === "delete" ? "is-del" : "";
+      // The question about a battle appears a moment after YES, in the same place:
+      // Cancel stands under the pointer, so a second click ends no battle.
+      const yesBtn = `<button class="ss-choice-btn ${yFocus}"       data-act="choice" data-choice="yes">${yesText}</button>`;
+      const noBtn  = `<button class="ss-choice-btn is-no ${nFocus}" data-act="choice" data-choice="no" >${noText}</button>`;
 
       return `
         <div class="ss-conf-overlay">
@@ -706,8 +710,7 @@
             ${slotPreview}
             <div class="ss-conf-text ${isDelMode}">${actionText}</div>
             <div class="ss-conf-choices">
-              <button class="ss-choice-btn ${yFocus}"       data-act="choice" data-choice="yes">${yesText}</button>
-              <button class="ss-choice-btn is-no ${nFocus}" data-act="choice" data-choice="no" >${noText}</button>
+              ${(askBattle ? [noBtn, yesBtn] : [yesBtn, noBtn]).join("")}
             </div>
           </div>
         </div>`;
