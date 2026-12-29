@@ -203,9 +203,19 @@ await t("a player page: refused before the battle is looked at", async () => {
   const c = core({ slots: good, gm: false }); c.ctx.FUCompanion.api.experimental.battleDirector.discard = fakeDiscard(c.log);
   assert.equal((await c.Core.load(1)).error, "GM only"); assert.deepEqual(c.log, []);
 });
-await t("saving never touches the battle", async () => {
+await t("saving during a battle: refused with one line, nothing written, the battle untouched", async () => {
   const c = core({ slots: good }); c.ctx.FUCompanion.api.experimental.battleDirector.discard = fakeDiscard(c.log);
-  assert.equal((await c.Core.save(1)).ok, true); assert.deepEqual(c.log, ["write"]);
+  assert.deepEqual(plain(await c.Core.save(1)), { ok: false, error: "You can't save during a battle." });
+  assert.equal(c.Core.blockedReason("save"), "You can't save during a battle."); assert.equal(c.Core.blockedReason("load"), null); assert.deepEqual(c.log, []);
+});
+await t("a snapshot in memory (restore points, feedback notes) is still taken during a battle", async () => {
+  const c = core({ slots: good }); c.ctx.FUCompanion.api.experimental.battleDirector.discard = fakeDiscard(c.log);
+  assert.equal(c.Core.blockedReason("capture"), null); assert.equal((await c.Core.capture()).ok, true); assert.deepEqual(c.log, []);
+});
+await t("without a battle, or in an engine without the battle part, saving is what it was", async () => {
+  const c = core({ slots: good, discard: fakeDiscard([], false) }); assert.equal((await c.Core.save(1)).ok, true); assert.deepEqual(c.log, ["write"]);
+  const d = core({ slots: good }); assert.equal((await d.Core.save(1)).ok, true);
+  const p = core({ slots: good, gm: false }); assert.equal((await p.Core.save(1)).error, "GM only");
 });
 
 // ── An event without a battle ──

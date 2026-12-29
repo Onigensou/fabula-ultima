@@ -944,6 +944,17 @@
       this._busy      = true;
       this._statusCls = "";
 
+      const refused = this._mode === "save" ? SS.Core.blockedReason?.("save") : null;
+      if (refused) {
+        this._busy         = false;
+        this._status       = refused;
+        this._statusCls    = "is-err";
+        this._confirmFocus = "no";
+        sfx("opFail");
+        this._render();
+        return;
+      }
+
       if (this._mode === "save") {
         this._status = "WRITING DATA…";
         sfx("opStart");

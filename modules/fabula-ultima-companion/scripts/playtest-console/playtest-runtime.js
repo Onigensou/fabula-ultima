@@ -82,7 +82,7 @@ export function createPlaytest(deps) {
   }
 
   async function captureBlob() {
-    const blocked = saves.blockedReason?.("save");
+    const blocked = saves.blockedReason?.("capture");
     if (blocked) throw new Error(blocked);
     const r = await saves.capture();
     if (!r?.ok || !r.blob) throw new Error(r?.error ?? "snapshot failed");
@@ -127,7 +127,7 @@ export function createPlaytest(deps) {
   function enter() {
     return guarded("enter", async () => {
       if (!Core.canDo(R.state, "enter:begin")) return fail("already-on", "Playtest mode is already on.");
-      const blocked = saves.blockedReason?.("save");
+      const blocked = saves.blockedReason?.("capture");
       if (blocked) return fail("save-blocked", blocked);
       setPhase(Core.reduce(R.state, { type: "enter:begin" }));
       try {

@@ -63,6 +63,12 @@
     catch (e) { console.warn(TAG, "could not read the battle state:", e); return null; }
   }
 
+  // A save does not hold the battle, only the heroes as they stand in it: loading one
+  // would bring their battle effects back with no battle around them. So the GM cannot
+  // save while one runs. capture() stays open: restore points and feedback notes use it.
+  const IN_BATTLE = "You can't save during a battle.";
+  const _saveRefused = () => _guard("save") ?? (runningBattle() ? IN_BATTLE : null);
+
   async function endBattleForLoad() {
     try { return await battleDiscard()?.end?.() ?? null; }
     catch (e) { console.warn(TAG, "ending the battle before the load failed, loading anyway:", e); return { ended: true, forced: true, forgot: false }; }
@@ -140,7 +146,7 @@
   // ── Save ───────────────────────────────────────────────────────────────────
 
   async function save(slotId) {
-    const blocked = _guard("save");
+    const blocked = _saveRefused();
     if (blocked) return { ok: false, error: blocked };
     if (slotId < 1 || slotId > SS.SLOT_COUNT) return { ok: false, error: "invalid slot" };
 
@@ -456,8 +462,9 @@
     // The battle a load would end first, or null.
     runningBattle,
     // Why save/load would refuse right now (null = it would run). Lets the UI
-    // grey out a button instead of only reporting after the click.
-    blockedReason: (op = "load") => _guard(op),
+    // grey out a button instead of only reporting after the click. "capture" =
+    // the snapshot in memory, which a running battle does not stop.
+    blockedReason: (op = "load") => (op === "save" ? _saveRefused() : _guard(op === "capture" ? "save" : op)),
   };
 
   console.debug(TAG, "Core loaded.");
