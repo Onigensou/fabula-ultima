@@ -622,7 +622,7 @@ const battleDiscard = createBattleDiscard({
   log, warn,
 });
 
-async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = true } = {}) {
+async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = true, afterHalt = null } = {}) {
   if (!_instance) {
     log("Director.stop: no instance running");
     return;
@@ -637,6 +637,9 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
   // was still doing (see Director.halt).
   try { TurnPicker.despawn({ director: _instance }); } catch {}   // a pick no human will make now
   try { await _instance.halt(); } catch (e) { warn("stop: halt threw", e); }
+  // A battle dropped for a save load has no battle end that tears its conflict event down: here, while
+  // the combatants still have their tokens (battle-discard.js; it brings its own time limit).
+  try { await afterHalt?.(); } catch (e) { warn("stop: afterHalt threw", e); }
   // Mutant therioforms: keep them into the next battle for 10 MP, or they fade (mutant-forms.js). Before any sweep.
   try { await battleEndForms({ reason }); } catch (e) { warn("stop: therioform battle end threw", e); }
   if (superseded()) return;

@@ -120,8 +120,10 @@ export function conflictStatusModifier(director, kind, statusName) {
  *
  * Entries still require a token on canvas, because everything an event does
  * with a combatant routes through BD's effect executor, which targets tokens.
+ * The one exception is the teardown (`tokenless`): a status must come off its
+ * bearer even when the token is gone already or this screen shows another map.
  */
-async function collectAllCombatants(director) {
+async function collectAllCombatants(director, { tokenless = false } = {}) {
   const out = [];
   const dc = director?.dCombat;
   if (!dc) return out;
@@ -138,7 +140,7 @@ async function collectAllCombatants(director) {
     if (!token) {
       token = canvas?.tokens?.placeables?.find((t) => t.actor?.uuid === actor.uuid) ?? null;
     }
-    if (!token) continue;
+    if (!token && !tokenless) continue;
     out.push({ actor, token, combatantId: dcc.id });
   }
   return out;
@@ -154,7 +156,7 @@ async function collectAllCombatants(director) {
  * any authored skill. Three of the four Valley of the Dragon monsters absorb
  * Bolt, so a hazard that bypassed that path would be wrong on its first hit.
  */
-async function buildEventCtx(director, eventId) {
+async function buildEventCtx(director, eventId, { tokenless = false } = {}) {
   const [{ applyEffectRow, applyEffectByLabel }, { collectReactors }] = await Promise.all([
     import("../battle-director/skill-effects.js"),
     import("../battle-director/standalone-reactions.js"),
@@ -201,7 +203,7 @@ async function buildEventCtx(director, eventId) {
      * The rule of thumb: ask `combatants()` who should RECEIVE something, and
      * `allCombatants()` who currently HAS something.
      */
-    allCombatants: () => collectAllCombatants(director),
+    allCombatants: () => collectAllCombatants(director, { tokenless }),
 
     applyEffectRow,
     applyEffectByLabel,
@@ -400,8 +402,18 @@ export async function runConflictEventAction(director, action, request) {
  * event sweeps up, which matters because a status an event seeded must not
  * follow a creature out of the fight.
  */
-export async function teardownConflictEvent(director) {
-  if (!game.user?.isGM) return;
+const _tearingDown = new WeakMap();   // director → the teardown under way: a second caller joins it
+
+export function teardownConflictEvent(director) {
+  if (!game.user?.isGM || !director) return Promise.resolve();
+  const running = _tearingDown.get(director);
+  if (running) return running;
+  const mine = runTeardown(director).finally(() => { if (_tearingDown.get(director) === mine) _tearingDown.delete(director); });
+  _tearingDown.set(director, mine);
+  return mine;
+}
+
+async function runTeardown(director) {
 
   const active = activeConflictEvent(director);
   if (!active) return;
@@ -410,7 +422,7 @@ export async function teardownConflictEvent(director) {
   if (typeof handler !== "function") return;
 
   try {
-    const ctx = await buildEventCtx(director, active.id);
+    const ctx = await buildEventCtx(director, active.id, { tokenless: true });
     log(`conflict end → ${active.id}.onConflictEnd()`);
     await handler(ctx);
   } catch (e) {

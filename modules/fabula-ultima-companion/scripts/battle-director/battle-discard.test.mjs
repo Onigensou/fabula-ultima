@@ -52,7 +52,7 @@ function rig(over = {}) {
     askHost: async () => { log.push("askHost"); w.host = null; return { ok: true, forced: false }; },
     closePrompts: () => log.push("closePrompts"),
     endEvent: async () => { log.push("endEvent"); },
-    stop: async ({ reason }) => { log.push(`stop:${reason}`); w.inst = null; },
+    stop: async ({ reason, afterHalt }) => { log.push(`stop:${reason}`); await afterHalt?.(); log.push("swept"); w.inst = null; },
     teardownEvent: async () => { log.push("teardown"); },
     force: async () => { log.push("force"); w.inst = null; },
     hasStored: () => w.stored,
@@ -81,7 +81,7 @@ await t("running: stopped the cancelled way, then forgotten", async () => {
   assert.deepEqual(r.d.current(), { phase: "running", here: true, hostName: null });
   assert.deepEqual(await r.c.run(r.d.end()), { ended: true, forced: false, forgot: true });
   assert.equal(b._discarded, true);
-  assert.deepEqual(r.log, ["closePrompts", "endEvent", `stop:${DISCARD_REASON}`, "teardown", "clear"]);
+  assert.deepEqual(r.log, ["closePrompts", "endEvent", `stop:${DISCARD_REASON}`, "teardown", "swept", "clear"]);
   assert.ok(r.c.now() < 1000, "quick");
 });
 await t("ending: waits until the last step is really over", async () => {
@@ -91,7 +91,7 @@ await t("ending: waits until the last step is really over", async () => {
   const out = await r.c.run(r.d.end());
   assert.equal(out.forced, false);
   assert.ok(r.log.indexOf("sequence over") < r.log.indexOf("clear"));
-  assert.ok(!r.log.includes("teardown"), "the ending sequence does its own teardown");
+  assert.ok(r.log.includes("teardown"), "torn down here as well: the ending may have been cut short before its own");
 });
 await t("ending: a stop already under way counts as ending", async () => {
   const r = rig(); r.w.inst = battle("DECLARE"); r.w.stopping = true;

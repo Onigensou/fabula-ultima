@@ -416,7 +416,8 @@ registerConflictEvent({
   // battlefield rather than the live one.
   async onConflictEnd(ctx) {
     const { all, live } = await readBattlefield(ctx);
-    const liveUuids = new Set(live.map((e) => e.actor?.uuid).filter(Boolean));
+    // A battle dropped for a save load is halted already: straight off the sheet, nothing waits for the executor.
+    const liveUuids = new Set(ctx.director?._discarded ? [] : live.map((e) => e.actor?.uuid).filter(Boolean));
     const holders = holdersAmong(all);
     await stripRod(ctx, holders.filter((h) => liveUuids.has(h.actor?.uuid)));
     for (const h of holders.filter((h) => !liveUuids.has(h.actor?.uuid))) {

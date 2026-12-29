@@ -61,7 +61,6 @@ export function createBattleDiscard(deps) {
     const d = deps.instance();
     if (!d) return { ok: true, forced: false };
 
-    const wasEnding = d.state === "BATTLE_ENDING";
     // Read by the battle-end sequence, its scene change and the battle's own
     // saves: from here on none of them may write any more.
     d._discarded = true;
@@ -71,13 +70,20 @@ export function createBattleDiscard(deps) {
     // after-battle rows (or its lock on the party) outlive the load.
     const event = within(deps.endEvent(d), END_BUDGET_MS, "ending the event", false);
 
-    const stopped = await within(Promise.resolve().then(() => deps.stop({ reason: DISCARD_REASON })).then(() => true), left(), "stop", false);
+    // The conflict event takes back what it put on the combatants, as the normal
+    // battle end does it: once no step runs any more, and BEFORE the stop sweeps
+    // and deletes the tokens. A battle dropped in the middle of its ending may not
+    // have got that far, so it is done there too (a second time finds nothing).
+    let tornDown = null;
+    const tearDown = () => (tornDown ??= within(Promise.resolve().then(() => deps.teardownEvent(d)), CLEAR_BUDGET_MS, "conflict event teardown"));
+
+    const stopped = await within(Promise.resolve().then(() => deps.stop({ reason: DISCARD_REASON, afterHalt: tearDown })).then(() => true), left(), "stop", false);
     // stop() abandons a step that will not finish; give that step the rest of the time.
     while (stopped.value && Number(d._entriesInFlight) > 0 && left() > 0) await sleep(POLL_MS);
     await Promise.race([event, sleep(left())]);
 
     const clean = stopped.value === true && deps.instance() !== d && !(Number(d._entriesInFlight) > 0);
-    if (!wasEnding) await within(deps.teardownEvent(d), CLEAR_BUDGET_MS, "conflict event teardown");
+    await tearDown();   // a stop that was already under way, or never got past its halt
     if (!clean) {
       warn(`discard: the battle did not end within ${END_BUDGET_MS / 1000} s (state ${d.state}) — dropping it`);
       await within(Promise.resolve().then(() => deps.force(d)), CLEAR_BUDGET_MS, "forced clean-up");
