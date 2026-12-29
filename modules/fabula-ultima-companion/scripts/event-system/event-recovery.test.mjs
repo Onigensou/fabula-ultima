@@ -67,7 +67,7 @@ const sceneA = {
 };
 tokensA.forEach((t) => { t.update = async (ch) => applyDotted(t, ch); });
 const scenes = Object.assign(makeCollection([sceneA]), { active: sceneA });
-let rearmed = [];
+let rearmed = [], released = [];
 globalThis.canvas = { ready: true, scene: sceneA };
 globalThis.ui = { notifications: { info: () => {}, warn: (m) => console.log("  warn:", m) } };
 globalThis.document = { getElementById: () => null, createElement: () => ({ style: {}, remove() {}, appendChild() {}, append() {}, addEventListener() {}, querySelectorAll: () => [], dataset: {}, classList: { add() {} } }), head: { appendChild() {} }, body: { appendChild() {} }, createTextNode: () => ({}) };
@@ -80,7 +80,7 @@ window.oni = {
     GameState: { partyActor: () => party, partyMembers: () => [], partyItems: () => [], refresh: async () => party,
       async restore(snap) { party.system.props.global_switch_table = JSON.parse(JSON.stringify(snap.switches)); party.system.props.global_variable_table = JSON.parse(JSON.stringify(snap.variables)); return true; } },
     EventRegistry: { walkRows: (rows, fn) => rows.forEach((r) => fn(r)) },
-    Core: { rearm: (id) => rearmed.push(id) },
+    Core: { rearm: (id, sceneId, o = {}) => (o.keepStep ? released : rearmed).push(id) },
     Flow: { state: { running: new Map() } },
     GmChip: { notice: () => {} }
   }
@@ -150,8 +150,16 @@ check("timeout: prompt now, note kept", R.state().prompted.join() === "fog" && s
 // ── a GM pause noted as a restart point; a save load drops everything ──
 R.restartPoint("fog", [{ type: "pauseForGM" }, { type: "setSwitch" }], "RS");
 check("restart point stored", JSON.parse(store.get("oni.eventRecovery.v1.w.gm1")).pending.fog.restart.rows.length === 2);
+released = []; rearmed = [];
 Hooks.callAll("fuSaveApplied", {});
+check("save load: every client lets go of the cut-off event, without starting it", released.join() === "fog" && !rearmed.length);
 check("save load: notes and prompts dropped", store.size === 0 && !R.state().prompted.length && !R.state().pending.length && !R.state().ended);
+
+// ── "Keep changes": over as well, so nothing counts it as running ──
+R.begin({ sceneId: "T01", playSceneId: "T01", sourceId: "fog", doc: tileA, data: { eventRows: [], startMode: "stepIn" } });
+released = []; rearmed = [];
+R.keep(R._mem.pending.get("fog"));
+check("Keep changes: let go on every client, not started again", released.join() === "fog" && !rearmed.length && store.size === 0);
 
 // ── a note from another party is dropped ──
 R.begin({ sceneId: "T01", playSceneId: "T01", sourceId: "fog", doc: tileA, data: { eventRows: [], startMode: "stepIn" } });

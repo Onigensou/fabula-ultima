@@ -1174,10 +1174,12 @@
     // An event cut off by a GM reload may start again here: the party no
     // longer counts as standing in it, nothing counts it as running. Only for
     // the event event-recovery.js names (never a blanket reset).
-    rearmLocal(sourceId) {
+    // keepStep: it only stops counting as running (a save was loaded, or the GM kept its changes);
+    // a party that stands in it stays in it, so nothing starts under its feet.
+    rearmLocal(sourceId, { keepStep = false } = {}) {
       const id = String(sourceId || "");
       if (!id) return;
-      this._steppedIn.delete(id);
+      if (!keepStep) this._steppedIn.delete(id);
       answered(id);
       releaseHold(id);
       if (!gmActiveExecutions.has(id)) unmarkTileRunning(id);
@@ -1185,11 +1187,11 @@
     },
 
     // GM: re-arm it on every client, this one included.
-    rearm(sourceId, sceneId = null) {
+    rearm(sourceId, sceneId = null, { keepStep = false } = {}) {
       const id = String(sourceId || "");
       if (!id || !game.user?.isGM) return;
-      this.rearmLocal(id);
-      emitSocketMessage(MSG_REARM, { sourceId: id, sceneId: sceneId ? String(sceneId) : null, userId: game.user.id });
+      this.rearmLocal(id, { keepStep });
+      emitSocketMessage(MSG_REARM, { sourceId: id, sceneId: sceneId ? String(sceneId) : null, userId: game.user.id, keepStep });
     },
 
     // GM: carry an interrupted event on from its GM pause (event-recovery.js).
@@ -1401,7 +1403,7 @@
           if (msg.type === MSG_REARM) {
             const sender = game.users?.get(msg?.payload?.userId ?? "");
             if (!sender?.isGM) return;
-            this.rearmLocal(msg?.payload?.sourceId);
+            this.rearmLocal(msg?.payload?.sourceId, { keepStep: msg?.payload?.keepStep === true });
             return;
           }
         } catch (e) {

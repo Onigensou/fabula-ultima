@@ -612,12 +612,20 @@
     }
   }
 
+  // The players' clients still count a cut-off event as running (the GM who ran it never said "done"), and
+  // would not start it again before their own reload. Its story is over here: let go of it on every client.
+  function release(rec) {
+    try { ES().Core?.rearm?.(String(rec?.sourceId || ""), rec?.sceneId ?? null, { keepStep: true }); }
+    catch (e) { console.warn(INSTALL_TAG, "Could not release the event on the clients.", e); }
+  }
+
   function keep(rec) {
     const id = String(rec?.sourceId || "");
     tidyParties(rec);
     mem.pending.delete(id);
     mem.prompted.delete(id);
     persist();
+    release(rec);
   }
 
   // ------------------------------------------------------------
@@ -809,6 +817,7 @@
         continue;
       }
       mem.pending.delete(id);
+      release(rec);
     }
     mem.prompted.clear();
     mem.ended = null;
