@@ -129,7 +129,7 @@ async function askKeep(actor) {
 }
 async function battleEndForms({ reason } = {}) {
   if (!game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf)) return;
-  if (["rewind", "preflight-stale-cleanup"].includes(String(reason ?? ""))) return;
+  if (["rewind", "preflight-stale-cleanup", "save-load"].includes(String(reason ?? ""))) return;
   const seen = new Set(), list = [];
   for (const a of [...game.actors, ...(canvas?.scene?.tokens?.contents ?? []).map((t) => t.actor)]) {
     if (!a || seen.has(a.uuid) || !manifestedForms(a).length) continue;

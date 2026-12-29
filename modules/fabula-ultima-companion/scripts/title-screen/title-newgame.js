@@ -166,11 +166,12 @@
       broadcast(TS.MSG.NEW_GAME_GO);
       await onGo();
       // A battle still running (a session closed mid-fight is resumed on load) would
-      // pull the party back to its battle map when it ends: stop it first.
+      // pull the party back to its battle map when it ends: stop it first. The same
+      // way out as before a save is loaded: no question to anybody, a time limit.
       const bd = globalThis.FUCompanion?.api?.experimental?.battleDirector;
-      if (bd?.getActiveDirector?.()) {
-        console.log(TAG, "stopping the battle still running");
-        try { await bd.stop({ reason: "new game" }); } catch (e) { console.warn(TAG, "battle stop failed", e); }
+      if (bd?.discard || bd?.getActiveDirector?.()) {
+        if (bd.getActiveDirector?.()) console.log(TAG, "stopping the battle still running");
+        try { await (bd.discard ? bd.discard.end() : bd.stop({ reason: "new game" })); } catch (e) { console.warn(TAG, "battle stop failed", e); }
       }
       // Under the white curtain: the lobby's seats become the party (title-lobby.js).
       if (party) await TS.Lobby.applyParty(party);

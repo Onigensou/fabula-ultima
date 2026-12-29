@@ -271,6 +271,8 @@ export async function saveDirectorState(director, opts = {}) {
     log("persistence.save: no dCombat.scene, skipping");
     return;
   }
+  // A save is being loaded over this battle: it must not be stored again.
+  if (director._discarded) return;
   // Only persist while combat is live. After dCombat.end() the flag is
   // about to be cleared by stop() anyway.
   if (dc.ended) {
@@ -447,6 +449,7 @@ export async function saveDirectorState(director, opts = {}) {
   // writes — keeps reload-survival reads cheap (small JSON) and isolates any
   // history-side failure from the reload-survival write.
   const writeFlags = async () => {
+    if (director._discarded) return;
     try {
       await dc.scene.setFlag(FLAG_NS, FLAG_KEY, state);
       log(`persistence.save: dCombat ${dc.id} → scene ${dc.scene.name} (round ${dc.round}, ${dc.combatants.length} combatants)`);

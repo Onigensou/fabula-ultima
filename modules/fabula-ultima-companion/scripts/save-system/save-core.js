@@ -47,6 +47,27 @@
     return null;
   }
 
+  // ── A battle under the load ────────────────────────────────────────────────
+  //
+  // The battle runs on by itself, and it is stored so that a reload resumes it.
+  // A load over one left both in place: the battle carried on above the loaded
+  // world, and its own end pulled everyone back to the old map. So a load ends
+  // the battle first (battle-director/battle-discard.js), and what is stored of
+  // it is forgotten. That end has a time limit: the save always loads.
+
+  const battleDiscard = () => globalThis.FUCompanion?.api?.experimental?.battleDirector?.discard ?? null;
+
+  // { phase, here, hostName } when a load would run over a battle, else null.
+  function runningBattle() {
+    try { return battleDiscard()?.current?.() ?? null; }
+    catch (e) { console.warn(TAG, "could not read the battle state:", e); return null; }
+  }
+
+  async function endBattleForLoad() {
+    try { return await battleDiscard()?.end?.() ?? null; }
+    catch (e) { console.warn(TAG, "ending the battle before the load failed, loading anyway:", e); return { ended: true, forced: true, forgot: false }; }
+  }
+
   // ── Discovery helpers ──────────────────────────────────────────────────────
 
   function resolveActorUuid(id) {
@@ -191,8 +212,16 @@
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
   }
 
-  async function load(slotId) {
-    return _load(slotId, () => SS.Storage.getSlotFull(slotId), { log: `slot ${slotId}`, ui: `Slot ${slotId}` });
+  // opts.battle: what to do when a battle is running.
+  //   "end" (default) — end it and load. Every scripted load (title screen, the
+  //                     playtest console and launcher, macros) takes this one:
+  //                     nothing may stand there waiting for an answer.
+  //   "ask"           — load nothing, end nothing, and answer { ok: false,
+  //                     battle }: the save menu then asks the GM and comes back
+  //                     with "end".
+  // opts.onPhase(text): what the load is doing, for the menu's status line.
+  async function load(slotId, opts = {}) {
+    return _load(slotId, () => SS.Storage.getSlotFull(slotId), { log: `slot ${slotId}`, ui: `Slot ${slotId}` }, opts);
   }
 
   // Load a blob the caller already holds (one made by capture()), through the
@@ -202,7 +231,7 @@
     return _load(name, async () => blob, { log: name, ui: name });
   }
 
-  async function _load(reportId, getBlob, names) {
+  async function _load(reportId, getBlob, names, opts = {}) {
     const blocked = _guard("load");
     if (blocked) return { ok: false, error: blocked };
 
@@ -214,6 +243,16 @@
       if (!blob) return { ok: false, error: "empty slot" };
       if (blob.version > SS.SAVE_VERSION) {
         return { ok: false, error: `save version ${blob.version} not supported` };
+      }
+
+      // Only once the save is known to be readable: an empty slot ends no battle.
+      const battle = runningBattle();
+      if (battle && opts?.battle === "ask") return { ok: false, error: "a battle is running", battle };
+      if (battle) { try { opts?.onPhase?.("battle"); } catch { /* status line only */ } }
+      const ended = await endBattleForLoad();
+      if (battle) {
+        console.log(TAG, `The battle was ended for the load${ended?.forced ? " (by force)" : ""}.`);
+        try { opts?.onPhase?.("load"); } catch { /* status line only */ }
       }
 
       console.log(TAG, `Loading ${names.log}: "${blob.label}"…`);
@@ -252,6 +291,12 @@
         }
       } finally {
         restoreNotify();
+      }
+
+      // A last write of the ended battle can land during the load: forget it
+      // again, or the next reload would resume that battle over this save.
+      if (ended?.ended || ended?.forgot) {
+        try { await battleDiscard()?.forget?.(); } catch (e) { console.warn(TAG, "forgetting the ended battle failed:", e); }
       }
 
       // Only a CRITICAL failure (actor/database data) fails the load and drives the
@@ -377,6 +422,8 @@
     buildContext,
     findCurrentGameActor,
     resolveActorUuid,
+    // The battle a load would end first, or null.
+    runningBattle,
     // Why save/load would refuse right now (null = it would run). Lets the UI
     // grey out a button instead of only reporting after the click.
     blockedReason: (op = "load") => _guard(op),

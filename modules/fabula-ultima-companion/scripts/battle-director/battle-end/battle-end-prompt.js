@@ -62,6 +62,11 @@ export function returnLabel(sceneId, sceneName, returnTo) {
   return `Selected: ${name}`;
 }
 
+// The prompts open on this client, so a battle that is dropped (a save is being
+// loaded over it) can take its own down. Closing one counts as Cancel.
+const _open = new Set();
+export function closeBattleEndPrompts() { for (const close of [..._open]) close(); }
+
 export async function showBattleEndPrompt(endCtx) {
   const { outcome: detectedOutcome, sourceSceneId, partyActorIds, defaultRewards } = endCtx;
   // A quiet ending (the defeat style asked for it): the music and the camera pan
@@ -225,7 +230,12 @@ export async function showBattleEndPrompt(endCtx) {
     function settleWith(result) {
       if (settled) return;
       settled = true;
+      _open.delete(dismiss);
       resolve(result);
+    }
+    function dismiss() {
+      settleWith({ ok: false });
+      try { dlg.close(); } catch (_) {}
     }
 
     const dlg = new Dialog({
@@ -290,6 +300,7 @@ export async function showBattleEndPrompt(endCtx) {
     }, quiet ? { classes: ["dialog", ABOVE_BLACK_CLASS] } : {});
     if (quiet) ensureAboveBlackStyle();
 
+    _open.add(dismiss);
     dlg.render(true);
 
     // Wire scene preview after render

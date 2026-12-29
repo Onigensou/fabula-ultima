@@ -130,6 +130,8 @@ async function stopActivity() {
     for (let i = 0; i < 40 && F.state.running.size; i++) await new Promise((r) => setTimeout(r, 250));
   }
   const BD = globalThis.FUCompanion?.api?.experimental?.battleDirector;
+  // The save system's own way out of a battle: asks nobody, has a time limit.
+  if (BD?.discard) { await BD.discard.end(); return; }
   const d = BD?.getActiveDirector?.();
   if (d && d.state !== "STOPPED" && !d._stopped) await BD.stop?.({ reason: "playtest load" });
 }

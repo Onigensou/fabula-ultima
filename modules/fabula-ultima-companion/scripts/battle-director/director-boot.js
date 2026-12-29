@@ -27,7 +27,8 @@ import { installConditionAdoptionWatcher } from "./condition-adoption.js";
 import { STATES } from "./states.js";
 import { forceSkipRefusal } from "./force-skip-guard.js";
 import { INTENTS } from "./intents.js";
-import { showBattleEndPrompt } from "./battle-end/battle-end-prompt.js";
+import { showBattleEndPrompt, closeBattleEndPrompts } from "./battle-end/battle-end-prompt.js";
+import { createBattleDiscard, DISCARD_REASON } from "./battle-discard.js";
 import { resolveReturnTo } from "./battle-end/battle-end-orchestrator.js";
 import {
   setFollowupActive,
@@ -274,6 +275,7 @@ async function preflightCleanup() {
 // ─── The main GM hosts ──────────────────────────────────────────────────────
 // Forwarding a start, and taking a battle over when its host disconnects.
 const START_ACTION = "bd.startOnMainGM";
+const DISCARD_ACTION = "bd.discardForLoad";
 const FORWARD_TIMEOUT_MS = 30_000;
 const TAKEOVER_GRACE_MS = 15_000;   // a host that is only reloading reconnects within this
 let _hostSocket = null;
@@ -354,6 +356,7 @@ function installMainGMHosting() {
     if (typeof socketlib !== "undefined" && game.modules.get("socketlib")?.active) {
       _hostSocket = socketlib.registerModule("fabula-ultima-companion");
       _hostSocket?.register(START_ACTION, onForwardedStart);
+      _hostSocket?.register(DISCARD_ACTION, () => (game.user?.isGM ? battleDiscard.end().then((r) => ({ ok: true, forced: r.forced })) : { ok: false }));
     }
   } catch (e) { warn("main-GM start forwarding unavailable", e); }
   // A host that is only reloading reconnects within the grace period; the
@@ -547,15 +550,87 @@ async function start(arg) {
 let _stopping = null;
 function stop(opts = {}) {
   if (_stopping) return _stopping;
-  _stopping = stopNow(opts).finally(() => { _stopping = null; });
-  return _stopping;
+  const mine = stopNow(opts).finally(() => { if (_stopping === mine) _stopping = null; });
+  _stopping = mine;
+  return mine;
 }
+
+// ─── A save is about to be loaded ───────────────────────────────────────────
+// The save system ends the battle through this first (battle-discard.js): the
+// way out of a cancelled battle, with a time limit and a forced end behind it.
+
+// The event whose Start Battle row waits for this battle: end its run. A run on
+// another GM's client is told over the socket and not waited for.
+async function endBattleEvent(d) {
+  const meta = d?.ctx?.payload?.meta ?? d?.payload?.meta ?? null;
+  const flow = globalThis.oni?.EventSystem?.Flow;
+  if (meta?.source !== "event-start-battle" || !meta.eventId || !flow?.abort) return;
+  if (!flow.abort(meta.eventId, { reason: "load" })) return;
+  for (let i = 0; i < 100 && flow.state?.running?.has?.(String(meta.eventId)); i += 1) await new Promise((r) => setTimeout(r, 100));
+}
+
+// Everything the battle keeps between page loads: the scene flags a reload
+// resumes from, the rewind points, and the world settings the battle end reads.
+async function clearStoredBattle() {
+  await clearAllDirectorStateFlags();
+  for (const key of ["bdCarriedRewards", "bdRewardSnapshot", "bdPreBattleViewport", "bdBattleSceneViewport"]) {
+    try { if (game.settings.get("fabula-ultima-companion", key) != null) await game.settings.set("fabula-ultima-companion", key, null); }
+    catch (e) { warn(`clearStoredBattle: ${key} failed`, e); }
+  }
+  try { if (getPendingClaim()) await clearPendingClaim(); } catch (e) { warn("clearStoredBattle: undying claim failed", e); }
+  try { await clearBattleRecord(); } catch (e) { warn("clearStoredBattle: battle record failed", e); }
+  try { await clearTally(); } catch (e) { warn("clearStoredBattle: grade tally failed", e); }
+}
+
+// The battle would not stop: let go of it. What still runs of it finds itself
+// superseded (stopNow) or discarded (the battle-end sequence) and writes nothing.
+async function forceDropBattle(d) {
+  d._stopped = true;
+  try { d.hooks?.disposeAll?.(); } catch {}
+  try { d.timers?.disposeAll?.(); } catch {}
+  if (_instance === d) { _instance = null; releaseHost(); }
+  _stopping = null;
+  try { detachDirector(); } catch {}
+  try { hideRoundBanner(); } catch {}
+  try { stopBattleBgm(d.ctx?.payload?.battleConfig?.bgm); } catch {}
+  try { if (globalThis.__fudActiveDCombat) globalThis.__fudActiveDCombat = null; } catch { /* sandbox */ }
+  try { Hooks.callAll("fu-director-stopped", { reason: DISCARD_REASON }); } catch (e) { warn("fu-director-stopped hook threw", e); }
+  try { await globalThis.FUCompanion?.api?.animationCache?.dropCurtain?.({ broadcast: true }); } catch {}
+  try { await destroyDirectorHud(d.dCombat?.scene ?? canvas?.scene ?? null); } catch (e) { warn("forceDropBattle: HUD threw", e); }
+  // The open windows, the suppressed legacy hooks and the battle's own tokens.
+  await preflightCleanup();
+}
+
+const battleDiscard = createBattleDiscard({
+  instance: () => _instance,
+  isStopping: () => !!_stopping,
+  isMounting: () => mountingLocally(),
+  otherHost: () => { const u = hostUser(); return u && u.id !== game.user?.id ? u : null; },
+  askHost: () => _hostSocket?.executeAsUser(DISCARD_ACTION, hostUserId()) ?? Promise.resolve(null),
+  closePrompts: () => closeBattleEndPrompts(),
+  endEvent: endBattleEvent,
+  stop,
+  teardownEvent: async (d) => {
+    const { teardownConflictEvent } = await import("../conflict-event/conflict-event-runtime.js");
+    await teardownConflictEvent(d);
+  },
+  force: forceDropBattle,
+  hasStored: () => !!findSavedDirectorState(),
+  clearStored: clearStoredBattle,
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  now: () => Date.now(),
+  log, warn,
+});
 
 async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = true } = {}) {
   if (!_instance) {
     log("Director.stop: no instance running");
     return;
   }
+  // A stop that hung was given up on (forceDropBattle): when it wakes up, the
+  // battle it was ending is gone and another one may be running.
+  const inst = _instance;
+  const superseded = () => _instance !== inst;
 
   // Freeze the FSM and let its current step finish BEFORE anything below
   // tears the battle down. Without this the AE sweep raced whatever the FSM
@@ -564,6 +639,7 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
   try { await _instance.halt(); } catch (e) { warn("stop: halt threw", e); }
   // Mutant therioforms: keep them into the next battle for 10 MP, or they fade (mutant-forms.js). Before any sweep.
   try { await battleEndForms({ reason }); } catch (e) { warn("stop: therioform battle end threw", e); }
+  if (superseded()) return;
   // Resolve the battle scene from dCombat (the authoritative ref), falling
   // back to canvas.scene. Used for cleanupDirectorSpawnedTokens.
   const battleScene = _instance.dCombat?.scene ?? _instance.combat?.scene ?? canvas?.scene ?? null;
@@ -624,6 +700,7 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
     }));
     log(`Cleared ${liveGuards.length} active Guard entr${liveGuards.length === 1 ? "y" : "ies"} on stop (${deletesByActor.size} actor${deletesByActor.size === 1 ? "" : "s"})`);
   }
+  if (superseded()) return;
   if (_instance.dCombat) _instance.dCombat.activeGuards = [];
 
   // Sweep every TRANSIENT AE on every actor — director-applied (Aura,
@@ -653,7 +730,9 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
     } catch (e) { warn("stop: sweepRetainedSummonsAtSceneEnd threw", e); }
   }
 
+  if (superseded()) return;
   try { await _instance.stop({ reason }); } catch (e) { warn("stop threw", e); }
+  if (superseded()) return;
 
   // An Opportunity the battle opened and nobody picked yet (End Battle or a
   // rewind during the wheel): close it on every client — the owner's picker and
@@ -783,6 +862,7 @@ async function stopNow({ reason = "manual", clearFlags = true, cleanupTokens = t
   } catch (e) {
     warn("LegacySuppressor.restore threw", e);
   }
+  if (superseded()) return;
   _instance = null;
   releaseHost();
   // Drop the ambient active-dCombat global (MP_SPENT_THIS_TURN reads it) — the
@@ -1395,6 +1475,9 @@ Hooks.once("ready", () => {
     // Which GM client drives the FSM: { hostUserId, hostName, amHost, claiming }.
     host: hostInfo,
     getActiveDirector,
+    // Before a save is loaded (save-core.js): the battle it would run over, its
+    // end, and forgetting what is stored of it. See battle-discard.js.
+    discard: { current: battleDiscard.current, end: battleDiscard.end, forget: battleDiscard.forget },
     getSourceSceneId,
     // Play a token's defeat outside a battle (auto-defeat.js); the caller removes it.
     playDefeat: playDefeatOutsideBattle,

@@ -45,6 +45,15 @@ export function resolveReturnTo(payload, scenes = globalThis.game?.scenes) {
   return { sceneId: scene.id, point };
 }
 
+// A save is being loaded over this battle (battle-discard.js): nothing of the
+// battle end may happen any more. No rewards, no scene change, no result for
+// the event that is waiting.
+const dropped = (director) => {
+  if (!director?._discarded) return false;
+  log("[BattleEnd] The battle was dropped for a save load — ending sequence stops here");
+  return true;
+};
+
 export async function runBattleEndSequence(director) {
   // The battle's log rows wait in a setting until now (director-battle-log.js);
   // rank + summary read them from the DB actor, so write them there first.
@@ -129,6 +138,7 @@ export async function runBattleEndSequence(director) {
   let _undying = null;
   try { _undying = await evaluateUndying(endCtx); }
   catch (e) { warn("[BattleEnd] evaluateUndying threw", e); _undying = null; }
+  if (dropped(director)) return;
   if (_undying?.handled) {
     log("[BattleEnd] Undying rule handled — resuming conflict, skipping victory pipeline");
     // Consume any pre-filled (sword-button) prompt result so it can't leak
@@ -163,6 +173,7 @@ export async function runBattleEndSequence(director) {
   let _followup = null;
   try { _followup = await evaluateFollowups(endCtx); }
   catch (e) { warn("[BattleEnd] evaluateFollowups threw", e); _followup = null; }
+  if (dropped(director)) return;
   if (_followup?.resolved?.kind === "battle" && _followup.resolved.payload) {
     log(`[BattleEnd] Follow-up "${_followup.rule.id}" triggered — deferring to in-place reinforce`);
     try { await _followup.rule.intro?.(endCtx); }
@@ -211,6 +222,7 @@ export async function runBattleEndSequence(director) {
       return;
     }
   }
+  if (dropped(director)) return;
   endCtx.promptResult = promptResult;
   endCtx.outcome = promptResult.outcome;
   endCtx.debug = !!promptResult.debug;
@@ -222,6 +234,7 @@ export async function runBattleEndSequence(director) {
   if (skipCinematic) log("[BattleEnd] Victory presentation skipped by the ending", { style: ending.style ?? null });
 
   if (!skipCinematic) await runBattleEndFx(endCtx);
+  if (dropped(director)) return;
 
   // Debug mode returns to the scene with no rewards/summary cinematic.
   //
@@ -252,17 +265,20 @@ export async function runBattleEndSequence(director) {
       const recipients = endCtx.partyActorIds.map(id => game.actors.get(id)).filter(Boolean);
       endCtx.stoneDrops = await rollStoneDrops(enemies, recipients);
     } catch (e) { warn("[BattleEnd] stone drops threw", e); endCtx.stoneDrops = []; }
+    if (dropped(director)) return;
     await runBattleEndSummaryUI(endCtx); // awaited: transition only starts after GM's animation finishes
   } else if (!endCtx.debug && endCtx.outcome !== "victory") {
     // A wipe or fleeing clears the Bonus Board.
     try { await clearBoardOnLoss(endCtx.outcome); } catch (e) { warn("[BattleEnd] clearBoardOnLoss threw", e); }
   }
 
+  if (dropped(director)) return;
   // The battle is over (any outcome): its record has been read, drop it.
   try { await clearBattleRecord(); } catch (e) { warn("[BattleEnd] clearBattleRecord threw", e); }
   try { await clearTally(); } catch (e) { warn("[BattleEnd] clearTally threw", e); }
 
   await runBattleEndTransition(endCtx);
+  if (dropped(director)) return;
 
   // Resource reset fires after scene transition; token teardown is boot.stop()'s job
   runBattleEndResourceReset(endCtx).catch(e => warn("[BattleEnd] ResourceReset threw", e));

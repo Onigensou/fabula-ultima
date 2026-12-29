@@ -387,6 +387,7 @@
       this._mode         = "save";   // "save" | "load" | "delete"
       this._sel          = null;     // selected slot id (1..SLOT_COUNT)
       this._confirmFocus = "yes";    // "yes" | "no"
+      this._battleAsk    = null;     // a battle runs: the load asks before it ends it
       this._status       = "";
       this._statusCls    = "";
       this._busy         = false;
@@ -678,11 +679,14 @@
 
       // Normal confirmation UI
       const d = this._sel ? SS.Storage.getSlot(this._sel) : null;
-      const actionText = {
+      const askBattle = this._mode === "load" && !!this._battleAsk;
+      const actionText = askBattle ? "A battle is running. End it and load this save?" : {
         save:   d ? "Overwrite this save file?" : "Write to this slot?",
         load:   "Load this save file?",
         delete: "Permanently delete this file?",
       }[this._mode];
+      const yesText = askBattle ? "End battle and load" : "YES";
+      const noText  = askBattle ? "Cancel" : "NO";
       const slotPreview = d ? `
         <div class="ss-conf-slot">
           <div class="ss-conf-slot-label">SLOT ${this._sel} &nbsp;—&nbsp; ${d.label ?? "Unnamed"}</div>
@@ -702,8 +706,8 @@
             ${slotPreview}
             <div class="ss-conf-text ${isDelMode}">${actionText}</div>
             <div class="ss-conf-choices">
-              <button class="ss-choice-btn ${yFocus}"       data-act="choice" data-choice="yes">YES</button>
-              <button class="ss-choice-btn is-no ${nFocus}" data-act="choice" data-choice="no" >NO</button>
+              <button class="ss-choice-btn ${yFocus}"       data-act="choice" data-choice="yes">${yesText}</button>
+              <button class="ss-choice-btn is-no ${nFocus}" data-act="choice" data-choice="no" >${noText}</button>
             </div>
           </div>
         </div>`;
@@ -752,6 +756,7 @@
           this._statusCls    = "";
           this._focusArea    = "main";
           sfx("navigate");
+          this._battleAsk = null;
           this._screen = "confirm";
           this._render();
         });
@@ -978,7 +983,29 @@
         this._render();
         this._startProgress();
 
-        const res = await SS.Core.load(this._sel);
+        // Ask first when a battle runs; "End battle and load" comes back here
+        // with the question answered.
+        const answered = !!this._battleAsk;
+        this._battleAsk = null;
+        const res = await SS.Core.load(this._sel, {
+          battle: answered ? "end" : "ask",
+          onPhase: (phase) => {
+            this._status = phase === "battle" ? "ENDING THE BATTLE…" : "READING DATA…";
+            const line = this._el?.querySelector(".ss-prog-label");
+            if (line) line.textContent = this._status;
+          },
+        });
+        if (res.battle && !res.ok) {
+          cancelAnimationFrame(this._progressRaf);
+          this._busy         = false;
+          this._battleAsk    = res.battle;
+          this._status       = "";
+          this._statusCls    = "";
+          this._confirmFocus = "no";   // Cancel is the default
+          sfx("navigate");
+          this._render();
+          return;
+        }
         await this._finishProgress();
         this._busy = false;
         if (res.ok) {
@@ -1120,6 +1147,7 @@
             this._confirmFocus = this._mode === "delete" ? "no" : "yes";
             this._status       = "";
             this._statusCls    = "";
+            this._battleAsk    = null;
             this._screen       = "confirm";
             sfx("navigate");
             this._render();

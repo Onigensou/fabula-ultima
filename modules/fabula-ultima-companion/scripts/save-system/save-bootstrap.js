@@ -23,8 +23,10 @@
       close:   ()       => SS.UI.close(),
       /** Save current world state to a slot (1–3). Returns { ok, label|error }. */
       save:    (slotId) => SS.Core.save(slotId),
-      /** Restore world state from a slot. Returns { ok, label|error }. */
-      load:    (slotId) => SS.Core.load(slotId),
+      /** Restore world state from a slot. Returns { ok, label|error }.
+       *  A running battle is ended first, without a question; { battle: "ask" }
+       *  returns { ok: false, battle } instead and changes nothing. */
+      load:    (slotId, opts) => SS.Core.load(slotId, opts),
       /** Read full slot blob from disk (async; null if empty). */
       getSlot: (slotId) => SS.Storage.getSlotFull(slotId),
     };

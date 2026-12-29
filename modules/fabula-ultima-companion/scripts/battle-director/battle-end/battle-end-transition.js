@@ -118,6 +118,9 @@ export async function runBattleEndTransition(endCtx) {
   const { promptResult, battleSceneId, preBattleCamera, battleSceneViewport } = endCtx;
   const { returnSceneId, bgm, outcome } = promptResult;
   const quiet = endCtx.quietReturn === true && outcome === "victory";
+  // A save is being loaded over this battle: the load picks the scene. The old
+  // return scene must not come up over it, only the curtain still has to go.
+  const dropped = () => endCtx.director?._discarded === true;
 
   // 1) Black out all clients instantly.
   //    raiseCurtain = opaque black overlay; dropCurtain = reveal (fade in).
@@ -155,7 +158,10 @@ export async function runBattleEndTransition(endCtx) {
   // 4) Activate return scene (a quiet return blocks the scene's autoplay)
   const releaseMusic = quiet ? holdMusicOff() : null;
   const returnScene = returnSceneId ? game.scenes?.get?.(returnSceneId) : null;
-  if (!returnScene) {
+  if (dropped()) {
+    releaseMusic?.();
+    log("[BattleEnd:Transition] Battle dropped for a save load — no scene change");
+  } else if (!returnScene) {
     warn("[BattleEnd:Transition] No return scene found for id:", returnSceneId); releaseMusic?.();
   } else {
     const warped = await warpParty(endCtx, returnScene);
@@ -180,7 +186,7 @@ export async function runBattleEndTransition(endCtx) {
     releaseMusic?.();
 
     // 6) Pull all online non-GM players to the return scene
-    const onlinePlayers = (game.users?.contents ?? []).filter(u => u.active && !u.isGM);
+    const onlinePlayers = dropped() ? [] : (game.users?.contents ?? []).filter(u => u.active && !u.isGM);
     for (const u of onlinePlayers) {
       try {
         game.socket.emit("pullToScene", returnScene.id, u.id);
@@ -191,9 +197,11 @@ export async function runBattleEndTransition(endCtx) {
 
     // 7) Restore pre-battle viewport — only if the stored sceneId matches where we landed.
     //    If missing or mismatched, skip (let Foundry restore whatever it has).
-    const cam = (preBattleCamera?.sceneId === returnSceneId) ? preBattleCamera : null;
+    const cam = dropped() ? null : (preBattleCamera?.sceneId === returnSceneId) ? preBattleCamera : null;
     const landing = warped ? endCtx.returnTo.point : null;
-    if (landing) {
+    if (dropped()) {
+      log("[BattleEnd:Transition] Battle dropped for a save load — camera left to the load");
+    } else if (landing) {
       // Moved somewhere new: look at where the party stands now.
       let { x, y } = landing, scale = canvas?.stage?.scale?.x ?? 1;
       try {
