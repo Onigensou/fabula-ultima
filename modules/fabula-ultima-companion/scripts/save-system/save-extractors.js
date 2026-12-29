@@ -437,6 +437,77 @@
     return masterSignature(m.toObject()) === masterSignature(obj);
   }
 
+  // ── Effects that PLAY put on, although a battle never sweeps them ──────────
+  //
+  // `crossScene` / `directorPermanent` answer "may a battle or scene end remove
+  // this?", not "does the save own it?". After a load the save does: an effect it
+  // does not hold goes, unless nothing could put it back. A Mutant's form, kept
+  // into the next battle, survived every load that way (2026-12-30).
+  //
+  // Made in play and therefore not kept:
+  //   • stamped by the Battle Director AND its template still exists (on the
+  //     hero's items, on the skill that applied it, or on a world item);
+  //   • carrying one of the marks below: their own code creates them again.
+  // Still kept on purpose: set bonuses (the equip hooks own them; the rebuild
+  // races the load), and effects without a template anywhere (Hina's "Lucky
+  // Number" and "Instability", Keren's "Bodyguard Fatigue", hand-placed config).
+  const PLAY_MARKS = [
+    "tfaForm",            // Mutant: a manifested form
+    "polymorph",          // the Polymorph layer (normally ended by leaveForm below)
+    "tailorModel",        // Tailor: the Tailor/Model pair
+    "innerWellspring",    // Inner Wellspring's element
+    "gardenFrom",         // Floralist: a garden's aura
+    "pilotMarker",        // Pilot: hidden markers
+    "heldUntilBattle",    // a story status waiting for the next battle
+    "soulStolenBy", "draconicPresence", "crystalCountdown", "impersonatorUuid",   // left by a fight
+  ];
+  const PLAY_NAMES = new Set(["Forms Kept"]);   // Mutant: the receipt for forms kept into the next battle
+
+  // Read BEFORE the item pass: a skill the load takes off still says what it made.
+  function templateNamesOf(actor, savedItems = []) {
+    const names = new Set();
+    for (const it of actor.items ?? []) for (const e of it.effects ?? []) names.add(e.name);
+    for (const it of savedItems ?? []) for (const e of it?.effects ?? []) names.add(e?.name);
+    return names;
+  }
+
+  function madeInPlay(effect, templates) {
+    const f = effect.flags?.[MOD] ?? {};
+    if (f.setBonus) return false;
+    if (PLAY_NAMES.has(effect.name) || PLAY_MARKS.some(k => f[k] !== undefined && f[k] !== null && f[k] !== false)) return true;
+    if (!f.directorAppliedBy) return false;
+    if (templates?.has(effect.name)) return true;
+    let skill = null;
+    try { skill = f.directorAppliedBy.skillUuid ? globalThis.fromUuidSync?.(f.directorAppliedBy.skillUuid) : null; } catch { skill = null; }
+    const has = (it) => { for (const e of it?.effects ?? []) if (e.name === effect.name) return true; return false; };
+    if (has(skill)) return true;
+    for (const it of game.items ?? []) if (has(it)) return true;
+    return false;
+  }
+
+  // Class state on the actor itself. update() merges flags, so what the save does
+  // not hold would stay. (A Mutant's `tfaForms` follows the effects by itself.)
+  const PLAY_FLAGS = ["tailor", "innerWellspring", "battleRitual"];
+
+  // Everything a load does to an actor before its data is written: stale list
+  // rows, a Polymorph the save does not hold (its own code puts token art, kit
+  // and state back; HP/MP come from the save right after), class state.
+  async function clearBeforeWrite(actor, saved) {
+    await wipeStaleCsbListEntries(actor, saved.system?.props);
+    const live = actor.flags?.[MOD] ?? {}, sFlags = saved.flags?.[MOD] ?? {};
+    const poly = globalThis.FUCompanion?.api?.polymorph;
+    if (sFlags.polymorph?.formName) (SS._formsFromSave ??= new Set()).add(actor.uuid);
+    if (live.polymorph && live.polymorph.effectId !== sFlags.polymorph?.effectId && poly?.revert) {
+      try { await poly.revert(actor, { reason: "save-load", noFx: true }); }
+      catch (e) { console.warn(TAG, "ending a Polymorph failed", actor.name, e); }
+    }
+    const drop = {};
+    for (const k of PLAY_FLAGS) {
+      if (live[k] !== undefined && stableJson(live[k]) !== stableJson(sFlags[k])) drop[`flags.${MOD}.-=${k}`] = null;
+    }
+    if (Object.keys(drop).length) await actor.update(drop);
+  }
+
   // Diff one embedded collection of `owner` (an Actor's Items or ActiveEffects)
   // toward the saved snapshot. Returns a summary for the load-level
   // observability rollup.
@@ -453,7 +524,7 @@
   // an ITEM's effects through the ACTOR-AE keep rule and deleted any item effect
   // absent from the snapshot — the exact opposite of the invariant below, and it
   // would drop things like "+4 Full Plate"'s Armor DEF / Armor MDEF.
-  async function applyEmbedsDiff(owner, type, savedArr = [], { progress = false } = {}) {
+  async function applyEmbedsDiff(owner, type, savedArr = [], { progress = false, templates = null } = {}) {
     const collection = owner.getEmbeddedCollection(type);
     const liveById   = new Map([...collection.values()].map(d => [d.id, d]));
     const savedById  = new Map((savedArr ?? []).map(d => [d._id, d]));
@@ -629,10 +700,11 @@
       // it, but a load must not carry it across — loading a save from before the
       // infection, or another party's save that shares this actor, ends it. If the
       // save has it, the create pass below restores it like any other AE.
+      // The same goes for whatever play itself put on (madeInPlay, above).
       for (const [id, live] of liveById) {
         if (savedById.has(id)) continue;
         const f = live.flags?.[MOD] ?? {};
-        if (f.runState === true) { toDelete.push(id); continue; }
+        if (f.runState === true || madeInPlay(live, templates)) { toDelete.push(id); continue; }
         const keep = f.conflictScoped !== true && (f.crossScene === true || f.directorPermanent === true ||
           (f.reactionConfig && !f.directorAppliedBy));
         if (keep) { keptUnique.push(live.name ?? id); keptNames.add(live.name); continue; }
@@ -818,8 +890,9 @@
   // cleared, which is what the reset use case actually needs.
   async function applyActorEmbeds(actor, { items = [], effects = [] }, opts = {}) {
     const t0 = performance.now();
+    const templates = templateNamesOf(actor, items);
     const item   = await applyEmbedsDiff(actor, "Item", items, opts);
-    const effect = await applyEmbedsDiff(actor, "ActiveEffect", effects);
+    const effect = await applyEmbedsDiff(actor, "ActiveEffect", effects, { templates });
     const ms = Math.round(performance.now() - t0);
     const record = { actor: actor.name, ms, item, effect, slotsRepointed: 0 };
     (SS._diffReport ??= []).push(record);
@@ -1008,7 +1081,7 @@
       for (const [uuid, actorData] of Object.entries(data)) {
         const actor = actorFromUuid(uuid);
         if (!actor) { console.warn(TAG, "partyData apply: not found", uuid); continue; }
-        await wipeStaleCsbListEntries(actor, actorData.system?.props);
+        await clearBeforeWrite(actor, actorData);
         await actor.update({ system: actorData.system, flags: actorData.flags });
         await applyActorEmbeds(actor, actorData, { progress: true });
       }
@@ -1049,7 +1122,7 @@
       for (const [uuid, actorData] of Object.entries(data)) {
         const actor = actorFromUuid(uuid);
         if (!actor) { console.warn(TAG, "npcData apply: not found", uuid); continue; }
-        await wipeStaleCsbListEntries(actor, actorData.system?.props);
+        await clearBeforeWrite(actor, actorData);
         await actor.update({ system: actorData.system, flags: actorData.flags });
         // A SHOP routed through npcData needs the shop contract too: 8 of the 11
         // shop actors are linked NPC-template actors, which shopInventoryData
@@ -1567,7 +1640,7 @@
       for (const [uuid, actorData] of Object.entries(data)) {
         const actor = actorFromUuid(uuid);
         if (!actor) { console.warn(TAG, "shopInventoryData apply: not found", uuid); continue; }
-        await wipeStaleCsbListEntries(actor, actorData.system?.props);
+        await clearBeforeWrite(actor, actorData);
         await actor.update({ system: actorData.system, flags: actorData.flags });
         await applyActorEmbeds(actor, actorData);
       }

@@ -476,11 +476,34 @@ async function revertGM(actorRef, { reason = "voluntary", quiet = false, noFx = 
 }
 
 async function revertAllGM({ reason = "scene" } = {}) {
-  const list = listTransformed();
+  // A load opens the saved map: that is no scene change for a form the save holds.
+  const saved = reason === "scene" ? globalThis.SaveSystem?._formsFromSave : null;
+  const list = listTransformed().filter((a) => !saved?.has?.(a.uuid));
   const out = [];
   for (const a of list) out.push(await revertGM(a, { reason }));
   if (list.length) log(`revertAll(${reason}): ${list.length} form(s) ended`);
   return { ok: true, count: list.length, results: out };
+}
+
+/** After a load: a form the save brought back shows on tokens that carry the hero's own art. */
+export async function dressTokens(actor) {
+  const state = getForm(actor);
+  const form = state ? await resolveActor(state.formActorUuid) : null;
+  if (!form) return 0;
+  const art = Array.isArray(state.tokenArt) ? [...state.tokenArt] : [];
+  const swaps = [];
+  for (const t of tokensOf(actor)) {
+    const nt = formTextureFor(t, form);
+    if (!nt || t.texture?.src === nt.src) continue;
+    const own = { uuid: t.uuid, src: t.texture?.src ?? null, scaleX: t.texture?.scaleX ?? 1, scaleY: t.texture?.scaleY ?? 1 };
+    const at = art.findIndex((o) => o?.uuid === t.uuid);
+    if (at < 0) art.push(own); else art[at] = own;
+    swaps.push({ token: t, ...nt });
+  }
+  if (!swaps.length) return 0;
+  await actor.update({ [`flags.${NS}.${FLAG}.tokenArt`]: art });   // the way back, before the art changes
+  await writeTokenArt(swaps);
+  return swaps.length;
 }
 
 // ── Polymorph Potions ────────────────────────────────────────────────────────
@@ -642,6 +665,11 @@ Hooks.once("ready", () => {
   Hooks.on("updateScene", (scene, changes) => {
     if (changes?.active !== true || !isActiveGM()) return;
     revertAllGM({ reason: "scene" }).catch((e) => warn("scene revert failed", e));
+  });
+
+  Hooks.on("fuSaveApplied", () => {
+    if (!isActiveGM()) return;
+    for (const a of listTransformed()) dressTokens(a).catch((e) => warn("token art after a load failed", e));
   });
 
   // Something other than revert() removed the form effect (effects panel, a GM

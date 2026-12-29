@@ -287,6 +287,7 @@
       console.log(TAG, `Loading ${names.log}: "${blob.label}"…`);
       const ctx = await buildContext();
       SS._diffReport = []; // per-actor embed diff summaries, filled during apply
+      SS._formsFromSave = new Set(); // Polymorphs the save holds: its own map change must not end them
       const loadStart = performance.now();
 
       // Load-wide suppression of "does not exist" delete errors. applyActorEmbeds
@@ -355,6 +356,7 @@
       return { ok: true, label: blob.label, warnings: failedCosmetic };
     } finally {
       releaseClamp();
+      SS._formsFromSave = null;
       _inFlight = null;
     }
   }

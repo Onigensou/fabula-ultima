@@ -72,8 +72,17 @@ export function buildTherioformMenuOptions(row, ctx, findRow) {
 // Theriomorphosis / Genoclepsis chains, Guard, KO, the battle-end fade, the 10 MP carry keeping them) goes through
 // the AEs, so the flag follows the AEs: one active GM rewrites it whenever a tfaForm AE appears or goes.
 const FLAG_FORMS = "tfaForms";
-async function syncFormsFlag(actor) {
-  if (!actor || !game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf)) return;
+// One writer per actor. Several effects can come and go in one go (a load swaps the
+// whole set): a second write must see what the first one left, or an old list wins.
+const _syncing = new Map();   // actor uuid -> the running sync
+function syncFormsFlag(actor) {
+  if (!actor || !game.user?.isGM || (game.users?.activeGM && !game.users.activeGM.isSelf)) return Promise.resolve();
+  const next = (_syncing.get(actor.uuid) ?? Promise.resolve()).then(() => writeFormsFlag(actor));
+  _syncing.set(actor.uuid, next);
+  next.then(() => { if (_syncing.get(actor.uuid) === next) _syncing.delete(actor.uuid); });
+  return next;
+}
+async function writeFormsFlag(actor) {
   const forms = [...new Set(manifestedForms(actor).map((f) => f.id))].sort();
   const have = actor.flags?.[NS]?.[FLAG_FORMS]?.forms ?? [];
   if (JSON.stringify([...have].sort()) === JSON.stringify(forms)) return;
