@@ -281,6 +281,7 @@ const LIVE_ACTION = "bd.battleIsLive";
 const FORWARD_TIMEOUT_MS = 30_000;
 const TAKEOVER_GRACE_MS = 15_000;   // a host that is only reloading reconnects within this
 let _hostSocket = null;
+let _askingToResume = false;         // this page found a stored battle and is still asking whether to host it (about 2 s)
 let _takeoverTimer = null;
 
 /**
@@ -619,7 +620,7 @@ const battleDiscard = createBattleDiscard({
   instance: () => _instance,
   isStopping: () => !!_stopping,
   stoppingSince: () => _stoppingSince,
-  isMounting: () => mountingLocally(),
+  isMounting: () => _askingToResume || mountingLocally(),
   otherHost: () => { const u = hostUser(); return u && u.id !== game.user?.id ? u : null; },
   askHost: () => _hostSocket?.executeAsUser(DISCARD_ACTION, hostUserId()) ?? Promise.resolve(null),
   askHostLive: () => _hostSocket?.executeAsUser(LIVE_ACTION, hostUserId()) ?? Promise.resolve(null),
@@ -2560,7 +2561,9 @@ Hooks.once("ready", () => {
       try {
         const found = findSavedDirectorState();
         if (!found) return;
-        if (!(await claimHost())) { restoreBannerOnly(found); return; }
+        _askingToResume = true;
+        const mine = await claimHost().finally(() => { _askingToResume = false; });
+        if (!mine) { restoreBannerOnly(found); return; }
         {
           // Reloading back INTO an active battle — collapse the Foundry sidebar
           // locally so the battlefield gets the full screen again, matching the

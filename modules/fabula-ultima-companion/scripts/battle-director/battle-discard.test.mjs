@@ -380,6 +380,7 @@ await t("wiring: no question at the stop, no late battle save, New Game and the 
   assert.match(src("../title-screen/title-newgame.js"), /bd\.discard\.end\(\)/);
   assert.match(src("../playtest-console/playtest-console.js"), /BD\.discard\.end\(\)/);
   assert.match(src("./director-boot.js"), /discard: \{ current: battleDiscard\.current, live: battleDiscard\.live, liveAnywhere: battleDiscard\.liveAnywhere/);
+  assert.match(src("./director-boot.js"), /isMounting: \(\) => _askingToResume \|\| mountingLocally\(\)/); assert.match(src("./director-boot.js"), /claimHost\(\)\.finally\(\(\) => \{ _askingToResume = false; \}\)/);   // the seconds after a reload into a battle
   assert.match(src("./director-boot.js"), /register\(LIVE_ACTION, /); assert.match(src("./director-boot.js"), /stoppingSince: \(\) => _stoppingSince/);
   assert.equal(src("../playtest-console/checkpoints/pt-b-checkpoints.js").split("await saveRefused()").length - 1, 2);
 });
