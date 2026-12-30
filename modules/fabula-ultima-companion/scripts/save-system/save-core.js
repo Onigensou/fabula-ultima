@@ -66,8 +66,21 @@
   // A save does not hold the battle, only the heroes as they stand in it: loading one
   // would bring their battle effects back with no battle around them. So the GM cannot
   // save while one runs. capture() stays open: restore points and feedback notes use it.
+  //
+  // Only a battle that is really alive counts, never what is left over of one
+  // (battle-discard.js live()). If the state cannot be read at all, saving is open:
+  // a table that cannot save any more is worse than a save with battle effects in it.
   const IN_BATTLE = "You can't save during a battle.";
-  const _saveRefused = () => _guard("save") ?? (runningBattle() ? IN_BATTLE : null);
+  function _battleHere() {
+    try { const d = battleDiscard(); return !!(d?.live ? d.live() : d?.current?.())?.here; }
+    catch (e) { console.warn(TAG, "could not read the battle state, saving is open:", e); return false; }
+  }
+  // The full answer, right now: a battle on another GM's client is asked for there.
+  async function _battleAnywhere() {
+    try { const d = battleDiscard(); return !!(d?.liveAnywhere ? await d.liveAnywhere() : d?.current?.()); }
+    catch (e) { console.warn(TAG, "could not read the battle state, saving is open:", e); return false; }
+  }
+  const saveRefused = async () => _guard("save") ?? ((await _battleAnywhere()) ? IN_BATTLE : null);
 
   async function endBattleForLoad() {
     try { return await battleDiscard()?.end?.() ?? null; }
@@ -146,15 +159,17 @@
   // ── Save ───────────────────────────────────────────────────────────────────
 
   async function save(slotId) {
-    const blocked = _saveRefused();
+    const blocked = _guard("save");
     if (blocked) return { ok: false, error: blocked };
     if (slotId < 1 || slotId > SS.SLOT_COUNT) return { ok: false, error: "invalid slot" };
 
     _inFlight = "save";
     try {
+      if (await _battleAnywhere()) return { ok: false, error: IN_BATTLE };
       console.log(TAG, `Saving to slot ${slotId}…`);
       const built = await _buildBlob();
       if (!built.ok) return built;
+      if (_battleHere()) return { ok: false, error: IN_BATTLE };   // it began while the heroes were read
       const blob = built.blob;
 
       await SS.Storage.setSlot(slotId, blob);
@@ -464,7 +479,9 @@
     // Why save/load would refuse right now (null = it would run). Lets the UI
     // grey out a button instead of only reporting after the click. "capture" =
     // the snapshot in memory, which a running battle does not stop.
-    blockedReason: (op = "load") => (op === "save" ? _saveRefused() : _guard(op === "capture" ? "save" : op)),
+    // A battle on another GM's client is not in it; saveRefused() asks there.
+    blockedReason: (op = "load") => _guard(op === "capture" ? "save" : op) ?? (op === "save" && _battleHere() ? IN_BATTLE : null),
+    saveRefused,
   };
 
   console.debug(TAG, "Core loaded.");

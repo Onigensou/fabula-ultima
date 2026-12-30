@@ -277,6 +277,7 @@ async function preflightCleanup() {
 // Forwarding a start, and taking a battle over when its host disconnects.
 const START_ACTION = "bd.startOnMainGM";
 const DISCARD_ACTION = "bd.discardForLoad";
+const LIVE_ACTION = "bd.battleIsLive";
 const FORWARD_TIMEOUT_MS = 30_000;
 const TAKEOVER_GRACE_MS = 15_000;   // a host that is only reloading reconnects within this
 let _hostSocket = null;
@@ -357,6 +358,7 @@ function installMainGMHosting() {
     if (typeof socketlib !== "undefined" && game.modules.get("socketlib")?.active) {
       _hostSocket = socketlib.registerModule("fabula-ultima-companion");
       _hostSocket?.register(START_ACTION, onForwardedStart);
+      _hostSocket?.register(LIVE_ACTION, () => !!battleDiscard.live()?.here);
       _hostSocket?.register(DISCARD_ACTION, () => (game.user?.isGM ? battleDiscard.end().then((r) => ({ ok: true, forced: r.forced })) : { ok: false }));
     }
   } catch (e) { warn("main-GM start forwarding unavailable", e); }
@@ -549,8 +551,10 @@ async function start(arg) {
 // an outside caller (the sim's round budget poll) can ask in the same beat; the
 // second joins the first instead of sweeping and deleting a second time.
 let _stopping = null;
+let _stoppingSince = null;
 function stop(opts = {}) {
   if (_stopping) return _stopping;
+  _stoppingSince = Date.now();
   const mine = stopNow(opts).finally(() => { if (_stopping === mine) _stopping = null; });
   _stopping = mine;
   return mine;
@@ -614,9 +618,11 @@ async function tidyDroppedBattle(d) {
 const battleDiscard = createBattleDiscard({
   instance: () => _instance,
   isStopping: () => !!_stopping,
+  stoppingSince: () => _stoppingSince,
   isMounting: () => mountingLocally(),
   otherHost: () => { const u = hostUser(); return u && u.id !== game.user?.id ? u : null; },
   askHost: () => _hostSocket?.executeAsUser(DISCARD_ACTION, hostUserId()) ?? Promise.resolve(null),
+  askHostLive: () => _hostSocket?.executeAsUser(LIVE_ACTION, hostUserId()) ?? Promise.resolve(null),
   closePrompts: () => closeBattleEndPrompts(),
   endEvent: endBattleEvent,
   stop,
@@ -1491,7 +1497,7 @@ Hooks.once("ready", () => {
     getActiveDirector,
     // Before a save is loaded (save-core.js): the battle it would run over, its
     // end, and forgetting what is stored of it. See battle-discard.js.
-    discard: { current: battleDiscard.current, end: battleDiscard.end, forget: battleDiscard.forget },
+    discard: { current: battleDiscard.current, live: battleDiscard.live, liveAnywhere: battleDiscard.liveAnywhere, end: battleDiscard.end, forget: battleDiscard.forget },
     getSourceSceneId,
     // Play a token's defeat outside a battle (auto-defeat.js); the caller removes it.
     playDefeat: playDefeatOutsideBattle,

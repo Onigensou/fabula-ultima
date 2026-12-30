@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createBattleDiscard, END_BUDGET_MS, CLEAR_BUDGET_MS, HOST_BUDGET_MS, DISCARD_REASON } from "./battle-discard.js";
+import { createBattleDiscard, END_BUDGET_MS, CLEAR_BUDGET_MS, HOST_BUDGET_MS, STOP_LIMIT_MS, ASK_LIVE_MS, DISCARD_REASON } from "./battle-discard.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 let n = 0, failed = 0;
@@ -48,7 +48,7 @@ function rig(over = {}) {
   const c = clock(), log = [];
   const w = { inst: null, stored: false, mounting: false, host: null, stopping: false };
   const d = createBattleDiscard({
-    instance: () => w.inst, isStopping: () => w.stopping, isMounting: () => w.mounting, otherHost: () => w.host,
+    instance: () => w.inst, isStopping: () => w.stopping, stoppingSince: () => w.since ?? null, askHostLive: async () => w.hostLive, isMounting: () => w.mounting, otherHost: () => w.host,
     askHost: async () => { log.push("askHost"); w.host = null; return { ok: true, forced: false }; },
     closePrompts: () => log.push("closePrompts"),
     endEvent: async () => { log.push("endEvent"); },
@@ -136,6 +136,25 @@ await t("the other GM never answers: loads all the same", async () => {
   assert.ok(r.c.now() <= HOST_BUDGET_MS + 1000); assert.ok(r.log.includes("clear"));
 });
 
+// What forbids saving: a battle that is alive, never what is left over of one.
+await t("saving: closed while a battle runs, ends or is being mounted; open without one", async () => {
+  const r = rig(); assert.equal(r.d.live(), null); r.w.stored = true; assert.equal(r.d.live(), null, "only stored: nobody runs it");
+  r.w.inst = battle(); assert.equal(r.d.live().phase, "running"); r.w.inst = battle("BATTLE_ENDING"); assert.equal(r.d.live().phase, "ending", "the victory screen is still the battle");
+  r.w.inst = null; r.w.mounting = true; assert.ok(r.d.live()); r.w.mounting = false; assert.equal(r.d.live(), null);
+});
+await t("saving: a battle that stopped by itself and that nobody cleans up is not one; a load still clears it", async () => {
+  for (const b of [battle("STOPPED"), battle("RESOLVE", { _stopped: true })]) { const r = rig(); r.w.inst = b; assert.equal(r.d.live(), null); assert.equal(await r.d.liveAnywhere(), null); assert.ok(r.d.current()); assert.equal((await r.c.run(r.d.end())).ended, true); }
+});
+await t("saving: closed during the clean-up, open again when the clean-up hangs", async () => {
+  const r = rig(); r.w.inst = battle("STOPPED", { _stopped: true }); r.w.stopping = true; r.w.since = 0;
+  assert.ok(r.d.live()); await r.c.run(r.c.sleep(STOP_LIMIT_MS - 1)); assert.ok(r.d.live()); await r.c.run(r.c.sleep(2)); assert.equal(r.d.live(), null);
+});
+await t("saving: another GM's battle counts only when that client says it runs one", async () => {
+  const r = rig(); r.w.host = { name: "GM 2" }; r.w.hostLive = true; assert.equal((await r.c.run(r.d.liveAnywhere())).hostName, "GM 2");
+  r.w.hostLive = false; assert.equal(await r.c.run(r.d.liveAnywhere()), null);
+  for (const ask of [never, async () => { throw new Error("no handler"); }, () => { throw new Error("no socket"); }]) { const q = rig({ askHostLive: ask }); q.w.host = { name: "GM 2" }; assert.equal(await q.c.run(q.d.liveAnywhere()), null); assert.ok(q.c.now() <= ASK_LIVE_MS); }
+});
+
 // ── B. save-core ────────────────────────────────────────────────────────────
 function core({ discard = null, gm = true, slots = {}, onApply = null } = {}) {
   const log = [];
@@ -208,6 +227,26 @@ await t("saving during a battle: refused with one line, nothing written, the bat
   assert.deepEqual(plain(await c.Core.save(1)), { ok: false, error: "You can't save during a battle." });
   assert.equal(c.Core.blockedReason("save"), "You can't save during a battle."); assert.equal(c.Core.blockedReason("load"), null); assert.deepEqual(c.log, []);
 });
+await t("saving works again the moment the battle is over, whatever ended it", async () => {
+  const c = core({ slots: good }), w = { on: true }; c.ctx.FUCompanion.api.experimental.battleDirector.discard = { live: () => (w.on ? { here: true } : null), liveAnywhere: async () => (w.on ? { here: true } : null), current: () => ({ here: true }), end: async () => { w.on = false; return {}; }, forget: async () => true };
+  assert.equal((await c.Core.save(1)).ok, false); assert.equal((await c.Core.save(1)).error, "You can't save during a battle.", "a refusal leaves nothing locked");
+  w.on = false; assert.equal(c.Core.blockedReason("save"), null); assert.equal((await c.Core.save(1)).ok, true, "live() decides, not what is left over");
+  w.on = true; assert.equal((await c.Core.load(1)).ok, true); assert.equal((await c.Core.save(1)).ok, true, "after a load that ended a battle");
+});
+await t("another GM's battle: asked for at the save, never greyed out on a guess", async () => {
+  const c = core({ slots: good }), w = { on: true }, far = { here: false, hostName: "GM 2" }; c.ctx.FUCompanion.api.experimental.battleDirector.discard = { live: () => far, liveAnywhere: async () => (w.on ? far : null) };
+  assert.equal(c.Core.blockedReason("save"), null); assert.equal(await c.Core.saveRefused(), "You can't save during a battle."); assert.equal((await c.Core.save(1)).ok, false);
+  w.on = false; assert.equal(await c.Core.saveRefused(), null); assert.equal((await c.Core.save(1)).ok, true);
+});
+await t("the battle state cannot be read: saving is open", async () => {
+  const c = core({ slots: good }), boom = () => { throw new Error("broken"); }; c.ctx.FUCompanion.api.experimental.battleDirector.discard = { live: boom, liveAnywhere: boom, current: boom };
+  assert.equal(c.Core.blockedReason("save"), null); assert.equal((await c.Core.save(1)).ok, true);
+});
+await t("a battle that begins while the heroes are read: nothing is written", async () => {
+  const c = core({ slots: good }), w = { on: false }; c.ctx.FUCompanion.api.experimental.battleDirector.discard = { live: () => (w.on ? { here: true } : null), liveAnywhere: async () => null };
+  c.ctx.SaveSystem.getExtractors = () => [{ key: "x", critical: true, extract: async () => { w.on = true; return 1; } }];
+  assert.equal((await c.Core.save(1)).error, "You can't save during a battle."); assert.deepEqual(c.log, []);
+});
 await t("a snapshot in memory (restore points, feedback notes) is still taken during a battle", async () => {
   const c = core({ slots: good }); c.ctx.FUCompanion.api.experimental.battleDirector.discard = fakeDiscard(c.log);
   assert.equal(c.Core.blockedReason("capture"), null); assert.equal((await c.Core.capture()).ok, true); assert.deepEqual(c.log, []);
@@ -238,7 +277,7 @@ await t("an empty slot ends no event", async () => {
 });
 
 // ── C. save menu ────────────────────────────────────────────────────────────
-function menu(loadImpl) {
+function menu(loadImpl, save = null) {
   const calls = [];
   const el = () => ({ style: {}, classList: { add() {}, remove() {}, contains: () => false, toggle() {} }, setAttribute() {}, addEventListener() {}, focus() {}, remove() {}, querySelector: () => null, querySelectorAll: () => [], innerHTML: "", getBoundingClientRect: () => ({}) });
   const deep = new Proxy(function () {}, { get: (_t, k) => (k === Symbol.toPrimitive ? () => "" : k === "then" ? undefined : deep), apply: () => deep, construct: () => deep });
@@ -251,10 +290,10 @@ function menu(loadImpl) {
     AudioHelper: deep, foundry: deep, Audio: deep, Hooks: { on() {}, once() {} }, ui: deep,
   });
   ctx.globalThis = ctx;
-  ctx.SaveSystem = { SLOT_COUNT: 3, Storage: { getSlot: () => ({ label: "One", savedAt: 0, data: {} }) }, Core: { load: async (s, o) => { calls.push([s, o.battle]); return loadImpl(o); } } };
+  ctx.SaveSystem = { SLOT_COUNT: 3, Storage: { getSlot: () => ({ label: "One", savedAt: 0, data: {} }) }, Core: { load: async (s, o) => { calls.push([s, o.battle]); return loadImpl(o); }, ...(save ?? {}) } };
   vm.runInContext(readFileSync(here("../save-system/save-ui.js"), "utf8"), ctx);
   const U = ctx.SaveSystem.UI;
-  U.openInMode("load"); U._sel = 1;
+  U.openInMode(save ? "save" : "load"); U._sel = 1;
   const key = (k) => U._onKey({ key: k, preventDefault() {}, stopImmediatePropagation() {} });
   const settle = async () => { for (let i = 0; i < 60 && U._busy; i++) await new Promise((r) => setTimeout(r, 5)); };
   return { U, calls, key, settle, html: () => U._el.innerHTML };
@@ -282,6 +321,11 @@ await t("Escape on the question cancels too", async () => {
 await t("End battle and load: loads with the battle ended", async () => {
   const m = menu(withBattle); m.key("Enter"); m.key("Enter"); await m.settle(); m.key("ArrowLeft"); m.key("Enter"); await m.settle();
   assert.deepEqual(m.calls, [[1, "ask"], [1, "end"]]); assert.match(m.U._status, /DATA LOADED/);
+});
+await t("saving during a battle: the menu says why and writes nothing; after the battle the same menu saves", async () => {
+  const w = { on: true, wrote: 0 }, m = menu(null, { saveRefused: async () => (w.on ? "You can't save during a battle." : null), save: async () => { w.wrote++; return { ok: true, label: "One" }; } });
+  await m.U._execute(); assert.equal(w.wrote, 0); assert.equal(m.U._status, "You can't save during a battle."); assert.equal(m.U._busy, false); assert.match(m.html(), /can't save during a battle/);
+  w.on = false; await m.U._execute(); assert.equal(w.wrote, 1); assert.match(m.U._status, /DATA WRITTEN/);
 });
 
 // ── D. the ending sequence of a dropped battle ──────────────────────────────
@@ -335,7 +379,9 @@ await t("wiring: no question at the stop, no late battle save, New Game and the 
   assert.equal(src("./persistence.js").split("director._discarded) return;").length - 1, 2);
   assert.match(src("../title-screen/title-newgame.js"), /bd\.discard\.end\(\)/);
   assert.match(src("../playtest-console/playtest-console.js"), /BD\.discard\.end\(\)/);
-  assert.match(src("./director-boot.js"), /discard: \{ current: battleDiscard\.current/);
+  assert.match(src("./director-boot.js"), /discard: \{ current: battleDiscard\.current, live: battleDiscard\.live, liveAnywhere: battleDiscard\.liveAnywhere/);
+  assert.match(src("./director-boot.js"), /register\(LIVE_ACTION, /); assert.match(src("./director-boot.js"), /stoppingSince: \(\) => _stoppingSince/);
+  assert.equal(src("../playtest-console/checkpoints/pt-b-checkpoints.js").split("await saveRefused()").length - 1, 2);
 });
 
 say(`\n${n} passed, ${failed} failed`);

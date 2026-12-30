@@ -217,7 +217,7 @@ async function loadEntry(entry, variantId) {
 /** Authoring: the current state becomes a checkpoint file (fu-saves/playtest/checkpoints/<file>). */
 async function captureEntry(entry) {
   if (entry.source?.kind !== "checkpoint") return { ok: false, error: "only checkpoint-file entries can be captured" };
-  const refused = saveRefused(); if (refused) return { ok: false, error: refused };
+  const refused = await saveRefused(); if (refused) return { ok: false, error: refused };
   const c = await S.PT.capture();
   if (!c.ok) return c;
   const blob = c.blob;
@@ -230,10 +230,10 @@ async function captureEntry(entry) {
 }
 
 // ── quick saves ─────────────────────────────────────────────────────────────
-const saveRefused = () => globalThis.SaveSystem?.Core?.blockedReason?.("save") ?? null;   // "You can't save during a battle."
+const saveRefused = async () => (await globalThis.SaveSystem?.Core?.saveRefused?.()) ?? null;   // "You can't save during a battle."
 async function quickSave(slot, name) {
   if (!C.QUICK_SLOTS.includes(slot)) return { ok: false, error: "bad slot" };
-  const refused = saveRefused(); if (refused) return { ok: false, error: refused };
+  const refused = await saveRefused(); if (refused) return { ok: false, error: refused };
   const c = await S.PT.capture();
   if (!c.ok) return c;
   const blob = c.blob;

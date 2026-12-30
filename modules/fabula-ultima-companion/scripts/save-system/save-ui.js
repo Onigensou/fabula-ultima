@@ -944,7 +944,7 @@
       this._busy      = true;
       this._statusCls = "";
 
-      const refused = this._mode === "save" ? SS.Core.blockedReason?.("save") : null;
+      const refused = this._mode === "save" ? await SS.Core.saveRefused?.() : null;
       if (refused) {
         this._busy         = false;
         this._status       = refused;

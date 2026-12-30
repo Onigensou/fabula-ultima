@@ -15,6 +15,8 @@
 export const END_BUDGET_MS = 10_000;     // ending the battle, everything included
 export const CLEAR_BUDGET_MS = 3_000;    // clearing what is stored
 export const HOST_BUDGET_MS = 16_000;    // the same, asked of another GM's client
+export const STOP_LIMIT_MS = 180_000;     // a battle that has been stopping this long is a dead one, for a save (the Mutant's "keep the form?" may take a minute each)
+export const ASK_LIVE_MS = 5_000;        // asking another GM's client whether it really runs a battle
 const SETTLE_MS = 400;                   // class listeners put their decks/beads away after the stop, unawaited
 const POLL_MS = 50;
 
@@ -49,6 +51,33 @@ export function createBattleDiscard(deps) {
     const host = deps.otherHost();
     if (host) return { phase: "running", here: false, hostName: host.name ?? null };
     return null;
+  }
+
+  /**
+   * The battle that forbids SAVING, or null. Stricter than current(): what is only
+   * left over of a battle must never forbid it for good. Not a battle here:
+   *   - one whose state machine has stopped and that nobody is taking down
+   *     (the transition limit; a clean-up that threw)
+   *   - one whose clean-up has been running longer than STOP_LIMIT_MS
+   * Another GM's battle is only a claim at this point: ask with liveAnywhere().
+   */
+  function live() {
+    const battle = current(), d = battle?.here ? deps.instance() : null;
+    if (!d || !(d._stopped === true || d.state === "STOPPED")) return battle;
+    const since = deps.isStopping() ? deps.stoppingSince?.() ?? now() : null;
+    return since != null && now() - since < STOP_LIMIT_MS ? battle : null;
+  }
+
+  /**
+   * live(), and another GM's battle counts only if that client says so itself: its
+   * "I stopped" can get lost, and then it would seem to host for as long as it is online.
+   */
+  async function liveAnywhere() {
+    const battle = live();
+    if (!battle || battle.here) return battle;
+    const r = await within(Promise.resolve().then(() => deps.askHostLive()), ASK_LIVE_MS, "asking the hosting GM for its battle", null);
+    if (r.value !== true) warn(`discard: ${battle.hostName ?? "the other GM"} was thought to run a battle, but does not say so: saving is open`);
+    return r.value === true ? battle : null;
   }
 
   async function endHere() {
@@ -123,5 +152,5 @@ export function createBattleDiscard(deps) {
     return { ended: !!battle, forced, forgot: true };
   }
 
-  return { current, end, forget };
+  return { current, live, liveAnywhere, end, forget };
 }
