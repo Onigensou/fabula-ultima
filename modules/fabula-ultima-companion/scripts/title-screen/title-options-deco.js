@@ -34,7 +34,7 @@ export const DECO = (() => {
   // explanation bar with ringed ends
   function bar(w, h) { const k = h / 2, id = "br" + (++uid), end = (x) => `<path d="M${x} ${k - 30} l24 12 v36 l-24 12 -24 -12 v-36Z" fill="var(--plate)" stroke="var(--edge)" stroke-width="3"/><circle cx="${x}" cy="${k}" r="10" fill="none" stroke="var(--gold)" stroke-width="4"/>`;
     return svg(w, h, `<defs>${grad(id, "--w1", "--w2")}</defs><path d="M34 7 H${w - 34} L${w - 14} ${k} L${w - 34} ${h - 7} H34 L14 ${k}Z" fill="url(#${id})" stroke="var(--in)" stroke-width="5"/>${end(28)}${end(w - 28)}`); }
-  function chevron(w, h) { const k = h / 2; return svg(w, h, `<path d="M26 2 H${w} V${h - 2} H26 L3 ${k}Z" fill="rgba(22,13,9,.9)" stroke="var(--kb)" stroke-width="2.5"/><path d="M12 ${k} l8 -8 8 8 -8 8Z" fill="var(--kb)"/>`); }
+  function chevron(w, h) { const k = h / 2; return svg(w, h, `<path d="M${w} 2 H26 L3 ${k} L26 ${h - 2} H${w}" fill="rgba(22,13,9,.9)" stroke="var(--kb)" stroke-width="2.5"/><path d="M12 ${k} l8 -8 8 8 -8 8Z" fill="var(--kb)"/>`); }
   // the wing from the Dragonslayer logo, inside its curled ring
   const WING = "M213 32 C170 36 118 52 90 84 Q80 96 76 108 C92 112 100 128 94 144 C86 164 62 166 46 154 C54 176 82 178 104 174 L130 192 C128 172 138 158 160 148 C150 128 168 104 184 92 C186 70 196 50 213 32Z";
   const ring = `<g fill="none" stroke="currentColor"><circle cx="117" cy="125" r="84" stroke-width="4"/><circle cx="117" cy="125" r="76" stroke-width="1.6"/>${Array.from({ length: 20 }, (_, i) => `<g transform="rotate(${i * 18} 117 125)"><path d="M106 36 q-3 -9 5 -10 q6 1 4 6 M106 36 q6 -4 11 0 q6 4 11 0 q3 -9 -5 -10 q-6 1 -4 6" stroke-width="2"/></g>`).join("")}</g>`;

@@ -25,6 +25,7 @@ class Ctx {
   createBufferSource() { const n = new Node("src"); n.playbackRate = new Param(1); n.starts = []; n.stops = []; n.start = (a) => n.starts.push(a); n.stop = (a) => n.stops.push(a); return n; }
 }
 globalThis.window = { AudioContext: Ctx };
+globalThis.FUVolume = { out: (ctx) => ctx.destination };   // shared/volume-link.js, a classic script the page loads first
 globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
 const { playSfx } = await import("../battle-director/director-sfx.js");
 const flush = () => new Promise((r) => setTimeout(r, 5));
