@@ -880,7 +880,7 @@ const engineHurt = (t, tier = "normal") => BP.playHurtPoseLocal(uuid(t), tier);
   ok("FSM path passes the plan", /hpPlan: showHpPlanFor\(director\),/.test(DA));
   ok("no plan in a balance sim (a watched sim plans, like real play)", /function showHpPlanFor\(director\) \{\s*if \(SimMode\.stripsPresentation\) return null;/.test(DA));
   ok("plan published before the script, cleared at the gate",
-    DA.indexOf("publishShowHpPlan(hpPlan, animRunId)") > 0 && DA.indexOf("publishShowHpPlan(hpPlan, animRunId)") < DA.indexOf("const result = fn(payload, targets);")
+    DA.indexOf("publishShowHpPlan(hpPlan, animRunId)") > 0 && DA.indexOf("publishShowHpPlan(hpPlan, animRunId)") < DA.indexOf("const result = fn(payload, targets, ")
     && /try \{ await gatePromise; \}\s*finally \{ clearShowHpPlan\(hpPlanSlot\); \}/.test(DA));
   ok("reaction path / preview never pass a plan", (DA.match(/hpPlan:/g) ?? []).length === 1);
   ok("boot installs show-hurt", /initShowHurt\(\);/.test(BOOT));

@@ -110,7 +110,7 @@ ok(/this\.dropGhost\(\);[^\n]*\n\s*try \{ this\.root\.parent\?\.removeChild\(thi
 ok(/baseTexture: false/.test(rt) && /src\.texture\.baseTexture/.test(rt), "the ghost shares the live base textures, never destroys them");
 ok(!/heartbeat[^\n]*(playSfx|AudioHelper|playBed)/i.test(rt), "silent: no heartbeat sound");
 const co = readFileSync(new URL("../shared/client-options.js", import.meta.url), "utf8");
-ok(/key: "crystalHeartbeat",\s*\n\s*label: "Crystal heartbeat pulse"/.test(co) && /OPTION_GROUPS[\s\S]*crystalHeartbeat[\s\S]*HIDDEN_OPTIONS/.test(co), "the per-player option is listed (not hidden), default on");
+ok(!/key: "crystalHeartbeat"/.test(co) && /crystalHeartbeat: \(\) => \(getClientOption\("liteMode"\) === "on" \? "off" : "on"\)/.test(co), "no longer a choice of its own: always on, off in Lite mode");
 ok(/key === "crystalHeartbeat"\) applyHeartbeatOption\(\)/.test(rt), "the option is followed live");
 
 
