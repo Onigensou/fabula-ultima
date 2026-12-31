@@ -95,8 +95,8 @@ const MISTLE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vie
 
 const CSS = `
   #${ID}{position:fixed;inset:0;z-index:900;overflow:hidden;background:#15110e;user-select:none;outline:0;font-family:Signika,sans-serif;font-variant-ligatures:none;line-height:1.4;font-size:16px;color:#fff}
-  #${ID} *{box-sizing:border-box}
-  #${ID} .behind{position:absolute;display:block;max-width:none;border:0;border-radius:0}
+  #${ID} *{box-sizing:border-box;min-width:0}
+  #${ID} .behind{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;max-width:none;border:0;border-radius:0}
   #${ID} .dim{position:absolute;inset:0}
   #${ID} .dim.ds{background:radial-gradient(ellipse 80% 70% at 62% 40%,rgba(74,22,14,.62),rgba(16,6,5,.93))}
   #${ID} .dim.mm{background:radial-gradient(ellipse 80% 70% at 62% 40%,rgba(44,60,40,.6),rgba(12,20,16,.92))}
@@ -105,7 +105,7 @@ const CSS = `
   #${ID} .options{position:absolute;inset:0}
   /* a window wider than 16:9: the two bars that run off the screen's edge still reach it */
   #${ID} .bigtitle::before{content:"";position:absolute;right:100%;top:120px;width:var(--side);height:3px;background:var(--trimline)}
-  #${ID} .keys::after{content:"";position:absolute;left:calc(100% - 1px);top:1px;width:calc(var(--side) + 1px);height:48px;background:rgba(22,13,9,.9);border:solid var(--kb);border-width:2.5px 0}
+  #${ID} .keys::after{content:"";position:absolute;box-sizing:border-box;left:100%;top:1px;width:var(--side);height:48px;background:rgba(22,13,9,.9);border:solid var(--kb);border-width:2.5px 0}
   /* the title underneath waits, unseen */
   body.fu-options-on #ts-overlay,body.fu-options-on #tsx-logo,body.fu-options-on #tsx-any,body.fu-options-on #tsx-copy{opacity:0!important;pointer-events:none!important}
   /* ═════ the Options screen ═════ */
@@ -256,13 +256,7 @@ function layout() {
   const img = root.querySelector(".behind"), src = canvas?.scene?.background?.src;
   const show = !mistilteinn() && !!src && !/\.(webm|mp4|m4v|ogv)(\?|$)/i.test(src);
   img.hidden = !show;
-  if (!show) return;
-  try {
-    const r = canvas.dimensions.sceneRect, m = canvas.stage.worldTransform;
-    const a = m.apply({ x: r.x, y: r.y }), b = m.apply({ x: r.x + r.width, y: r.y + r.height });
-    Object.assign(img.style, { left: `${a.x}px`, top: `${a.y}px`, width: `${b.x - a.x}px`, height: `${b.y - a.y}px` });
-    if (img.getAttribute("src") !== src) img.src = src;
-  } catch { img.hidden = true; }
+  if (show && img.getAttribute("src") !== src) img.src = src;
 }
 
 // ── the sample text box ──────────────────────────────────────────────────────
