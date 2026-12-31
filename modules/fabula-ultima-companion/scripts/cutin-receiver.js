@@ -188,7 +188,7 @@
           const gain   = ctx.createGain();
           gain.gain.value = sfxVol;
           source.buffer = buff;
-          source.connect(gain).connect(ctx.destination);
+          source.connect(gain).connect(FUVolume.out(ctx));
           source.start(0);
         } catch (e) {
           console.warn("[FU Cut-In] SFX play failed (buffer path):", e);

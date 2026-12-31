@@ -119,7 +119,7 @@ Hooks.once("ready", () => {
     const rate = Math.max(0.5, Math.min(4.0, Number(playbackRate)));
 
     for (let i = 0; i < poolSize; i++) {
-      const a = new Audio(TICK_SFX_SRC);
+      const a = new FUVolume.Audio(TICK_SFX_SRC);
       a.preload = "auto";
       a.loop = false;
       a.volume = vol;
@@ -184,7 +184,7 @@ Hooks.once("ready", () => {
     const rate = Math.max(0.5, Math.min(4.0, Number(playbackRate)));
 
     for (let i = 0; i < poolSize; i++) {
-      const a = new Audio(LEVELUP_SFX_SRC);
+      const a = new FUVolume.Audio(LEVELUP_SFX_SRC);
       a.preload = "auto";
       a.loop = false;
       a.volume = vol;
@@ -1250,7 +1250,7 @@ Hooks.once("ready", () => {
   const ICON_BOLT = '<svg viewBox="0 0 24 24"><path fill="#ff7a1a" d="M13.5 2L4.5 13.5h6l-1.5 8.5 9.5-12h-6.2z"/></svg>';
 
   function playOnce(src, volume = 0.6) {
-    try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+    try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
   }
 
   // ---------------------------------------------------------------------------

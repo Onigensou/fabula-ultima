@@ -45,7 +45,7 @@
   };
   let _hoverSfxTs = 0;
   const _sfxCache = {};
-  function _ifaceVol() { try { return Number(game.settings.get("core", "globalInterfaceVolume")) || 0.5; } catch { return 0.5; } }
+  function _ifaceVol() { try { return Number(game.settings.get("core", "globalInterfaceVolume") ?? 0.5); } catch { return 0.5; } }
   function _sfx(key, { vol = null, rate = 1 } = {}) {
     const s = SFX[key]; if (!s) return;
     try {

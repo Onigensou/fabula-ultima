@@ -131,7 +131,7 @@
     gain.gain.value = vol;
     src.buffer = _sfxBuffers[key];
     src.connect(gain);
-    gain.connect(_audioCtx.destination);
+    gain.connect(FUVolume.out(_audioCtx));
     src.start(0);
   }
 
@@ -139,7 +139,7 @@
     try {
       AudioHelper.play({ src, volume, autoplay: true, loop: false }, false);
     } catch {
-      try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+      try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
     }
   }
 

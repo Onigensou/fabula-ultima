@@ -84,7 +84,7 @@ function tween(ms, ease, fn) {
 function sfx(oni, url, vol = 1, rate = 1, cutMs = 0) {
   try {
     if (oni?.sfx) return oni.sfx(url, { volume: vol, rate, ...(cutMs ? { fadeAfter: cutMs, fadeMs: 40 } : {}) });
-    const a = new Audio(url); a.volume = clamp(vol, 0, 1); a.playbackRate = rate; a.play().catch(() => {});
+    const a = new FUVolume.Audio(url); a.volume = clamp(vol, 0, 1); a.playbackRate = rate; a.play().catch(() => {});
     if (cutMs) setTimeout(() => { try { a.pause(); } catch { /* */ } }, cutMs);
     return a;
   } catch { return null; }

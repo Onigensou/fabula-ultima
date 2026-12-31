@@ -142,7 +142,7 @@
     try {
       const src = _audioCtx.createBufferSource();
       src.buffer = buf;
-      src.connect(_audioCtx.destination);
+      src.connect(FUVolume.out(_audioCtx));
       src.start(0);
     } catch {}
   }
@@ -152,7 +152,7 @@
       const AH = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
       if (AH) { AH.play({ src, volume, autoplay: true, loop: false }, false); return; }
     } catch {}
-    try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+    try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
   }
 
   // ---------------------------------------------------------------------------

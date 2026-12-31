@@ -98,7 +98,7 @@
   function warmAudio(urls = []) {
     urls.forEach((u) => {
       try {
-        const a = new Audio(u);
+        const a = new FUVolume.Audio(u);
         a.preload = "auto";
         a.load();
       } catch {}

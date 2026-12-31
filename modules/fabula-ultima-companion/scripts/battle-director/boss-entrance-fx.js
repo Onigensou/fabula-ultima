@@ -375,7 +375,7 @@ function playHeraldStrike(h) {
 
   if (h.sfxUrl) {
     try {
-      const a = new Audio(h.sfxUrl);
+      const a = new FUVolume.Audio(h.sfxUrl);
       a.volume = h.sfxVolume ?? 0.8;
       // Slight pitch scatter so repeated strikes are not obviously one sample.
       a.playbackRate = 0.94 + Math.random() * 0.14;
@@ -986,7 +986,7 @@ async function runDescent({ sceneId, tokenId, src, flipX = false, style = "flame
     timeline.beatTimes.forEach((at, i) => {
       wingTimers.push(setTimeout(() => {
         try {
-          const a = new Audio(cfg.wingSfx.url);
+          const a = new FUVolume.Audio(cfg.wingSfx.url);
           a.volume = cfg.wingSfx.volume ?? 0.55;
           a.playbackRate = (cfg.wingSfx.rate ?? 1) + i * (cfg.wingSfx.rateStep ?? 0.06);
           a.play?.()?.catch?.(() => {});

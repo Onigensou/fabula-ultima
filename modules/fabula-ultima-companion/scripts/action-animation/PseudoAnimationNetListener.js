@@ -95,7 +95,7 @@
 
     let fn;
     try {
-      fn = new Function("payload", "targets", `"use strict";\n${script}`);
+      fn = new Function("payload", "targets", "Audio", `"use strict";\n${script}`);
       dlog("Compiled embedded script OK (client)");
     } catch (e) {
       derr("Failed compiling embedded script (client)", e);
@@ -106,7 +106,7 @@
 
     try {
       dlog("Running embedded script NOW (client)");
-      await Promise.resolve(fn(actionPayload, targets));
+      await Promise.resolve(fn(actionPayload, targets, FUVolume.Audio));
       dlog("Embedded script finished (client)");
     } catch (e) {
       derr("Embedded script runtime error (client)", e);

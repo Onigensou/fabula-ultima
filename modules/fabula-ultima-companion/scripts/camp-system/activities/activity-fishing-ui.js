@@ -102,12 +102,12 @@
   function sfx(key, vol = .7) {
     const p = SND_URL[key]; if (!p) return;
     try { foundry.audio.AudioHelper.play({ src: FORGE + p, volume: vol, autoplay: true, loop: false }, false); }
-    catch { try { const a = new Audio(FORGE + p); a.volume = vol; a.play().catch(() => {}); } catch {} }
+    catch { try { const a = new FUVolume.Audio(FORGE + p); a.volume = vol; a.play().catch(() => {}); } catch {} }
   }
   function castSfx(level) { for (const k of CAST_LEVELS[level] ?? []) sfx(k, CAST_VOL[k] ?? .75); }
   function loop(key, vol = .4) {
     const p = SND_URL[key]; if (!p) return null;
-    try { const a = new Audio(FORGE + p); a.loop = true; a.volume = vol; a.play().catch(() => {}); return a; } catch { return null; }
+    try { const a = new FUVolume.Audio(FORGE + p); a.loop = true; a.volume = vol; a.play().catch(() => {}); return a; } catch { return null; }
   }
   function stop(a) { if (!a) return; try { a.pause(); a.currentTime = 0; } catch {} }
 

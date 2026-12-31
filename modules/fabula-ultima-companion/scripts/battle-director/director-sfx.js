@@ -139,8 +139,8 @@ export function playSfx(url, vol = 0.6, opts = {}) {
         filter.type = "lowpass"; filter.Q.value = 0.7;
         filter.frequency.value = Number(o.lowpass.from) || 20000;
       }
-      if (filter) src.connect(filter).connect(gain).connect(c.destination);
-      else src.connect(gain).connect(c.destination);
+      if (filter) src.connect(filter).connect(gain).connect(FUVolume.out(c));
+      else src.connect(gain).connect(FUVolume.out(c));
       // Release the graph edge once the cue finishes. Without this every play
       // leaves a GainNode wired to destination until GC, and a rapid-fire UI
       // (the level-up window's cursor cue on every hover) piles up enough of
@@ -199,7 +199,7 @@ export function playBed(url, { vol = 0, offset = 0, loop = true } = {}) {
       handle.src = src; handle.gain = gain;
       gain.gain.value = handle.vol;
       src.buffer = buf; src.loop = !!loop;
-      src.connect(gain).connect(c.destination);
+      src.connect(gain).connect(FUVolume.out(c));
       src.onended = () => { try { src.disconnect(); gain.disconnect(); } catch { /* already gone */ } };
       const d = buf.duration || 1, off = Math.max(0, Number(offset) || 0);
       src.start(0, loop ? off % d : Math.min(off, d));

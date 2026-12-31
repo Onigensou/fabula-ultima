@@ -18,7 +18,7 @@ export function play(src, volume = 0.6) {
     const AH = foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
     if (AH) { AH.play({ src, volume, autoplay: true, loop: false }, false); return; }
   } catch { /* fall through */ }
-  try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch { /* no audio */ }
+  try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch { /* no audio */ }
 }
 
 // the game's element icons (unit-inspect ELEMENTS)

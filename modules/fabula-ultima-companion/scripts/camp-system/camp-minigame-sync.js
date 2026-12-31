@@ -102,7 +102,7 @@
         const AH = foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
         AH.play({ src, volume, autoplay: true, loop: false }, false);
       } catch {
-        try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+        try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
       }
     },
 

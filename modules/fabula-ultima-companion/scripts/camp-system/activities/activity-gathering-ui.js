@@ -138,7 +138,7 @@
       const AH = foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
       if (AH) { AH.play({ src, volume, autoplay: true, loop: false }, false); return; }
     } catch {}
-    try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+    try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
   }
 
   async function _initWebAudio() {
@@ -156,7 +156,7 @@
       if (_audioCtx.state === "suspended") _audioCtx.resume();
       const src = _audioCtx.createBufferSource();
       src.buffer = _moveBuffer;
-      src.connect(_audioCtx.destination);
+      src.connect(FUVolume.out(_audioCtx));
       src.start(0);
       return;
     }

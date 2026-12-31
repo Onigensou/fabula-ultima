@@ -185,7 +185,7 @@
       const AH = foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
       if (AH) { AH.play({ src, volume, autoplay: true, loop: false }, false); return; }
     } catch {}
-    try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+    try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
   }
 
   // Pre-create Audio nodes for hot SFX so they can start without startup latency.
@@ -201,7 +201,7 @@
       _audioPools[src] = [];
       for (let i = 0; i < n; i++) {
         try {
-          const a = new Audio(src);
+          const a = new FUVolume.Audio(src);
           a.preload = "auto";
           a.volume  = vol;
           _audioPools[src].push(a);

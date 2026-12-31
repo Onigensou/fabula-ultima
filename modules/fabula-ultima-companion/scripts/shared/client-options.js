@@ -1,39 +1,114 @@
-// Client options — each user's own display choices, edited from the Party
-// Menu's Config page (party-menu-view-config.js).
+// Client options — each user's own choices, edited from the title screen's
+// Options (title-screen/title-options-ui.js) and from the Party Menu's Config
+// page (party-menu-view-config.js). Both read this list, so a change in one
+// shows in the other.
 //
 // Every option is a CLIENT-scope Foundry setting: it lives in this browser,
 // for this user, and changing it touches no world data. Options are grouped
-// the way Config shows them (a group per tab, e.g. "Graphic").
+// the way the menus show them (a group per tab, e.g. "Display").
+//
+// Most options are our own settings. Graphics quality and Frame rate are
+// Foundry's own (`store`: display-control.js). Some keys other files read are
+// no longer choices but follow one (DERIVED below).
 //
 // A system that reads an option listens for the hook below rather than
 // polling: Hooks.on("fuClientOptionChanged", ({ key, value }) => …).
+//
+// Classic scripts reach it through FUCompanion.api.clientOptions.
+
+import { readQuality, writeQuality, readFrameRate, writeFrameRate, enterFullScreen, leaveFullScreen, watchFullScreen } from "./display-control.js";
+import { applyWindowSkin, DEFAULT_MIX, MIX_MAX } from "./window-skin.js";
 
 export const MODULE_ID = "fabula-ultima-companion";
 
 export const OPTION_GROUPS = [
   {
-    id: "graphic",
-    label: "Graphic",
+    id: "text",
+    label: "Text",
+    icon: "fa-font",
+    options: [
+      {
+        key: "textSpeed",
+        label: "Text speed",
+        hint: "How fast story text types out.",
+        default: "normal",
+        choices: [
+          { value: "normal", label: "Normal", hint: "Story text types out at the pace the scene was made for." },
+          { value: "fast", label: "Fast", hint: "Story text types out twice as fast." },
+          { value: "instant", label: "Instant", hint: "Story text appears all at once." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "window",
+    label: "Window",
     icon: "fa-palette",
     options: [
       {
-        key: "reactionUi",
-        label: "Reaction UI",
-        hint: "How your reactions show up during battle.",
-        default: "card",
+        key: "windowColor",
+        label: "Window color",
+        hint: "The color of the story text box and the title screen's Options.",
+        default: "parchment",
         choices: [
-          { value: "card", label: "Card", hint: "Each reaction you can use is a card in your hand, behind your plate. Use plays it; one Pass answers the rest." },
-          { value: "button", label: "Button", hint: "Each reaction is a row on the action card, with its own Apply and Skip." },
+          { value: "parchment", label: "Parchment", hint: "The game's own paper windows." },
+          { value: "blue", label: "Classic Blue", hint: "Deep blue with a white frame, like the RPGs of old." },
+          { value: "black", label: "Black", hint: "Plain and dark. Easy on the eyes at night." },
+          { value: "crimson", label: "Crimson", hint: "Dark red with a pale frame." },
+          { value: "forest", label: "Forest", hint: "Dark green with a pale frame." },
+          { value: "custom", label: "Custom", hint: "Your own color. Mix it on the title screen's Options with Red, Green and Blue." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "display",
+    label: "Display",
+    icon: "fa-display",
+    options: [
+      {
+        key: "screenMode",
+        label: "Screen",
+        hint: "Play in the browser window or on the whole screen.",
+        default: "window",
+        choices: [
+          { value: "window", label: "Windowed", hint: "The game stays inside your browser window." },
+          { value: "full", label: "Full screen", hint: "The game fills your whole screen, without the browser's tabs and bars." },
         ],
       },
       {
-        key: "allyWatch",
-        label: "Ally's turn",
-        hint: "What you see while another player chooses their character's action.",
-        default: "panel",
+        key: "liteMode",
+        label: "Lite mode",
+        hint: "Sets the options below to their lightest, for slower computers.",
+        default: "off",
         choices: [
-          { value: "panel", label: "Watch", hint: "A read-only panel above their card follows their menu live, and rings on the field show who they pick." },
-          { value: "off", label: "Off", hint: "Only their card's glow, as before." },
+          { value: "off", label: "Off", hint: "Use your own choices below." },
+          { value: "on", label: "On", hint: "For slower computers. Sets quality, frame rate, battle depth and effects to their lightest." },
+        ],
+      },
+      {
+        key: "graphicsQuality",
+        label: "Graphics quality",
+        hint: "Foundry's own graphics quality. Changes after a reload.",
+        default: "high",
+        reload: true,
+        store: { read: readQuality, write: writeQuality },
+        choices: [
+          { value: "low", label: "Low", hint: "Lightest. Edges look rougher and some weather is not drawn. Changes after a reload." },
+          { value: "medium", label: "Medium", hint: "Smooth edges with simpler blur. Changes after a reload." },
+          { value: "high", label: "High", hint: "The usual setting on most computers. Changes after a reload." },
+          { value: "max", label: "Max", hint: "Finest blur, and no limit when Frame rate is 60. Heaviest. Changes after a reload." },
+        ],
+      },
+      {
+        key: "frameRate",
+        label: "Frame rate",
+        hint: "How often the screen is drawn.",
+        default: "60",
+        store: { read: readFrameRate, write: writeFrameRate },
+        choices: [
+          { value: "60", label: "60 fps", hint: "The screen is drawn up to 60 times a second. Smoothest." },
+          { value: "30", label: "30 fps", hint: "The screen is drawn up to 30 times a second. Less smooth, but less work for your computer." },
         ],
       },
       {
@@ -50,26 +125,6 @@ export const OPTION_GROUPS = [
         ],
       },
       {
-        key: "fxFrameRate",
-        label: "Effects frame rate",
-        hint: "How often the Soul Tithe effects redraw (the Soul Tithe, the Calling, a fragment destroyed, and the burning HP bar when it changes). A fragment's idle fire and a bar that is only burning always run at 30 fps.",
-        default: "60",
-        choices: [
-          { value: "60", label: "60 fps", hint: "The Soul Tithe effects redraw 60 times a second: smoother, a little heavier while one plays. A fragment's idle fire stays at 30." },
-          { value: "30", label: "30 fps", hint: "The Soul Tithe effects redraw 30 times a second. Lighter on slower machines." },
-        ],
-      },
-      {
-        key: "crystalHeartbeat",
-        label: "Crystal heartbeat pulse",
-        hint: "During the Ascension rounds (after the Dragon's Oath), the Sealing Crystal pulses like a heartbeat, faster each round. Silent.",
-        default: "on",
-        choices: [
-          { value: "on", label: "On", hint: "A soft copy of the crystal swells out and fades on each beat." },
-          { value: "off", label: "Off", hint: "The crystal stays still. A little lighter on slower machines." },
-        ],
-      },
-      {
         key: "walkParallax",
         label: "Walk-map parallax",
         hint: "Depth on painted walk maps that support it (map-system/exploration-parallax.js).",
@@ -82,10 +137,20 @@ export const OPTION_GROUPS = [
     ],
   },
   {
-    id: "partyTalk",
-    label: "Party Talk",
+    id: "party",
+    label: "Party",
     icon: "fa-comment-dots",
     options: [
+      {
+        key: "allyWatch",
+        label: "Ally's turn",
+        hint: "What you see while another player chooses their character's action.",
+        default: "panel",
+        choices: [
+          { value: "panel", label: "Watch", hint: "A read-only panel above their card follows their menu live, and rings on the field show who they pick." },
+          { value: "off", label: "Off", hint: "Only their card's glow, as before." },
+        ],
+      },
       {
         key: "partyTalkStyle",
         label: "Bubble style",
@@ -133,11 +198,32 @@ export const HIDDEN_OPTIONS = [
   },
 ];
 
+// Keys the game still reads that stopped being choices of their own (Oni, 2027-01-01):
+//   reactionUi        always the card hand (the button rows stay in the code: the GM and the fallback use them)
+//   crystalHeartbeat  on, except in Lite mode
+//   fxFrameRate       follows Frame rate
+const DERIVED = {
+  reactionUi: () => "card",
+  crystalHeartbeat: () => (getClientOption("liteMode") === "on" ? "off" : "on"),
+  fxFrameRate: () => getClientOption("frameRate"),
+};
+const FOLLOWERS = { liteMode: ["crystalHeartbeat"], frameRate: ["fxFrameRate"] };
+
+/** What Lite mode sets. Turning it off brings back the choices it replaced. */
+export const LITE = Object.freeze({ graphicsQuality: "low", frameRate: "30", battleStage3d: "off", walkParallax: "off" });
+
 const ALL = [...OPTION_GROUPS.flatMap((g) => g.options), ...HIDDEN_OPTIONS];
 const settingKey = (opt) => opt.setting ?? `clientOption_${opt.key}`;
+const find = (key) => ALL.find((o) => o.key === key);
+
+function changed(key, value) {
+  Hooks.callAll("fuClientOptionChanged", { key, value });
+  for (const k of FOLLOWERS[key] ?? []) Hooks.callAll("fuClientOptionChanged", { key: k, value: DERIVED[k]() });
+}
 
 Hooks.once("init", () => {
   for (const opt of ALL) {
+    if (opt.store) continue;   // Foundry registers its own
     game.settings.register(MODULE_ID, settingKey(opt), {
       name: opt.label,
       hint: opt.hint,
@@ -146,24 +232,101 @@ Hooks.once("init", () => {
       type: String,
       default: opt.default,
       choices: Object.fromEntries(opt.choices.map((c) => [c.value, c.label])),
-      onChange: (value) => Hooks.callAll("fuClientOptionChanged", { key: opt.key, value }),
+      onChange: (value) => changed(opt.key, value),
     });
   }
+  // The custom window color ("r,g,b", each 0-31), and the choices Lite mode replaced (JSON, "" = none).
+  const text = (key, name, onChange) => game.settings.register(MODULE_ID, key, { name, scope: "client", config: false, type: String, default: "", onChange });
+  text("windowMix", "Custom window color", () => skin());
+  text("liteBefore", "Choices before Lite mode");
+  skin();
+  Hooks.on("fuClientOptionChanged", ({ key }) => { if (key === "windowColor") skin(); });
+  watchFullScreen({
+    wanted: () => getClientOption("screenMode") === "full",
+    left: () => { if (getClientOption("screenMode") === "full") write(find("screenMode"), "window"); },
+  });
 });
+
+const skin = () => { try { applyWindowSkin(getClientOption("windowColor"), getWindowMix()); } catch (e) { console.warn("[FU Options] window color", e); } };
 
 /** This user's value for option `key` (its default when unset or unknown). */
 export function getClientOption(key) {
-  const opt = ALL.find((o) => o.key === key);
+  if (DERIVED[key]) return DERIVED[key]();
+  const opt = find(key);
   if (!opt) return undefined;
   let v;
-  try { v = game.settings.get(MODULE_ID, settingKey(opt)); } catch { v = opt.default; }
+  try { v = opt.store ? opt.store.read() : game.settings.get(MODULE_ID, settingKey(opt)); } catch { v = opt.default; }
   return opt.choices.some((c) => c.value === v) ? v : opt.default;
+}
+
+async function write(opt, value) {
+  if (!opt.store) { await game.settings.set(MODULE_ID, settingKey(opt), value); return true; }
+  if (opt.store.read() === value) return true;
+  if (!opt.store.write(value)) return false;
+  changed(opt.key, value);
+  return true;
+}
+
+function choicesBeforeLite() {
+  try { return JSON.parse(game.settings.get(MODULE_ID, "liteBefore") || "null") ?? {}; } catch { return {}; }
 }
 
 /** Set this user's value for option `key`. Unknown keys or values are refused. */
 export async function setClientOption(key, value) {
-  const opt = ALL.find((o) => o.key === key);
+  const opt = find(key);
   if (!opt || !opt.choices.some((c) => c.value === value)) return false;
-  await game.settings.set(MODULE_ID, settingKey(opt), value);
-  return true;
+
+  if (key === "screenMode") {
+    // Full screen first: the browser only allows it right after the player's press.
+    if (value === "full" && !(await enterFullScreen())) return false;
+    if (value === "window") await leaveFullScreen();
+    return write(opt, value);
+  }
+
+  if (key === "liteMode" && value !== getClientOption("liteMode")) {
+    const next = value === "on" ? LITE : choicesBeforeLite();
+    if (value === "on") {
+      const before = Object.fromEntries(Object.keys(LITE).map((k) => [k, getClientOption(k)]));
+      await game.settings.set(MODULE_ID, "liteBefore", JSON.stringify(before));
+    }
+    for (const k of Object.keys(LITE)) {
+      const o = find(k);
+      if (o.choices.some((c) => c.value === next[k])) await write(o, next[k]);
+    }
+    if (value === "off") await game.settings.set(MODULE_ID, "liteBefore", "");
+    return write(opt, value);
+  }
+
+  // Changing one of Lite mode's options by hand ends Lite mode; the others stay as they are.
+  if (key in LITE && value !== getClientOption(key) && getClientOption("liteMode") === "on") {
+    await game.settings.set(MODULE_ID, "liteBefore", "");
+    await write(find("liteMode"), "off");
+  }
+  return write(opt, value);
 }
+
+/** The custom window color: { r, g, b }, each 0-31. */
+export function getWindowMix() {
+  let parts = [];
+  try { parts = String(game.settings.get(MODULE_ID, "windowMix") || "").split(",").map(Number); } catch { /* not registered yet */ }
+  return parts.length === 3 && parts.every((n) => Number.isFinite(n) && n >= 0 && n <= MIX_MAX)
+    ? { r: parts[0], g: parts[1], b: parts[2] } : { ...DEFAULT_MIX };
+}
+export async function setWindowMix(mix) {
+  await game.settings.set(MODULE_ID, "windowMix", ["r", "g", "b"].map((k) => Math.max(0, Math.min(MIX_MAX, Math.round(Number(mix?.[k]) || 0)))).join(","));
+}
+
+/** Every option back to its default (volumes are the caller's: they are Foundry's). */
+export async function resetClientOptions() {
+  await game.settings.set(MODULE_ID, "liteBefore", "");
+  await write(find("liteMode"), "off");
+  for (const opt of OPTION_GROUPS.flatMap((g) => g.options)) if (opt.key !== "liteMode") await setClientOption(opt.key, opt.default);
+  await setWindowMix(DEFAULT_MIX);
+}
+
+/** How many times faster than written story text types on this screen (Infinity = at once). */
+export const textRate = () => ({ fast: 2, instant: Infinity })[getClientOption("textSpeed")] ?? 1;
+
+const FUC = (globalThis.FUCompanion = globalThis.FUCompanion || {});
+FUC.api = FUC.api || {};
+FUC.api.clientOptions = Object.freeze({ get: getClientOption, set: setClientOption, textRate });

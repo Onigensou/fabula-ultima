@@ -481,7 +481,8 @@ function waitForDamageMoment(timingMode, timingOffset, { timeoutMs = 35000, runI
 function compileScript(script) {
   let fn = _scriptCache.get(script);
   if (!fn) {
-    fn = new Function("payload", "targets", '"use strict";\n' + script);
+    // `Audio` inside a script is the one that follows the player's volume (shared/volume-link.js).
+    fn = new Function("payload", "targets", "Audio", '"use strict";\n' + script);
     _scriptCache.set(script, fn);
   }
   return fn;
@@ -635,7 +636,7 @@ async function executeAnimationScript({
   // at the visible contact only when the hit takes HP. Cleared at the gate.
   const hpPlanSlot = hpPlan ? publishShowHpPlan(hpPlan, animRunId) : null;
   try {
-    const result = fn(payload, targets);
+    const result = fn(payload, targets, globalThis.FUVolume?.Audio ?? globalThis.Audio);
     if (result && typeof result.then === "function") await result;
   } catch (e) {
     warn("[BD Anim] animation script threw", e);
@@ -1105,7 +1106,7 @@ export async function playScriptNoGate({ script, casterTokenUuid, targetTokenUui
     const prevPayload = globalThis.__PAYLOAD, prevTargets = globalThis.__TARGETS;
     globalThis.__PAYLOAD = payload; globalThis.__TARGETS = tTokens;
     let result;
-    try { result = fn(payload, tTokens); }
+    try { result = fn(payload, tTokens, globalThis.FUVolume?.Audio ?? globalThis.Audio); }
     finally { globalThis.__PAYLOAD = prevPayload; globalThis.__TARGETS = prevTargets; }
     if (result && typeof result.then === "function") await result;
     return { played: true };

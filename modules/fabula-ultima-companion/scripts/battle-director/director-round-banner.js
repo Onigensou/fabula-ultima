@@ -299,7 +299,7 @@ async function playRoundSfx(url = ROUND_SFX_URL, vol = 0.6) {
     const gain = _audio.ctx.createGain();
     gain.gain.value = vol;
     src.buffer = buf;
-    src.connect(gain).connect(_audio.ctx.destination);
+    src.connect(gain).connect(FUVolume.out(_audio.ctx));
     src.start(0);
   } catch (e) {
     warn("director-round-banner: sfx failed", e);

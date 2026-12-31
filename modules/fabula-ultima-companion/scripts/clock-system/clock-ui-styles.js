@@ -390,7 +390,7 @@ export function playClockSfx(key) {
   const cfg = typeof key === "string" ? CLOCK_SFX[key] : key;
   if (!cfg?.src) return;
   try {
-    const a = new Audio(cfg.src);
+    const a = new FUVolume.Audio(cfg.src);
     a.volume = cfg.volume ?? 0.6;
     a.play().catch(() => {});
   } catch { /* audio must never break the bar */ }

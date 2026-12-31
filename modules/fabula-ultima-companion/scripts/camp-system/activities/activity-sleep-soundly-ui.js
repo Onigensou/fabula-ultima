@@ -219,13 +219,13 @@
     const src = _audioCtx.createBufferSource();
     src.buffer = _buffers[url];
     src.connect(gain);
-    gain.connect(_audioCtx.destination);
+    gain.connect(FUVolume.out(_audioCtx));
     src.start(0);
   }
 
   function _playSfx(url) {
     if (_audioCtx && _buffers[url]) { _playBuf(url); return; }
-    try { new Audio(url).play(); } catch (_) {}
+    try { new FUVolume.Audio(url).play(); } catch (_) {}
   }
 
   // ---------------------------------------------------------------------------

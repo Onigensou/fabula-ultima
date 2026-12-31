@@ -7,7 +7,7 @@
 //   "pressany" → (any key / click) → "menu"
 //   "menu"     → Load Game         → TitleScreen.LoadUI.open()
 //   "menu"     → New Game          → TitleScreen.NewGame.choose() (the party lobby / an opening cutscene; else a stub)
-//   "menu"     → Options           → placeholder stub
+//   "menu"     → Options           → TitleScreen.OptionsUI.open() (title-options-ui.js)
 //   "menu"     → Quit              → TitleScreen.QuitUI.open()
 //   "menu"     → ESC               → "pressany"
 //
@@ -106,7 +106,7 @@
     { id: "new-game",         label: "New Game",         stub: true  },
     { id: "load-game",        label: "Load Game",        stub: false },
     { id: "create-character", label: "Create Character", stub: false },
-    { id: "options",          label: "Options",          stub: true  },
+    { id: "options",          label: "Options",          stub: false },
     { id: "quit",             label: "Quit",             stub: false },
   ];
   const menuItems = () => MENU_ITEMS.map((m) => (m.id === "new-game" ? { ...m, stub: !TS.NewGame?.available?.() } : m));
@@ -217,6 +217,7 @@
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
 
       if (TS.QuitUI?._el) return;
+      if (TS.OptionsUI?.isOpen) return;   // the Options screen reads its own keys (title-options-ui.js)
       if (TS.LobbyUI?.isOpen) return;   // the New Game lobby reads its own keys (title-lobby-ui.js)
 
       if (this._screen === "pressany") {
@@ -282,7 +283,7 @@
       switch (id) {
         case "load-game": TS.LoadUI.open();                               break;
         case "new-game":  (TS.NewGame?.choose ?? TS.NewGame?.start)?.();   break;
-        case "options":   console.log(TAG, "Options — placeholder.");    break;
+        case "options":   TS.OptionsUI?.open?.();                          break;
         case "quit":      TS.QuitUI.open();                                break;
         // Reached through the global API rather than an import: this file is a
         // plain script and loads before the module's esmodules. By click time

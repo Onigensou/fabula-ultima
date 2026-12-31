@@ -215,7 +215,7 @@
       src.buffer = _tickBuffer;
       gain.gain.value = volume;
       src.connect(gain);
-      gain.connect(_audioCtx.destination);
+      gain.connect(FUVolume.out(_audioCtx));
       src.start(0);
     } else { _playSound(SFX_TICK_URL, volume); }
   }

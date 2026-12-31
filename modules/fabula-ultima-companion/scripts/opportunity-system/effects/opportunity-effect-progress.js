@@ -20,12 +20,12 @@
 
   function playSound(url, vol = 0.7) {
     try { (foundry.audio.AudioHelper ?? AudioHelper).play({ src: url, volume: vol, autoplay: true, loop: false }, false); }
-    catch (_) { try { const a = new Audio(url); a.volume = vol; a.play().catch(() => {}); } catch {} }
+    catch (_) { try { const a = new FUVolume.Audio(url); a.volume = vol; a.play().catch(() => {}); } catch {} }
   }
 
   // Always creates a fresh Audio node — bypasses AudioHelper deduplication for rapid sequential plays.
   function playTickSound(url, vol = 0.7) {
-    try { const a = new Audio(url); a.volume = vol; a.play().catch(() => {}); } catch {}
+    try { const a = new FUVolume.Audio(url); a.volume = vol; a.play().catch(() => {}); } catch {}
   }
 
   // ── Utilities ────────────────────────────────────────────────────────────────

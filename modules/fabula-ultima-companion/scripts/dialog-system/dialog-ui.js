@@ -222,7 +222,7 @@
     } catch (_) {}
 
     try {
-      const a = new Audio(url);
+      const a = new FUVolume.Audio(url);
       a.volume = volume;
       a.addEventListener("ended", () => a.remove());
       await a.play().catch(() => {});
@@ -480,6 +480,14 @@
     };
   }
 
+  // This player's own Text speed (Options): how many times faster a line types
+  // here, Infinity = at once. Only the typing on this screen changes: the line
+  // still leaves at the moment it was going to (see scheduleAutoClose).
+  const textRate = () => {
+    const k = Number(globalThis.FUCompanion?.api?.clientOptions?.textRate?.() ?? 1);
+    return k > 1 ? k : 1;
+  };
+
   // Portraits: a box or bubble is drawn only once its picture has loaded, so
   // the picture is there on the first frame the box shows. (A fresh client
   // drew the box first and the portrait popped in a moment later.) A picture
@@ -611,7 +619,9 @@
     const full = segments.map(s => s.text).join("");
     // payload.pace ("slow") or the line's own speed in characters per second.
     const pace = linePace(full, { speed: payload.speed, pace: payload.pace });
-    const typeMs = pace.typeMs;
+    const rate = textRate();
+    const writtenMs = pace.typeMs;                                  // as the scene was made
+    const typeMs = rate === Infinity ? 0 : Math.ceil(writtenMs / rate);   // on this screen
     const startedAt = performance.now();
 
     // waitForInput: the line stays up until someone presses, then closes.
@@ -624,7 +634,7 @@
     const maxWaitMs = Number(payload.maxWaitMs) > 0 ? Number(payload.maxWaitMs) : DEFAULT_MAX_WAIT_MS;
     const holdMs = Number(payload.holdMs) > 0 ? Number(payload.holdMs) : null;
 
-    let shown = 0, done = false, closing = false;
+    let shown = 0, done = false, closing = false, pressed = false;
     let autoTimer = null, doneTimer = null;
 
     let resolveFinished;
@@ -635,7 +645,8 @@
       // and only closes by itself if that message never comes.
       const totalMs = waitForInput
         ? maxWaitMs + (remote ? 3000 : 0)
-        : (holdMs ?? Math.max(1200, typeMs + HOLD_AFTER_TYPING_MS));
+        : (holdMs ?? Math.max(1200, writtenMs + HOLD_AFTER_TYPING_MS))
+          + (pressed ? 0 : writtenMs - typeMs);   // typed faster here: stay the time saved, so it closes with everyone's
       autoTimer?.clear();
       // Stops counting while the game is paused (pause-screen/pause-clock.js).
       const clock = window.oni?.Pause;
@@ -662,7 +673,7 @@
     function typeTick() {
       if (!box.isConnected || done) return;
 
-      const target = pace.countAt(performance.now() - startedAt);
+      const target = pace.countAt((performance.now() - startedAt) * rate);
       if (target > shown) {
         const ch = full.slice(target - 1, target);
         shown = target;
@@ -696,13 +707,17 @@
         Hooks.callAll("fuDialogBubblePress", { bubbleId: id });
         return;
       }
-      (!done) ? markDone() : closeLine();
+      if (done) closeLine();
+      else { pressed = true; markDone(); }
     }
     box.addEventListener("click", handleClick);
 
     store.bubbles.set(id, {
-      isDone: () => done,
-      complete: markDone,
+      // For the client that runs the event: a press closes the line only once the
+      // whole table has it. Its own faster Text speed must not count here, or the
+      // first press would close a line others are still reading.
+      isDone: () => done && (pressed || performance.now() - startedAt >= writtenMs),
+      complete: () => { pressed = true; markDone(); },
       close: closeLine
     });
 
@@ -710,7 +725,8 @@
     const early = store.pendingControl.get(id);
     if (early) {
       store.pendingControl.delete(id);
-      early === "close" ? closeLine() : markDone();
+      if (early === "close") closeLine();
+      else { pressed = true; markDone(); }
     }
 
     function dispose() {

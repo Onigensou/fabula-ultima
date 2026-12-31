@@ -177,7 +177,7 @@ Hooks.once("ready", () => {
           }
         } catch (_) {}
         try {
-          const a = new Audio(url);
+          const a = new FUVolume.Audio(url);
           a.volume = volume;
           a.addEventListener("ended", ()=>a.remove());
           await a.play().catch(()=>{});
@@ -275,6 +275,8 @@ Hooks.once("ready", () => {
       const typed = box.querySelector(".fft-typed");
       const full  = String(text ?? "");
       const STEP  = Math.max(1, Math.round(60 / cps));
+      // This player's own Text speed (Options): letters per step, Infinity = at once.
+      const rate  = Math.max(1, Number(globalThis.FUCompanion?.api?.clientOptions?.textRate?.() ?? 1) || 1);
       let i = 0, f = 0, done = false, fastForward = false;
       let autoTimer = null;
       let lastBeep = 0;
@@ -300,8 +302,8 @@ Hooks.once("ready", () => {
         f++;
         if (f >= STEP) {
           f = 0;
-          const nextI = Math.min(full.length, i + 1);
-          const ch = full.slice(i, nextI);
+          const nextI = Math.min(full.length, i + rate);
+          const ch = full.slice(nextI - 1, nextI);
           i = nextI;
           typed.textContent = full.slice(0, i);
           blipMaybe(ch);

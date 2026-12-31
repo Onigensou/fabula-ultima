@@ -72,14 +72,14 @@
         src.buffer      = _tickBuffer;
         gain.gain.value = 0.25;
         src.connect(gain);
-        gain.connect(_audioCtx.destination);
+        gain.connect(FUVolume.out(_audioCtx));
         src.start(0);
       } catch {}
       return;
     }
     // HTMLAudio fallback
     try {
-      if (!_tickAudio) { _tickAudio = new Audio(SFX.TICK); _tickAudio.volume = 0.25; }
+      if (!_tickAudio) { _tickAudio = new FUVolume.Audio(SFX.TICK); _tickAudio.volume = 0.25; }
       _tickAudio.currentTime = 0;
       _tickAudio.play().catch(() => {});
     } catch {}
@@ -90,7 +90,7 @@
       const AH = foundry.audio?.AudioHelper ?? globalThis.AudioHelper;
       if (AH) { AH.play({ src, volume, autoplay: true, loop: false }, false); return; }
     } catch {}
-    try { const a = new Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
+    try { const a = new FUVolume.Audio(src); a.volume = volume; a.play().catch(() => {}); } catch {}
   }
 
   // ── Ownership helpers ─────────────────────────────────────────────────────

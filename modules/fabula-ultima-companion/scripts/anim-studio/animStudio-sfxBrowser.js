@@ -25,7 +25,7 @@
       if (_player) { _player.pause(); _player = null; }
       // toggle off if clicking the same row
       if (_playingUrl === url) { _playingUrl = null; markPlaying(rowEl, false); return; }
-      const a = new Audio(url);
+      const a = new FUVolume.Audio(url);
       a.volume = volume;
       a.play().catch((e) => console.warn(TAG, "preview play blocked:", e?.message ?? e));
       a.addEventListener("ended", () => { _playingUrl = null; markPlaying(rowEl, false); }, { once: true });

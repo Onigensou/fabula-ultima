@@ -36,6 +36,8 @@
       TS.UI.open();
     } else {
       TS.UI.close();
+
+      TS.OptionsUI?.close?.();
       TS.Stage?.leave?.();
       if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
       TS.LobbyUI?.close?.({ why: "scene" });
@@ -44,6 +46,8 @@
 
   Hooks.on("canvasTearDown", () => {
     TS.UI.close();
+
+    TS.OptionsUI?.close?.();
     TS.Stage?.leave?.();
     if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
     TS.LobbyUI?.close?.({ why: "scene" });
@@ -57,6 +61,8 @@
       TS.UI.open();
     } else {
       TS.UI.close();
+
+      TS.OptionsUI?.close?.();
       TS.Stage?.leave?.();
       if (!TS.LoadUI._showingSuccess) TS.LoadUI.close();
       TS.LobbyUI?.close?.({ why: "scene" });

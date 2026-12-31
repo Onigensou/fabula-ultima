@@ -644,7 +644,7 @@ async function panTo(center, scale, durationMs) {
 // ─── Audio ─────────────────────────────────────────────────────────────────
 function startFanfare(url, vol) {
   try {
-    const a = new Audio(url);
+    const a = new FUVolume.Audio(url);
     a.volume = vol;
     a.play().catch(() => {});
     return a;
@@ -687,7 +687,7 @@ function stopFanfare(a) {
 
 function playSfx(url, vol = 0.7) {
   try {
-    const a = new Audio(url);
+    const a = new FUVolume.Audio(url);
     a.volume = vol;
     a.play().catch(() => {});
   } catch (_) {}
@@ -710,7 +710,7 @@ function heartbeat() {
       g.gain.setValueAtTime(0.0001, at);
       g.gain.exponentialRampToValueAtTime(peak, at + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      o.connect(g).connect(ctx.destination);
+      o.connect(g).connect(FUVolume.out(ctx));
       o.start(at); o.stop(at + dur + 0.05);
     };
     const now = ctx.currentTime;

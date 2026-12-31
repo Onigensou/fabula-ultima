@@ -170,7 +170,7 @@
     const buf = _hitBuffers[idx ?? Math.floor(Math.random() * _hitBuffers.length)] ?? _hitBuffers[0];
     const src = _audioCtx.createBufferSource();
     src.buffer = buf;
-    src.connect(_audioCtx.destination);
+    src.connect(FUVolume.out(_audioCtx));
     src.start(0);
   }
 

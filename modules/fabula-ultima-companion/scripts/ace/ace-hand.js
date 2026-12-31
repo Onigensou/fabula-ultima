@@ -70,7 +70,7 @@ function sndInit() {
   sndLoading = Promise.all(Object.entries(SND_SRC).map(([k, u]) => (actx ? fetch(u).then((r) => r.arrayBuffer()).then((b) => actx.decodeAudioData(b)).then((d) => { SND[k] = d; }) : Promise.resolve()).catch(() => {})));
   return sndLoading;
 }
-const uiVol = () => { try { return Number(game.settings.get("core", "globalInterfaceVolume")) || 0.5; } catch { return 0.5; } };
+const uiVol = () => { try { return Number(game.settings.get("core", "globalInterfaceVolume") ?? 0.5); } catch { return 0.5; } };
 function sfx(k, { vol = .5, rate = 1 } = {}) {
   const v = vol * uiVol() * 1.6;
   if (actx && SND[k]) {

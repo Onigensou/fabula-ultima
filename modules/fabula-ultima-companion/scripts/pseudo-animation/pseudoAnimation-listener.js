@@ -124,6 +124,7 @@ if (!fn) {
     "foundry",
     "oni",
     "Sequence",
+    "Audio",   // follows the player's volume (shared/volume-link.js)
     `
     "use strict";
     return (async () => {
@@ -159,7 +160,7 @@ const made = new Set();
 let pixi = PIXI;
 if (sweepAllowed(scriptSource)) { try { pixi = scopedPixi(PIXI, made); } catch (e) { warn("texture sweep scope failed", e); } }
 try {
-  return await fn(ctx, canvas, pixi, audio, loadTexture, fromUuid, wait, foundry, oni, Seq);
+  return await fn(ctx, canvas, pixi, audio, loadTexture, fromUuid, wait, foundry, oni, Seq, globalThis.FUVolume?.Audio ?? globalThis.Audio);
 } finally {
   try { oni?.dispose?.(); } catch (e) { warn("oni.dispose threw", e); }
   staleness.dispose();
