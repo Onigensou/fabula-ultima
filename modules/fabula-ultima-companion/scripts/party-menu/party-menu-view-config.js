@@ -133,6 +133,8 @@ export const CONFIG_CSS = (ROOT_ID) => `
 #${ROOT_ID} .pm-cfhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 #${ROOT_ID} .pm-cfhead .pm-suname { white-space: nowrap; }
 #${ROOT_ID} .pm-cfvals { margin-left: auto; display: inline-flex; gap: 6px; }
+#${ROOT_ID} .pm-cfhead .pm-cfvals { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+#${ROOT_ID} .pm-cfhead .pm-cfval { white-space: nowrap; }
 #${ROOT_ID} .pm-cfval { min-width: 72px; padding: 3px 12px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 700; cursor: pointer;
   color: var(--ink); border: 1px solid rgba(112,74,29,.45); background: rgba(255,255,255,.35); }
 #${ROOT_ID} .pm-cfval:hover { border-color: var(--gold-3); }

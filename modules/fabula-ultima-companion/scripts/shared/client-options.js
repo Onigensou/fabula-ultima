@@ -73,7 +73,9 @@ export const OPTION_GROUPS = [
         default: "window",
         choices: [
           { value: "window", label: "Windowed", hint: "The game stays inside your browser window." },
-          { value: "full", label: "Full screen", hint: "The game fills your whole screen, without the browser's tabs and bars." },
+          { value: "full", label: "Full screen",
+            // Only a secure (https) address lets a page keep the Esc key.
+            get hint() { return `The game fills your whole screen.${globalThis.isSecureContext === false ? " Esc leaves full screen first." : ""}`; } },
         ],
       },
       {
