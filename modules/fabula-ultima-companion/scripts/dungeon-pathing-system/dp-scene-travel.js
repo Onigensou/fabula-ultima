@@ -910,7 +910,8 @@
       };
       const onKey = (ev) => {
         const k = ev.key;
-        if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Enter", "Escape"].includes(k)) {
+        // W A S D walk the party too; not behind this window.
+        if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Enter", "Escape"].includes(k) || /^[wasd]$/i.test(k)) {
           ev.preventDefault(); ev.stopImmediatePropagation();
         } else return;
         if (k === "ArrowLeft" || k === "ArrowUp")    focusTo(view.focus - 1);
