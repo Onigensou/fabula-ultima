@@ -83,6 +83,10 @@ function ensureStyle() {
 #${LAYER_ID} .fu-dc-portrait.full-bleed.side-right { right: -3vw; }
 #${LAYER_ID} .fu-dc-portrait.full-bleed.side-left  { left: -3vw; }
 `.trim();
+  // Registered so it can be animated: how much of a full-bleed portrait's
+  // trailing edge is dissolved (grows during its exit).
+  try { CSS.registerProperty({ name: "--fu-dc-edge", syntax: "<percentage>", inherits: false, initialValue: "0%" }); }
+  catch (_e) { /* already registered */ }
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = css;
@@ -189,10 +193,10 @@ async function playDirectorCutinLocal(payload = {}) {
       portrait.style.webkitMaskImage = mask;
       portrait.style.maskImage = mask;
     } else if (fullBleed) {
-      // Only the edge facing the middle of the screen can show its crop: fade
-      // that one. The mask is applied before the mirror, so a flip swaps sides.
+      // While it holds, only the edge facing the middle of the screen can show
+      // its crop: fade that one. The other edge dissolves during the exit. The mask is applied before the mirror, so a flip swaps sides.
       const fromRight = String(enterFrom).toLowerCase() !== "left";
-      const mask = `linear-gradient(to ${fromRight !== !!flip ? "right" : "left"}, transparent 0.5%, #000 6%)`;
+      const mask = `linear-gradient(to ${fromRight !== !!flip ? "right" : "left"}, transparent 0.5%, #000 6%, #000 calc(100% - var(--fu-dc-edge)), transparent 100%)`;
       portrait.style.webkitMaskImage = mask;
       portrait.style.maskImage = mask;
     } else {
@@ -255,10 +259,29 @@ async function playDirectorCutinLocal(payload = {}) {
     await Promise.all([
       dim.animate([{ opacity: dimAlpha }, { opacity: 0 }],
         { duration: 300, easing: "ease-in", fill: "forwards" }).finished,
-      portrait.animate(
-        [{ transform: driftT }, { transform: exitT }],
-        { duration: slideOutMs, easing: exitEase, fill: "forwards" }
-      ).finished,
+      ...(fullBleed
+        // Full bleed: the trailing edge is a straight crop, so she fades on the
+        // way out while that edge dissolves, instead of sweeping it across.
+        ? [
+            portrait.animate(
+              [{ transform: driftT }, { transform: `translateX(${right ? "-65vw" : "65vw"})${mir}` }],
+              { duration: slideOutMs, easing: "cubic-bezier(.4,.1,.8,.7)", fill: "forwards" }
+            ).finished,
+            portrait.animate(
+              [{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }],
+              { duration: slideOutMs, fill: "forwards" }
+            ).finished,
+            portrait.animate(
+              [{ "--fu-dc-edge": "0%" }, { "--fu-dc-edge": "45%", offset: 0.45 }, { "--fu-dc-edge": "45%" }],
+              { duration: slideOutMs, fill: "forwards" }
+            ).finished,
+          ]
+        : [
+            portrait.animate(
+              [{ transform: driftT }, { transform: exitT }],
+              { duration: slideOutMs, easing: exitEase, fill: "forwards" }
+            ).finished,
+          ]),
     ]);
 
     layer.classList.remove("active");
