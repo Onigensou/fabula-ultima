@@ -62,12 +62,13 @@
       best: Infinity, bestAt: 0,
       lastSendAt: 0, sentDir: null,
       inFlight: false, dirty: false, final: false,
+      taken: null,         // where somebody else put the token while a report of ours was in the air
       waiters: [],
       endedAt: -Infinity,
       pose: { busy: false, freeUntil: 0 },
       last: { dir: null, rate: 1, speed: 3 },
       tickFn: null,
-      stats: { frames: 0, sent: 0, yields: 0, errors: 0 }
+      stats: { frames: 0, sent: 0, yields: 0, restored: 0, errors: 0 }
     };
 
     const now = () => performance.now();
@@ -91,7 +92,10 @@
       if (token.__oniLocalWalk) return;
       token.__oniLocalWalk = true;
       token.animate = function (to, options) {
-        if (W.owned && W.tokenId === this.id && options?.oniWalker === game.user?.id) return drawAt(this, W.x, W.y);
+        if (W.tokenId === this.id && options?.oniWalker === game.user?.id) {
+          if (W.owned) return drawAt(this, W.x, W.y);
+          if (W.taken) return Promise.resolve();   // overtaken by somebody else's move; see report()
+        }
         return Object.getPrototypeOf(this).animate.call(this, to, options);
       };
     }
@@ -104,6 +108,7 @@
       }
       adopt(token);
       W.owned = true;
+      W.taken = null;
       if (!W.active) {
         W.active = true;
         W.final = false;
@@ -172,11 +177,20 @@
 
       W.inFlight = true;
       const mine = (W.flight = (W.flight ?? 0) + 1);
+      let saved = true;
       doc.update({ x, y }, options)
-        .catch((err) => { W.stats.errors++; console.warn("[LocalWalk] the position was not saved", err?.message ?? err); })
+        .catch((err) => { saved = false; W.stats.errors++; console.warn("[LocalWalk] the position was not saved", err?.message ?? err); })
         .finally(() => {
           if (mine !== W.flight) return;         // a later one is in the air
           W.inFlight = false;
+          const theirs = W.taken;
+          W.taken = null;
+          // Our report reached the server after somebody else's move and undid
+          // it there: put the token back where they wanted it.
+          if (theirs && saved && (doc._source.x !== theirs.x || doc._source.y !== theirs.y)) {
+            W.stats.restored++;
+            doc.update(theirs, { diff: false, oniBypassGate: true }).catch(() => {});
+          }
           if (W.final || (W.dirty && !W.active)) report();
           else if (!W.active) settleWaiters();
         });
@@ -311,6 +325,7 @@
       W.active = W.owned = W.inFlight = W.dirty = W.final = false;
       W.flight = (W.flight ?? 0) + 1;
       W.target = null;
+      W.taken = null;
       W.pose = { busy: false, freeUntil: 0 };
       for (const done of W.waiters.splice(0)) done();
     }
@@ -327,7 +342,9 @@
         W.dirty = false;
         return;
       }
+      const overtaken = W.inFlight ? { x: doc._source.x, y: doc._source.y } : null;
       giveUp();
+      W.taken = overtaken;
       // A move along one axis only says nothing about the other, where our own
       // steps had already gone further than the server knew.
       const token = doc.object;
