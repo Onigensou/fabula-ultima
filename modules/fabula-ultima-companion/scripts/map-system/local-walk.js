@@ -65,6 +65,8 @@
       best: Infinity, bestAt: 0,
       lastSendAt: 0, sentDir: null,
       inFlight: false, dirty: false, final: false,
+      interrupted: false,  // cut short with the keys still held, by something that may be over in a moment
+      ended: null,         // { why, at }: for the walk test's recorder
       taken: null,         // where somebody else put the token while a report of ours was in the air
       waiters: [],
       endedAt: -Infinity,
@@ -111,6 +113,7 @@
         W.y = token.y;
       }
       adopt(token);
+      W.interrupted = false;
       W.owned = true;
       W.taken = null;
       if (!W.active) {
@@ -123,8 +126,9 @@
     }
 
     // Somebody else moved the token: theirs counts from here.
-    function giveUp() {
+    function giveUp(why = "moved by something else") {
       if (W.active || W.owned) W.stats.yields++;
+      if (W.active) { W.interrupted = !W.target; W.ended = { why, at: now() }; }
       W.active = false;
       W.owned = false;
       W.target = null;
@@ -279,11 +283,26 @@
       if (Math.abs(doc.x - W.x) > 0.01 || Math.abs(doc.y - W.y) > 0.01) drawAt(token, W.x, W.y);
     }
 
+    // The keys are still held and what cut the walk short is over: walk on.
+    function goOn() {
+      if (!W.interrupted) return;
+      if (!host.keyVector()) { W.interrupted = false; return; }
+      if (now() - W.endedAt < 150 || game.paused || !host.canMove()) return;
+      const token = host.getToken(), src = token?.document?._source;
+      if (!src || token.destroyed || (!W.owned && (Math.abs(token.x - src.x) > 0.5 || Math.abs(token.y - src.y) > 0.5))) return;
+      api.walkKeys();
+    }
+
     function tick() {
-      if (!W.active) { holdStill(); return; }
+      if (!W.active) { holdStill(); goOn(); return; }
       const token = tokenOf();
-      if (!token || token.destroyed || host.getToken()?.id !== W.tokenId) { giveUp(); return; }
-      if (game.paused || !host.canMove()) { stop(); return; }
+      if (!token || token.destroyed || host.getToken()?.id !== W.tokenId) { giveUp("party token changed"); return; }
+      if (game.paused || !host.canMove()) {
+        stop();
+        W.interrupted = !game.paused;
+        W.ended = { why: game.paused ? "paused" : "may not move now", at: now() };
+        return;
+      }
 
       const u = heading(token);
       if (!u) { stop(); return; }
@@ -332,7 +351,7 @@
     // Just before Foundry applies the frame's token changes.
     function attach() {
       if (W.tickFn || !canvas?.app?.ticker) return;
-      W.tickFn = () => { try { tick(); } catch (err) { console.error("[LocalWalk]", err); giveUp(); } };
+      W.tickFn = () => { try { tick(); } catch (err) { console.error("[LocalWalk]", err); giveUp("error"); } };
       canvas.app.ticker.add(W.tickFn, null, PIXI.UPDATE_PRIORITY.OBJECTS + 1);
     }
 
@@ -340,7 +359,7 @@
       if (W.tickFn) canvas?.app?.ticker?.remove(W.tickFn);
       W.tickFn = null;
       W.tokenId = null;
-      W.active = W.owned = W.inFlight = W.dirty = W.final = false;
+      W.interrupted = W.active = W.owned = W.inFlight = W.dirty = W.final = false;
       W.flight = (W.flight ?? 0) + 1;
       W.target = null;
       W.taken = null;

@@ -193,6 +193,11 @@
     // Arrow keys held down for walking, the pending next leg, and the last
     // direction walked by keyboard (which way the party is "looking").
     heldKeys: new Set(),
+    // The same keys as the player's fingers have them: a lock forgets heldKeys, not these.
+    keysDown: new Set(),
+    // The lock that is on now: when it began, and whether it is only waiting for an event to start.
+    lockSince: 0,
+    lockOnlyPending: true,
     running: false, // X (Run) held
     keySeq: 0,
     keyTimer: null,
@@ -452,6 +457,11 @@
   }
 
   function lockMovement(lockId = "default") {
+    if (!state.movementLockIds.size) {
+      state.lockSince = performance.now();
+      state.lockOnlyPending = true;
+    }
+    if (!String(lockId).startsWith("event-pending:")) state.lockOnlyPending = false;
     state.movementLockIds.add(String(lockId));
     syncLockClass();
     state.inputLocked = true;
@@ -471,6 +481,7 @@
     state.movementLockIds.delete(String(lockId));
     if (state.movementLockIds.size === 0) {
       state.inputLocked = false;
+      resumeAfterNothing();
     }
     syncLockClass();
 
@@ -478,6 +489,26 @@
       lockId: String(lockId),
       activeLocks: Array.from(state.movementLockIds)
     });
+  }
+
+  // A step-in event whose conditions say no, or that never starts, holds the
+  // party for a moment and shows nothing; the character then stood still with
+  // the key down (Oni, 2027-01-01). After such a hold the walk goes on. After a
+  // scene or a dialogue the key must be pressed again, see lockMovement.
+  const NOTHING_HAPPENED_MS = 700;
+
+  function resumeAfterNothing() {
+    if (!local()) return;
+    if (!state.lockOnlyPending && (performance.now() - state.lockSince) > NOTHING_HAPPENED_MS) return;
+    // A moment later: one lock often hands over to the next.
+    setTimeout(() => {
+      if (state.movementLockIds.size || state.heldKeys.size || game.paused || !canCurrentUserMovePartyToken()) return;
+      const keys = [...state.keysDown].filter((k) => KEY_VECTORS[k]);
+      if (!keys.length) return;
+      for (const k of keys) state.heldKeys.add(k);
+      state.running = state.keysDown.has("run");
+      keyStep();
+    }, 60);
   }
 
   async function setWorldMovementLocked(locked) {
@@ -1356,6 +1387,8 @@
    */
   function pressDirection(direction, pressed) {
     if (game.user?.isGM) return false;
+    if (pressed) state.keysDown.add(direction);
+    else state.keysDown.delete(direction);
     if (!state.enabled || state.mode === "inactive" || !state.followEnabledForScene) return false;
 
     // Run (X held): changes the pace of a walk in progress at once.
@@ -1639,6 +1672,7 @@
   // never sends its key-up, so stop as if every key had been released.
   function releaseAllKeys() {
     state.running = false;
+    state.keysDown.clear();
     if (!state.heldKeys.size) return;
     state.heldKeys.clear();
     stopKeyWalk();
