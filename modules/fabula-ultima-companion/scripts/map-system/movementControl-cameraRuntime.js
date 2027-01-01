@@ -1303,6 +1303,28 @@
     cancelKeyLeg();
   }
 
+  // On a walk map (and in a camp) the walking keys belong to the walk.
+  const arrowsAreOurs = () => !game.user?.isGM && state.enabled && state.mode !== "inactive" && !!state.followEnabledForScene;
+
+  /**
+   * Foundry moves a SELECTED token with the arrows, W A S D and the number pad
+   * by itself: a grid step at 6 squares a second, for every repeat of a held
+   * key. Our keybindings take the first press only, so with the party token
+   * selected both walked it, and Foundry threw it about: too fast, and off to
+   * the grid, also backwards (Oni's "jolt", found 2027-01-01). On a walk map
+   * Foundry's own key movement does nothing.
+   */
+  function keepFoundryOffTheKeys() {
+    const keys = game.keybindings;
+    if (!keys || keys.__oniWalkGuard || typeof keys._handleMovement !== "function") return;
+    keys.__oniWalkGuard = true;
+    const original = keys._handleMovement;
+    keys._handleMovement = function (context, layer) {
+      if (layer === canvas.tokens && arrowsAreOurs()) return;
+      return original.call(this, context, layer);
+    };
+  }
+
   /**
    * An arrow key went down or up. Returns true when the key belongs to the
    * walk, so Foundry does not also pan the map or nudge a token with it. On a
@@ -1311,7 +1333,7 @@
    */
   function pressDirection(direction, pressed) {
     if (game.user?.isGM) return false;
-    if (!state.enabled || state.mode === "inactive" || !state.followEnabledForScene) return false;
+    if (!arrowsAreOurs()) return false;
 
     // Run (X held): changes the pace of a walk in progress at once.
     if (direction === "run") {
@@ -2008,6 +2030,7 @@
     installPreUpdateGateOnce();
     installHooks();
     window.oni?.Input?.setWalker?.(pressDirection);
+    keepFoundryOffTheKeys();
 
     if (canvas?.ready) {
       ensureInputBlockersInstalled();

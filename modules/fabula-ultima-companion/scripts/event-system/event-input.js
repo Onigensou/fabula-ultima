@@ -171,16 +171,16 @@
       // open menu takes the arrow first and the walk only gets it when nothing
       // did. Held keys do not repeat; the walker keeps going until the release.
       const WALK_KEYS = [
-        ["oniWalkUp", "Walk Up", "up", "ArrowUp"],
-        ["oniWalkDown", "Walk Down", "down", "ArrowDown"],
-        ["oniWalkLeft", "Walk Left", "left", "ArrowLeft"],
-        ["oniWalkRight", "Walk Right", "right", "ArrowRight"]
+        ["oniWalkUp", "Walk Up", "up", "ArrowUp", "KeyW"],
+        ["oniWalkDown", "Walk Down", "down", "ArrowDown", "KeyS"],
+        ["oniWalkLeft", "Walk Left", "left", "ArrowLeft", "KeyA"],
+        ["oniWalkRight", "Walk Right", "right", "ArrowRight", "KeyD"]
       ];
-      for (const [action, name, direction, key] of WALK_KEYS) {
+      for (const [action, name, direction, key, letter] of WALK_KEYS) {
         game.keybindings.register(MODULE_ID, action, {
           name,
           hint: "Walk the party on exploration maps (your own character in camp) while held. Elsewhere the key does what it normally does.",
-          editable: [{ key }],
+          editable: [{ key }, { key: letter }],
           onDown: () => {
             setMode("key");
             return walk(direction, true);
