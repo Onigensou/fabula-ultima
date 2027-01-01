@@ -1143,6 +1143,8 @@
                 switchTab(tab === "dungeon" ? "town" : "dungeon");
                 return;
               }
+              // W A S D walk the party too; not behind this window.
+              if (/^[wasd]$/i.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); return; }
               // ↑ ↓ pick a map, ← → change area.
               if (ev.key === "ArrowDown") {
                 ev.preventDefault(); ev.stopPropagation();
