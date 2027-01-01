@@ -291,6 +291,7 @@ function menu(loadImpl, save = null) {
   });
   ctx.globalThis = ctx;
   ctx.SaveSystem = { SLOT_COUNT: 3, Storage: { getSlot: () => ({ label: "One", savedAt: 0, data: {} }) }, Core: { load: async (s, o) => { calls.push([s, o.battle]); return loadImpl(o); }, ...(save ?? {}) } };
+  vm.runInContext(readFileSync(here("../shared/menu-keys.js"), "utf8"), ctx);   // loaded before the save picker in the game too
   vm.runInContext(readFileSync(here("../save-system/save-ui.js"), "utf8"), ctx);
   const U = ctx.SaveSystem.UI;
   U.openInMode(save ? "save" : "load"); U._sel = 1;
