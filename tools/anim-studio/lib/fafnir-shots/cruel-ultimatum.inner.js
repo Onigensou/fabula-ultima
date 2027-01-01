@@ -298,6 +298,9 @@ m.hold(M0 + 4800, M0 + 6500, (tl2, S) => { S.tok.faf.pose = 'air'; }); m.hold(M0
 m.beat(M0 + 7200, 'undim');
 const TOTAL = cfg.totalMs || (M0 + 8000);
 
+// the pictures prepared above reach the graphics card before the first frame, so the opening slide does not stall
+{ const w = document.createElement('canvas'); w.width = w.height = 8; const x = w.getContext('2d'); const PA = VART[el]; for (const i of [PORTRAIT, PORTRAIT && exitEdge(PORTRAIT, 0.45), VART.black].concat(PA ? [PA.plate, PA.rocksDark, PA.rocksLit, PA.debris].concat(PA.dome, PA.burst) : [])) if (i) x.drawImage(i, 0, 0, 8, 8); try { x.getImageData(0, 0, 1, 1); } catch (e) {} for (let i = 0; i < 3; i++) await new Promise((ok) => setTimeout(ok, 30)); }
+
 // readyHook: the outer emits oni:animationStart only when the tracks actually
 // begin, so the director's offset gate (20.3 s) lands on the board impact and
 // not a pre-roll earlier.
