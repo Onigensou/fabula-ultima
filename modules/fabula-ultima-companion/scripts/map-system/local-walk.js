@@ -264,8 +264,18 @@
       return false;
     }
 
+    // Any other change to the token (its facing, a status) makes Foundry put it
+    // back at the saved position, which is behind ours until the last report is
+    // answered: a stopped party jumped back for a moment (sandbox, 2027-01-01).
+    function holdStill() {
+      const token = W.owned ? tokenOf() : null;
+      if (!token || token.destroyed) return;
+      const doc = token.document;
+      if (Math.abs(doc.x - W.x) > 0.01 || Math.abs(doc.y - W.y) > 0.01) drawAt(token, W.x, W.y);
+    }
+
     function tick() {
-      if (!W.active) return;
+      if (!W.active) { holdStill(); return; }
       const token = tokenOf();
       if (!token || token.destroyed || host.getToken()?.id !== W.tokenId) { giveUp(); return; }
       if (game.paused || !host.canMove()) { stop(); return; }

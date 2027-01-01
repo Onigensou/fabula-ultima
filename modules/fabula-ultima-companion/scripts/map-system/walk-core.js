@@ -84,6 +84,8 @@
   function step(p, u, dist, walls, { radius = DEFAULTS.radius, slideMaxDeg = DEFAULTS.slideMaxDeg, bounds = null } = {}) {
     const start = p;
     let touched = false;
+    // Already past the edge (placed there by hand): it may walk back, and is never pulled.
+    if (bounds) bounds = { x0: Math.min(bounds.x0, p.x), y0: Math.min(bounds.y0, p.y), x1: Math.max(bounds.x1, p.x), y1: Math.max(bounds.y1, p.y) };
     if (!(dist > 0)) return { x: p.x, y: p.y, moved: 0, touched };
     const list = near(p, dist + 1, walls, radius);
     // Short enough that a wall can never be jumped, even by a walker with no room left.
