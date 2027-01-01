@@ -910,7 +910,8 @@
       };
       const onKey = (ev) => {
         const k = ev.key;
-        if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Enter", "Escape"].includes(k)) {
+        // W A S D walk the party too; not behind this window.
+        if (["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Enter", "Escape"].includes(k) || /^[wasd]$/i.test(k)) {
           ev.preventDefault(); ev.stopImmediatePropagation();
         } else return;
         if (k === "ArrowLeft" || k === "ArrowUp")    focusTo(view.focus - 1);
@@ -1142,6 +1143,8 @@
                 switchTab(tab === "dungeon" ? "town" : "dungeon");
                 return;
               }
+              // W A S D walk the party too; not behind this window.
+              if (/^[wasd]$/i.test(ev.key)) { ev.preventDefault(); ev.stopPropagation(); return; }
               // ↑ ↓ pick a map, ← → change area.
               if (ev.key === "ArrowDown") {
                 ev.preventDefault(); ev.stopPropagation();
