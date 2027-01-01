@@ -158,12 +158,15 @@
     _onKey(e) {
       if (!this._el) return;
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
-      if (e.key === "Escape") {
-        e.stopImmediatePropagation();
-        this.close();
-      } else if (e.key === "Enter") {
+      const k = TS.menuKey(e);
+      if (k === "Escape") {
         e.preventDefault();
         e.stopImmediatePropagation();
+        this.close();
+      } else if (k === "Enter") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;   // still held from the menu
         this._confirm();
       }
     }

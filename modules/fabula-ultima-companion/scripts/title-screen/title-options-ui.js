@@ -221,7 +221,7 @@ function draw() {   // only the parts that change: the sample box keeps typing
   q(".w-opts").innerHTML = rows().map(optHtml).join("");
   s.classList.toggle("many", rows().length > 4);
   q(".askhost").innerHTML = S.ask ? `<div class="shade"></div><div class="win ask">${DECO.frame(theme(), 600, 230, [26, 26, 26, 26])}<p>${ASK[S.ask.kind].text}</p><div>${ASK[S.ask.kind].a.map((t, i) => `<span class="${S.ask.i === i ? "cur" : ""}" data-ask="${i}">${S.ask.i === i ? DECO.ribbon(150, 50) : ""}<em>${t}</em></span>`).join("")}</div></div>` : "";
-  q(".keys div").innerHTML = (S.col === "opts" ? [["▲▼", "Choose"], ["◀▶", "Change"], ["Esc", "Back"]] : [["▲▼", "Choose"], ["Enter", "Select"], ["Esc", "Title screen"]]).map(([k, t]) => `<span><b>${k}</b>${t}</span>`).join("");
+  q(".keys div").innerHTML = (S.col === "opts" ? [["▲▼", "Choose"], ["◀▶", "Change"], ["X", "Back"]] : [["▲▼", "Choose"], ["Z", "Select"], ["X", "Title screen"]]).map(([k, t]) => `<span><b>${k}</b>${t}</span>`).join("");
 }
 function build() {
   const g = theme(), ds = g === "ds";
@@ -338,7 +338,7 @@ async function answer(i) {
 const elsewhere = () => !!(TS.LoadUI?._el || TS.QuitUI?._el || TS.LobbyUI?.isOpen);   // another title window opened over this one
 function onKey(e) {
   if (!root || elsewhere()) return;
-  const k = e.key;
+  const k = TS.menuKey(e);   // Z / X, or Enter / Esc
   if (e.ctrlKey || e.altKey || e.metaKey || ["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(k) || /^F\d+$/.test(k)) return;
   if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -355,7 +355,7 @@ function onKey(e) {
   }
   if (d) { const n = rows().length; if (n > 1) { S.o = (S.o + d + n) % n; sfx("move"); draw(); } }
   else if (k === "ArrowLeft") stepOpt(S.o, -1);
-  else if (k === "ArrowRight" || k === "Enter") stepOpt(S.o, 1);
+  else if (k === "ArrowRight" || enter) stepOpt(S.o, 1);
   else if (k === "Escape") { S.col = "menu"; sfx("back"); draw(); }
 }
 const at = (e, a) => e.target.closest?.(`[data-${a}]`);

@@ -219,6 +219,11 @@
       if (TS.QuitUI?._el) return;
       if (TS.OptionsUI?.isOpen) return;   // the Options screen reads its own keys (title-options-ui.js)
       if (TS.LobbyUI?.isOpen) return;   // the New Game lobby reads its own keys (title-lobby-ui.js)
+      // Other windows over the title, and anything being typed: Z and X are letters there.
+      if (TS.ConfirmUI?._el || globalThis.SaveSystem?.UI?._el || TS.LoadUI?._waitEl) return;
+      if (globalThis.FUCompanion?.api?.characterCreation?.isOpen) return;
+      if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+      const k = TS.menuKey(e);
 
       if (this._screen === "pressany") {
         if (TS.LoadUI?._el) return;
@@ -227,7 +232,8 @@
         return;
       }
 
-      if (e.key === "Escape") {
+      if (k === "Escape") {
+        e.preventDefault();
         e.stopImmediatePropagation();
         sfx("cancel");
         this._screen = "pressany";
@@ -237,8 +243,10 @@
       }
       if (e.key === "ArrowDown") { e.preventDefault(); this._moveFocus(1);  return; }
       if (e.key === "ArrowUp")   { e.preventDefault(); this._moveFocus(-1); return; }
-      if (e.key === "Enter") {
+      if (k === "Enter") {
         e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.repeat) return;
         const item = menuItems()[this._focus];
         if (item && !item.stub) this._onSelect(item.id);
       }

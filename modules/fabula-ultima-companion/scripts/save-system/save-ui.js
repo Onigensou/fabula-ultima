@@ -1068,8 +1068,13 @@
       e.stopImmediatePropagation();
       if (this._busy) return;
 
+      // Z / X are the game's Confirm / Cancel (event-input.js); Enter / Esc do the same.
+      const plain = !(e.ctrlKey || e.metaKey || e.altKey);
+      if (plain && e.code === "KeyZ" && e.repeat) return;   // still held from the menu before
+      const k = plain && e.code === "KeyZ" ? "Enter" : plain && e.code === "KeyX" ? "Escape" : e.key;
+
       // ESC — always one step back
-      if (e.key === "Escape") {
+      if (k === "Escape") {
         e.preventDefault();
         if (this._screen === "confirm" && this._status) {
           this._status    = "";
@@ -1084,9 +1089,9 @@
       }
 
       // ↑/↓ — vertical navigation through all items including back button
-      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && this._screen !== "confirm") {
+      if ((k === "ArrowDown" || k === "ArrowUp") && this._screen !== "confirm") {
         e.preventDefault();
-        const dir = e.key === "ArrowDown" ? 1 : -1;
+        const dir = k === "ArrowDown" ? 1 : -1;
 
         if (this._screen === "mode") {
           const modeNav = [...MODES, "back"];
@@ -1132,7 +1137,7 @@
       }
 
       // Enter on back button
-      if (e.key === "Enter" && this._focusArea === "back") {
+      if (k === "Enter" && this._focusArea === "back") {
         e.preventDefault();
         this._doBack();
         return;
@@ -1140,7 +1145,7 @@
 
       // ── Mode screen — Enter to select mode ──
       if (this._screen === "mode" && this._focusArea === "main") {
-        if (e.key === "Enter") {
+        if (k === "Enter") {
           e.preventDefault();
           this._sel    = 1;
           this._screen = "file";
@@ -1152,7 +1157,7 @@
 
       // ── File screen — Enter to open confirm (or fire slotClickHook) ──
       if (this._screen === "file" && this._focusArea === "main") {
-        if (e.key === "Enter" && this._sel !== null) {
+        if (k === "Enter" && this._sel !== null) {
           e.preventDefault();
           const d     = SS.Storage.getSlot(this._sel);
           const valid = this._mode === "save" || d !== null;
@@ -1172,13 +1177,13 @@
 
       // ── Confirm overlay — ←/→ for YES/NO, Enter to confirm ──
       if (this._screen === "confirm" && !this._status) {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        if (k === "ArrowRight" || k === "ArrowLeft") {
           e.preventDefault();
           this._confirmFocus = this._confirmFocus === "yes" ? "no" : "yes";
           sfx("navigate");
           this._render();
         }
-        if (e.key === "Enter") {
+        if (k === "Enter") {
           e.preventDefault();
           if (this._confirmFocus === "yes") {
             this._execute();

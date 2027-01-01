@@ -31,4 +31,12 @@
   });
 
   console.debug("[TitleScreen] Constants loaded.");
+
+  /** The game's Confirm / Cancel on every title window: Z / X (event-input.js), by physical key,
+   *  with Enter / Escape as the other way. Returns "Enter", "Escape" or the key itself. */
+  TS.menuKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return e.key;
+    return e.code === "KeyZ" || e.key === "Enter" ? "Enter" : e.code === "KeyX" ? "Escape" : e.key;
+  };
+
 })();

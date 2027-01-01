@@ -56,6 +56,7 @@ function registerApi() {
     open,
     close: () => app.close(),
     openable,
+    get isOpen() { return app.isOpen; },
     get draft() { return app.draft; },
     previewFolder,
     folderNameFor,
