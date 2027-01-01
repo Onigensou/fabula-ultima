@@ -458,6 +458,15 @@
     walkerFor(token).standDirty = true;
   }
 
+  // The walking player's own screen (local-walk.js): the way this step goes and
+  // how fast its art plays, known here before the server has heard of it.
+  function walkingNow(token, dir, rate) {
+    const w = walkerFor(token);
+    w.lastMoverIsMe = true;
+    w.walkIntent = dir ? { x: dir.x, y: dir.y } : null;
+    w.walkRate = Number.isFinite(rate) ? Math.min(2, Math.max(0.5, rate)) : 1;
+  }
+
   function faceToward(token, point) {
     const dx = point.x - (token.x + (token.w / 2));
     if (Math.abs(dx) < LOOK_DEADZONE_PX) return;
@@ -1872,6 +1881,7 @@
     facingVector(token) { return token ? facingVector(token) : null; },
     sectorOf(dx, dy) { return sectorOf(dx, dy); },
     turnTo(token, dx, dy) { if (state.active && !state.dungeon) turnTo(token, dx, dy); },
+    walkingNow(token, dir, rate) { if (token && state.active && !state.dungeon) walkingNow(token, dir, rate); },
 
     // Dungeon steps (dp-movement.js): the walk art for a step of dx, dy.
     dungeonStepBegin(token, dx, dy) { return state.active && state.dungeon ? dungeonStepBegin(token, dx, dy) : null; },
@@ -1998,7 +2008,10 @@
 
     const walker = isWalkerTokenId(doc.id) && doc.object ? walkerFor(doc.object) : null;
 
-    if (walker && (("x" in change) || ("y" in change))) {
+    // The echo of a walk this screen already shows says nothing new, and by now
+    // the keys may point another way.
+    const own = !!options?.animation?.oniWalker && options.animation.oniWalker === game.user?.id;
+    if (walker && !own && (("x" in change) || ("y" in change))) {
       walker.lastMoverIsMe = userId === game.user?.id;
 
       // A keyboard walk says which way the key points. Sliding along a wall

@@ -181,6 +181,8 @@
     "scripts/map-system/movementControl-api.js",
     "scripts/map-system/movementControl-controllerBadge.js",
     "scripts/map-system/movementControl-passDialog.js",
+    "scripts/map-system/walk-core.js",
+    "scripts/map-system/local-walk.js",
     "scripts/map-system/movementControl-cameraRuntime.js",
     "scripts/map-system/movementControl-bootstrap.js",
     "scripts/map-system/walk-facing-rules.js",

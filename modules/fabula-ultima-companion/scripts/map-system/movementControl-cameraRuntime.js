@@ -16,6 +16,10 @@
  *   puts it, and follows the player's member only in a room bigger than the
  *   screen. Players cannot drag member tokens; the GM still can.
  *
+ * How the token gets there: local-walk.js moves it on this screen first and
+ * reports to the server (world setting "Walking" = New). The one-leg-at-a-time
+ * walking further down is the older way, kept as "Classic".
+ *
  * Notes:
  * - GM client is never affected
  * - UI is not handled here
@@ -387,6 +391,38 @@
     cancelPendingSlide();
   }
 
+  // The walker that moves the token on this screen first (local-walk.js), or
+  // null when the world is set to classic walking.
+  let localWalk = null;
+  function local() {
+    localWalk ??= globalThis.__ONI_LOCAL_WALK__?.create?.({
+      getToken: getFollowToken,
+      canMove: canCurrentUserMovePartyToken,
+      keyVector,
+      solidEdges: npcEdges,
+      isPosed: (token) => !!window.oni?.PoseSpots?.isPosed?.(token),
+      beforeWalk: standUpIfPosed,
+      // Squares a second here, going that way, and how fast the walk art plays
+      // against a plain walk: a run is quicker, a character drawn small slower.
+      pace(token, center, u) {
+        const depth = globalThis.__ONI_DEPTH_INDEX__;
+        const to = { x: center.x + (u.x * 10), y: center.y + (u.y * 10) };
+        let speed = WALK_SPEED * (state.running && state.heldKeys.size ? RUN_MULTIPLIER : 1);
+        try { speed *= depth?.walkSpeedFactor?.(token, center, to) ?? 1; } catch (_) {}
+        const rate = speed / WALK_SPEED;
+        try { speed *= depth?.walkSlopeFactor?.(token, center, to) ?? 1; } catch (_) {}
+        return { speed, rate };
+      },
+      showFacing(token, dir, rate, moved) {
+        const sf = globalThis.FUCompanion?.api?.spriteFacing;
+        if (moved) sf?.walkingNow?.(token, dir, rate);
+        else if (dir) turnTowardKeys();
+        if (dir) state.keyFacing = dir;
+      }
+    }) ?? null;
+    return localWalk?.enabled() ? localWalk : null;
+  }
+
   function isMovementLocked() {
     if (state.inputLocked) return true;
     if (state.movementLockIds.size > 0) return true;
@@ -419,6 +455,7 @@
     syncLockClass();
     state.inputLocked = true;
     clearPendingMove();
+    localWalk?.stop({ now: true });
     // A key still held when the lock lifts must be pressed again, or the party
     // walks off the moment the dialogue closes.
     dropHeldKeys();
@@ -1067,6 +1104,11 @@
     // takes a bather out of the water when it lands on dry ground.
     await standUpIfPosed(token, destCanvasPoint);
 
+    if (local()) {
+      local().walkTo(destCanvasPoint);
+      return;
+    }
+
     // Start from where the token is drawn, so a click made mid-walk is tested
     // along the line the token will actually travel.
     const origin = drawnCenter(token);
@@ -1248,6 +1290,8 @@
     // window is in the background it is not drawn yet (at 0,0), and "stop
     // where it is drawn" threw it into the map's corner (sandbox, 12-09).
     if (doc.getFlag?.(WORLD_LOCK_SCOPE, WORLD_LOCK_KEY)) return;
+    // Our own walk stops where it is drawn; the promise is done once the server knows.
+    if (localWalk?.state.owned && localWalk.state.tokenId === token.id) return localWalk.stop({ now: true });
 
     // Stop where the token will be drawn when the update comes back, not
     // where it is now: stopping "here" pulled it back about 12 px (measured).
@@ -1331,7 +1375,9 @@
       if (game.paused || !canCurrentUserMovePartyToken()) return true;
       // Seated or asleep: no tap-to-turn; any arrow stands up and walks.
       const posed = !!window.oni?.PoseSpots?.isPosed?.(getFollowToken());
-      fromStandstill = !posed && state.heldKeys.size === 0 && isAtRest(getFollowToken());
+      // Letting one key go just before pressing the next is one turn of a walk, not a standstill.
+      const rested = !local() || local().restedFor() > TAP_TURN_MS;
+      fromStandstill = !posed && state.heldKeys.size === 0 && rested && isAtRest(getFollowToken());
       state.heldKeys.add(direction);
     } else if (!state.heldKeys.delete(direction)) {
       // Dropped already (a click or a lock took over); nothing to release.
@@ -1465,6 +1511,11 @@
    */
   async function keyStep() {
     state.keyTimer = null;
+    if (local()) {
+      cancelPendingSlide();
+      local().walkKeys();
+      return;
+    }
     const seq = state.keySeq;
 
     const dir = keyVector();
@@ -1550,6 +1601,7 @@
   async function stopKeyWalk() {
     cancelKeyLeg();
     if (game.user?.isGM || !isWalker()) return;
+    if (local()) return local().stop();
 
     const token = getFollowToken();
     const doc = token?.document;
@@ -1959,6 +2011,8 @@
     getFollowToken,
     getFollowTokenDocument,
     canCurrentUserMovePartyToken,
+    // The walker moving the token on this screen first, or null (classic walking, the GM).
+    getLocalWalk: () => (game.user?.isGM ? null : local()),
 
     // Camp walking: is this client walking its own member, and is a token a
     // party member standing in a camp.
