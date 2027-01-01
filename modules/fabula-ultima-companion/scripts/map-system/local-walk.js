@@ -48,8 +48,11 @@
     stuckMs: 150           // a click walk that gets no nearer for this long is over
   };
 
-  // A frame this long (a hitch, a hidden window) counts as no longer than this.
+  // A freeze must not become a leap: a frame much longer than the ones before it
+  // counts as a normal one, and the walk goes on from where it was seen last.
+  // A screen that is slow all the time keeps its full walking pace.
   const MAX_FRAME_MS = 100;
+  const MIN_FRAME_CAP_MS = 34;
 
   function create(host) {
     const core = globalThis.__ONI_WALK_CORE__;
@@ -68,6 +71,7 @@
       pose: { busy: false, freeUntil: 0 },
       last: { dir: null, rate: 1, speed: 3 },
       tickFn: null,
+      frameMs: 16.7,
       stats: { frames: 0, sent: 0, yields: 0, restored: 0, errors: 0 }
     };
 
@@ -284,7 +288,9 @@
       if (!u) { stop(); return; }
 
       W.stats.frames++;
-      const ms = Math.min(MAX_FRAME_MS, canvas.app.ticker.elapsedMS || 16.7);
+      const real = Math.min(MAX_FRAME_MS, canvas.app.ticker.elapsedMS || 16.7);
+      const ms = Math.min(real, Math.max(MIN_FRAME_CAP_MS, W.frameMs * 1.5));
+      W.frameMs += (real - W.frameMs) * 0.1;
       const h = half(token), c = { x: W.x + h.x, y: W.y + h.y };
       if (!poseAllows(token, c, u)) return;
 

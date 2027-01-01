@@ -618,6 +618,8 @@
         }
       }
 
+      // To the graphics card now, not on the step that first shows it.
+      try { canvas.app.renderer.texture.bind(texture.baseTexture); } catch (_) {}
       art.ready = true;
     }).catch((err) => {
       art.failed = true;
@@ -754,6 +756,14 @@
       advanceWalkArt(token);
       return;
     }
+    const next = loadWalkArt(src, shown?.idleTexture ?? w.standShown?.idleTexture ?? mesh.texture);
+    if (!next.ready && !next.failed) {
+      // Still loading: what is on show stays. The token's own image used to
+      // flash up here, on the first step in every direction.
+      if (shown && !isArtDead(shown.art)) advanceWalkArt(token);
+      return;
+    }
+    clearStandArt(w);
     // A change of direction mid-walk, or the art on show was destroyed: put
     // the standing art back, then take the new (or reloaded) walk.
     if (shown) hideWalkArt(w);
@@ -1473,7 +1483,6 @@
     }
 
     w.lastMoveAt = now;
-    if (!w.walking) clearStandArt(w); // walk art is laid over the token's own image
     w.walking = true;
     w.walkDistance += moved;
 
@@ -1481,7 +1490,8 @@
     if (intent) updateDirection(token, intent.x, intent.y);
     else updateDirection(token, dx, dy);
 
-    showWalk(token);
+    if (!walkSrcFor(token)) clearStandArt(w);   // no walk art for this way: it sways in its own image
+    showWalk(token);   // walk art takes over from the standing art once it has loaded
   }
 
   // Forget a walker: its art comes off, its pending save is dropped.
@@ -1513,6 +1523,7 @@
         if (src) loadWalkArt(src, token.mesh?.texture);
       }
     }
+    if (!state.dungeon) return;
     // The hurt pose a trap shows (flashPose), so the first trap is not missed
     // while the clip loads.
     const hurt = cleanString(props[FLASH_FIELD_DEFAULT]);
@@ -1768,7 +1779,7 @@
       if (holdFlash(token, w, now)) continue;
       if (w.standDirty) {
         w.standDirty = false;
-        if (state.dungeon) preloadArt(token);
+        if (state.dungeon || token.id === state.partyTokenId || (state.camp && token.isOwner && !game.user?.isGM)) preloadArt(token);
         showStandArt(token);
       } else {
         holdStandArt(token);
