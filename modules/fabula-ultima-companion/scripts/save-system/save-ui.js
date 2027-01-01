@@ -436,6 +436,7 @@
       this._cursorEl.src = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/feather.png";
       document.body.appendChild(this._cursorEl);
 
+      FUMenuKeys.take();
       document.addEventListener("keydown", this._keyFn, { capture: true });
       this._render();
       this._el.focus();
@@ -463,6 +464,7 @@
       this._cursorEl.src = "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Item%20Icon/feather.png";
       document.body.appendChild(this._cursorEl);
 
+      FUMenuKeys.take();
       document.addEventListener("keydown", this._keyFn, { capture: true });
       this._render();
       this._el.focus();
@@ -1065,13 +1067,13 @@
 
     _onKey(e) {
       if (!this._el) return;
+      if (FUMenuKeys.field(e)) return;   // typing elsewhere (chat): not ours
       e.stopImmediatePropagation();
       if (this._busy) return;
 
       // Z / X are the game's Confirm / Cancel (event-input.js); Enter / Esc do the same.
-      const plain = !(e.ctrlKey || e.metaKey || e.altKey);
-      if (plain && e.code === "KeyZ" && e.repeat) return;   // still held from the menu before
-      const k = plain && e.code === "KeyZ" ? "Enter" : plain && e.code === "KeyX" ? "Escape" : e.key;
+      const k = FUMenuKeys.of(e);
+      if (e.code === "KeyZ" && e.repeat) return;   // still held from the menu before
 
       // ESC — always one step back
       if (k === "Escape") {

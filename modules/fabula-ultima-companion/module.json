@@ -20,6 +20,7 @@
     "scripts/game-profile/game-profile.js",
     "scripts/_module-boot.js",
     "scripts/shared/volume-link.js",
+    "scripts/shared/menu-keys.js",
     "scripts/perf/pixi-stable-shader-names.js",
     "scripts/perf/client-setting-memo.js",
     "scripts/perf/directory-observer-fix.js",

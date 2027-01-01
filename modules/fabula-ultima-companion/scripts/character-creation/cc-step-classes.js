@@ -818,4 +818,5 @@ STEP_RENDERERS.set("classes", {
   reset: resetUiState,
   leave: leaveStep,
   escape: escapeStep,
+  covers: windowIsOpen,
 });

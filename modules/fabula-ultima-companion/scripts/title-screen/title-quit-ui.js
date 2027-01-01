@@ -158,7 +158,8 @@
     _onKey(e) {
       if (!this._el) return;
       if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
-      const k = TS.menuKey(e);
+      if (FUMenuKeys.field(e)) return;
+      const k = FUMenuKeys.of(e);
       if (k === "Escape") {
         e.preventDefault();
         e.stopImmediatePropagation();

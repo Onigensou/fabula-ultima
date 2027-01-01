@@ -338,9 +338,9 @@ async function answer(i) {
 const elsewhere = () => !!(TS.LoadUI?._el || TS.QuitUI?._el || TS.LobbyUI?.isOpen);   // another title window opened over this one
 function onKey(e) {
   if (!root || elsewhere()) return;
-  const k = TS.menuKey(e);   // Z / X, or Enter / Esc
+  const k = FUMenuKeys.of(e);   // Z / X, or Enter / Esc
   if (e.ctrlKey || e.altKey || e.metaKey || ["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(k) || /^F\d+$/.test(k)) return;
-  if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+  if (FUMenuKeys.field(e)) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const enter = k === "Enter" && !e.repeat, d = { ArrowDown: 1, ArrowUp: -1 }[k];
   if (S.ask) {

@@ -219,11 +219,11 @@
       if (TS.QuitUI?._el) return;
       if (TS.OptionsUI?.isOpen) return;   // the Options screen reads its own keys (title-options-ui.js)
       if (TS.LobbyUI?.isOpen) return;   // the New Game lobby reads its own keys (title-lobby-ui.js)
-      // Other windows over the title, and anything being typed: Z and X are letters there.
+      // Another window over the title reads its own keys; a text box owns what is typed in it.
       if (TS.ConfirmUI?._el || globalThis.SaveSystem?.UI?._el || TS.LoadUI?._waitEl) return;
       if (globalThis.FUCompanion?.api?.characterCreation?.isOpen) return;
-      if (e.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
-      const k = TS.menuKey(e);
+      if (FUMenuKeys.field(e)) return;
+      const k = FUMenuKeys.of(e);
 
       if (this._screen === "pressany") {
         if (TS.LoadUI?._el) return;

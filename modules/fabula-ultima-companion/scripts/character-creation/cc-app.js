@@ -176,6 +176,7 @@ class CharacterCreationApp {
       // Clicking the backdrop is a cancel, and cancel always confirms.
       if (ev.target === this._el) this._confirmCancel();
     });
+    this._under = new Set(Object.keys(ui.windows));   // windows that were there before this one
     document.addEventListener("keydown", this._keyFn, { capture: true });
     this._render();
     windowAnim(this._el.querySelector(".cc-panel"), "in");
@@ -519,20 +520,64 @@ class CharacterCreationApp {
 
   _onKey(e) {
     if (!this._el) return;
-    if (e.key !== "Escape") return;
-    // A step may have raised something over the wizard (the class browser).
-    // Escape closes that first — cancelling the whole character because a
-    // sub-window was open would be a nasty surprise.
-    const r = STEP_RENDERERS.get(this._draft?.step);
-    if (r?.escape?.()) {
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      this._render();
-      return;
-    }
+    // A text box has the keyboard. Ours let go on Enter / Escape; any other (chat) is left alone.
+    if (FUMenuKeys.field(e)) { if (this._el.contains(e.target)) FUMenuKeys.leave(e); return; }
+    const k = FUMenuKeys.of(e);
+
+    // A question or file window on top of the wizard comes first.
+    const over = Object.values(ui.windows).filter((w) => w.rendered && !this._under.has(String(w.appId))).pop();
+    if (over) { if (over instanceof Dialog) this._dialogKey(e, k, over); return; }
+
+    if (k !== "Enter" && k !== "Escape") return;
+    // Tab + Enter still presses the button it is on.
+    if (e.key === "Enter" && e.target?.closest?.("button,a,[tabindex]")) return;
     e.stopImmediatePropagation();
     e.preventDefault();
-    this._confirmCancel();
+    if (e.repeat || this._creating || this._closing) return;
+
+    const r = STEP_RENDERERS.get(this._draft?.step);
+    if (k === "Enter") {
+      if (r?.covers?.()) return;   // the class window is picked with the mouse
+      const go = this._el.querySelector("[data-act='next'], [data-act='finalize']");
+      if (go?.disabled) ui.notifications?.warn(go.title);
+      else if (go?.dataset.act === "finalize") this._confirmCreate();
+      else go?.click();
+      return;
+    }
+    // A step may have raised something over the wizard (the class browser).
+    // Back closes that first — cancelling the whole character because a
+    // sub-window was open would be a nasty surprise.
+    if (r?.escape?.()) { this._render(); return; }
+    if (stepIndex(this._draft.step) === 0) { this._confirmCancel(); return; }
+    const back = this._el.querySelector("[data-act='back']");
+    if (back?.disabled) ui.notifications?.warn(back.title);
+    else back?.click();
+  }
+
+  /** A yes / no over the wizard: the arrows choose, Z presses, X closes it (Enter / Esc are Foundry's own). */
+  _dialogKey(e, k, dialog) {
+    const arrow = /^Arrow(Left|Right|Up|Down)$/.test(k);
+    if (!arrow && e.code !== "KeyZ" && e.code !== "KeyX") return;
+    if (k !== "Enter" && k !== "Escape" && !arrow) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (e.repeat) return;
+    if (k === "Escape") { dialog.close(); return; }
+    const btns = [...(dialog.element?.[0]?.querySelectorAll(".dialog-button") ?? [])];
+    if (!btns.length) return;
+    const at = Math.max(0, btns.indexOf(document.activeElement) >= 0 ? btns.indexOf(document.activeElement) : btns.findIndex((b) => b.classList.contains("default")));
+    if (arrow) { btns[(at + (/Left|Up/.test(k) ? -1 : 1) + btns.length) % btns.length].focus(); sfx("cursor"); }
+    else btns[at].click();
+  }
+
+  /** From the keyboard only: one more Z tapped through the steps must not create a character. */
+  async _confirmCreate() {
+    const ok = await Dialog.confirm({
+      title: "Create this character?",
+      content: `<p>${esc(this._draft.profile.name || "This character")} will be added to the game.</p>`,
+      defaultYes: false,
+    });
+    if (ok && this._el) this._finalize();
   }
 
   async _confirmCancel() {
