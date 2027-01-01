@@ -404,6 +404,7 @@
       getToken: getFollowToken,
       canMove: canCurrentUserMovePartyToken,
       keyVector,
+      turning: () => state.keyTimer !== null,   // tap-to-turn: the key has not been held long enough to walk
       solidEdges: npcEdges,
       isPosed: (token) => !!window.oni?.PoseSpots?.isPosed?.(token),
       beforeWalk: standUpIfPosed,
@@ -1935,6 +1936,7 @@
       installPreUpdateGateOnce();
       ensureInputBlockersInstalled();
       attachTicker();
+      local();
       scheduleApply("canvasReady", 0);
     });
 
