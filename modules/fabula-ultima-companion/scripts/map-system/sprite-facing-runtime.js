@@ -1892,6 +1892,8 @@
     facingVector(token) { return token ? facingVector(token) : null; },
     sectorOf(dx, dy) { return sectorOf(dx, dy); },
     turnTo(token, dx, dy) { if (state.active && !state.dungeon) turnTo(token, dx, dy); },
+    // A stopped walk is put on whole pixels: that is not another step.
+    restAt(token, x, y) { const w = token ? state.walkers.get(token.id) : null; if (w && w.lastX !== null) { w.lastX = x; w.lastY = y; } },
     walkingNow(token, dir, rate) { if (token && state.active && !state.dungeon) walkingNow(token, dir, rate); },
 
     // Dungeon steps (dp-movement.js): the walk art for a step of dx, dy.

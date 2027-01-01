@@ -222,6 +222,7 @@
           W.x = Math.round(s.x - h.x);
           W.y = Math.round(s.y - h.y);
           drawAt(token, W.x, W.y);
+          host.restAt?.(token, W.x, W.y);
           W.final = true;
         }
       } else if (!(atOnce && W.owned && (W.inFlight || W.dirty))) {
@@ -307,7 +308,8 @@
         if (v) r = core.step(c, v, dist * TUNE.cornerPace, walls, options);
       }
 
-      const moved = r.moved > 0.05;
+      // Less than a tenth of a step is a wall, not a walk (the last half pixel of a stop on whole pixels).
+      const moved = r.moved > Math.max(0.05, Math.min(dist, h.x) * 0.1);
       const dir = { x: u.x, y: u.y };
       // A walk that slides plays its steps slower; never so slow that it looks frozen.
       const rate = art.rate * (moved ? Math.max(0.6, Math.min(1, r.moved / Math.max(0.01, dist))) : 1);

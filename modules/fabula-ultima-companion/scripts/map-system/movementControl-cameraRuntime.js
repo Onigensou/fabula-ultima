@@ -413,6 +413,7 @@
         try { speed *= depth?.walkSlopeFactor?.(token, center, to) ?? 1; } catch (_) {}
         return { speed, rate };
       },
+      restAt: (token, x, y) => globalThis.FUCompanion?.api?.spriteFacing?.restAt?.(token, x, y),
       showFacing(token, dir, rate, moved) {
         const sf = globalThis.FUCompanion?.api?.spriteFacing;
         if (moved) sf?.walkingNow?.(token, dir, rate);
