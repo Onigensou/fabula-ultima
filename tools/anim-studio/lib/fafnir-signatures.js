@@ -1175,8 +1175,11 @@ function stormCalmShot(opts = {}) {
     sfx: [[1900, 'drop', 0.55], [2520, 'magic', 0.45], [3300, 'heal', 0.6]] });
 }
 function summonShot(opts = {}) {
-  return portShot(opts, { inner: 'summon-drakes.inner.js', clips: ['firepillar', 'comet'], images: { fireDrake: opts.fireDrake, boltDrake: opts.boltDrake }, gateMs: 2400, totalMs: 3800,
+  // tokenArt: what the real tokens wear (their idle clips). Not drawn here, but it must be warm or the drakes pop in seconds late.
+  const shot = portShot(opts, { inner: 'summon-drakes.inner.js', clips: ['firepillar', 'comet'], images: { fireDrake: opts.fireDrake, boltDrake: opts.boltDrake }, gateMs: 2400, totalMs: 3800,
     sfx: [[0, 'roar', 0.6], [950, 'thunder9', 0.5]], cfg: { fireDrakeActor: opts.fireDrakeActor, boltDrakeActor: opts.boltDrakeActor } });
+  shot.preload.push(...(opts.tokenArt || []));
+  return shot;
 }
 
 module.exports = {

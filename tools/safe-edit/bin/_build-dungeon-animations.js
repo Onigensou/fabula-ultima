@@ -762,6 +762,7 @@ const REGISTRY = {
         // stand-ins are sized like the tokens that replace them
         fireDrake: ART.flameDrake, boltDrake: ART.lightningDrake,
         fireDrakeActor: "Actor.2vmogpXhRJZzAvXt", boltDrakeActor: "Actor.mQlh6GTyw2449hXC",
+        tokenArt: ["FlameDrake_Battle_Idle.webm", "LightningDrake_Battle_Idle.webm"].map((f) => "https://assets.forge-vtt.com/610d918102e7ac281373ffcb/Beastiary/" + f),
       }),
       "Storm Calm": () => FF.stormCalmShot({ key: "fafnir-storm-calm", name: "Storm Calm" }),
       "Condemn": () => FF.condemnShot({ key: "fafnir-condemn", name: "Condemn" }),

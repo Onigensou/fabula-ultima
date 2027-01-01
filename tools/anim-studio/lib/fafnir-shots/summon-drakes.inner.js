@@ -44,7 +44,9 @@ const tokens = { faf: { token: caster, art: A.casterArt || null, shadow: A.caste
   fdrake: { virtual: true, art: A.fireDrake, x: spotF.x, y: spotF.y, w: fdS.w, flip: fdS.flip, foot: 0.95, name: 'Flame Drake', hidden: true },
   bdrake: { virtual: true, art: A.boltDrake, x: spotB.x, y: spotB.y, w: bdS.w, flip: bdS.flip, foot: 0.95, name: 'Lightning Drake', hidden: true } };
 const tl = oni.timeline({ tokens, clips: A.clips || {} });
-await tl.load();
+// the art the REAL tokens will wear (an idle clip, not the stand-in picture) loads with the shot: cold, each drake popped in 1.5-2 s late
+const tokenArt = [cfg.fireDrakeActor, cfg.boltDrakeActor].map(async (u) => { try { const src = (await fromUuid(u))?.system?.props?.sprite_battle; if (src) await loadTexture(src); } catch (e) {} });
+await Promise.all([tl.load(), Promise.race([Promise.all(tokenArt), new Promise((r) => setTimeout(r, 4000))])]);
 const E = tl.E, seg = tl.seg, lerp = tl.lerp;
 const TOK = tl.TOK, feet = tl.feet, STAGE = tl.STAGE;
 const T = []; const m = tl.mk(T);

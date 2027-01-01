@@ -257,7 +257,7 @@ function mountainscape(g, el, P) {
 
 // ── shadow bake (the mockup's port of sprite-shadow-renderer's bake) ─────────
 function bakeShadow(img, override) {
-  const SH = Object.assign({}, SH_BASE, override || {}); const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  const SH = Object.assign({}, SH_BASE, override || {}); const W = img.videoWidth || img.naturalWidth || img.width, H = img.videoHeight || img.naturalHeight || img.height;   // an idle clip (<video>) has only videoWidth
   const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(img, 0, 0);
   const d = x.getImageData(0, 0, W, H).data; const T = SH.opaque;
   let bx0 = W, bx1 = -1, by0 = H, by1 = -1; for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { if (d[(y * W + i) * 4 + 3] < T) continue; if (i < bx0) bx0 = i; if (i > bx1) bx1 = i; if (y < by0) by0 = y; if (y > by1) by1 = y; } if (bx1 < 0) return null;
@@ -277,7 +277,7 @@ function bakeShadow(img, override) {
 // feet really are). null when the pixels cannot be read (tainted canvas).
 function footOf(img) {
   try {
-    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height; if (!W || !H) return null;
+    const W = img.videoWidth || img.naturalWidth || img.width, H = img.videoHeight || img.naturalHeight || img.height; if (!W || !H) return null;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"); x.drawImage(img, 0, 0);
     const d = x.getImageData(0, 0, W, H).data;
     for (let y = H - 1; y >= 0; y--) { for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 128) return (y + 1) / H; }
@@ -432,7 +432,7 @@ export function createTimeline(spec = {}, env = {}) {
     for (const [k, s] of Object.entries(spec.tokens || {})) {
       if (!s?.virtual) continue;
       const art = await imageOf(s.art); ART[k] = art;
-      const iw = art?.naturalWidth || art?.width || 1, ih = art?.naturalHeight || art?.height || 1;
+      const iw = art?.videoWidth || art?.naturalWidth || art?.width || 1, ih = art?.videoHeight || art?.naturalHeight || art?.height || 1;
       const w = s.w ?? (s.h ? s.h * iw / ih : iw), h = s.h ?? w * ih / iw;
       TOK[k] = { token: null, x: s.x, y: s.y, w, h, flip: s.flip ?? 1, dir: (s.flip ?? 1) * (s.nativeDir ?? -1), foot: s.foot ?? (art ? footOf(art) : null) ?? 0.95, name: s.name || k, hidden: s.hidden !== false };
     }
