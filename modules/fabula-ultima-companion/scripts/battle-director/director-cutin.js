@@ -76,6 +76,12 @@ function ensureStyle() {
 }
 #${LAYER_ID} .fu-dc-portrait.side-right { right: 6vw; }
 #${LAYER_ID} .fu-dc-portrait.side-left  { left: 6vw; }
+/* Full bleed (cutinFullBleed flag): art that is cropped by its own canvas.
+   Fills the screen height and sits past the entry edge by the drift distance,
+   so the crop never shows, not even at the end of the drift. */
+#${LAYER_ID} .fu-dc-portrait.full-bleed { height: 101vh; }
+#${LAYER_ID} .fu-dc-portrait.full-bleed.side-right { right: -3vw; }
+#${LAYER_ID} .fu-dc-portrait.full-bleed.side-left  { left: -3vw; }
 `.trim();
   const style = document.createElement("style");
   style.id = STYLE_ID;
@@ -153,6 +159,9 @@ async function playDirectorCutinLocal(payload = {}) {
       // Soft left/right edge fade as a % of width per side (0 = hard edges).
       // Per-actor via the `cutinSoftEdge` flag; resolved in playCritCutin.
       edgeFade = 0,
+      // Art cropped by its own canvas: full screen height, flush with the entry
+      // edge. Per-actor via the `cutinFullBleed` flag.
+      fullBleed = false,
       sfx = true,
       sfxVol = 0.8,
       dimAlpha = 0.6,
@@ -179,6 +188,13 @@ async function playDirectorCutinLocal(payload = {}) {
       const mask = `linear-gradient(to right, transparent 0%, #000 ${edgeFade}%, #000 ${100 - edgeFade}%, transparent 100%)`;
       portrait.style.webkitMaskImage = mask;
       portrait.style.maskImage = mask;
+    } else if (fullBleed) {
+      // Only the edge facing the middle of the screen can show its crop: fade
+      // that one. The mask is applied before the mirror, so a flip swaps sides.
+      const fromRight = String(enterFrom).toLowerCase() !== "left";
+      const mask = `linear-gradient(to ${fromRight !== !!flip ? "right" : "left"}, transparent 0.5%, #000 6%)`;
+      portrait.style.webkitMaskImage = mask;
+      portrait.style.maskImage = mask;
     } else {
       portrait.style.webkitMaskImage = "none";
       portrait.style.maskImage = "none";
@@ -187,6 +203,7 @@ async function playDirectorCutinLocal(payload = {}) {
     const right = String(enterFrom).toLowerCase() !== "left";
     portrait.classList.toggle("side-right", right);
     portrait.classList.toggle("side-left", !right);
+    portrait.classList.toggle("full-bleed", !!fullBleed);
     const off = right ? "120vw" : "-120vw";      // off-screen on the ENTRY side
     const exitOff = right ? "-120vw" : "120vw";  // off-screen on the EXIT side (opposite)
     const driftX = (right ? -driftVw : driftVw); // drift toward the exit side
@@ -319,7 +336,8 @@ export function playCritCutin(ar) {
     const enterFrom = "right";
     // Per-actor soft edges (cutinSoftEdge flag) → 6% fade per side, else hard.
     const edgeFade = actor?.getFlag?.(MODULE_ID, "cutinSoftEdge") === true ? 6 : 0;
-    const payload = { url, enterFrom, flip: resolveFlip(actor, enterFrom), edgeFade };
+    const fullBleed = actor?.getFlag?.(MODULE_ID, "cutinFullBleed") === true;
+    const payload = { url, enterFrom, flip: resolveFlip(actor, enterFrom), edgeFade, fullBleed };
     // Always render on THIS (GM) client + broadcast to all OTHERS. We don't
     // rely on game.users.active filtering (it can be empty for a solo GM, and
     // executeForUsers' local-echo is unreliable) — local call + executeForOthers
