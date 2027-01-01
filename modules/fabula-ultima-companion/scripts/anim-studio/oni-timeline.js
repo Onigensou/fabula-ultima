@@ -539,7 +539,7 @@ export function createTimeline(spec = {}, env = {}) {
     const m = {
       tw(t0, dur, fn) { T.push({ t0, t1: t0 + dur, fn: (tl, S) => fn(clamp01(tl / dur), S, tl) }); },
       hold(t0, t1, fn) { T.push({ t0, t1, fn }); },
-      // o: x,y scene px (or screen:{x,y} viewport fractions) | w scene px (or wh = fraction of viewport height) | rot | flip | loop | hold | z | alpha(fn) | over (above whiteout) | tint | add | blur | filter (CSS filter string) | pivot | persp | sx/sy | live(tl,S,g) | rate (playback rate; the track lasts dur / rate)
+      // o: x,y scene px (or screen:{x,y} viewport fractions) | w scene px (or wh = fraction of viewport height) | rot | flip | loop | hold | z (number, or fn(ms) to pass behind the tokens part-way) | alpha(fn) | over (above whiteout) | tint | add | blur | filter (CSS filter string) | pivot | persp | sx/sy | live(tl,S,g) | rate (playback rate; the track lasts dur / rate)
       clip(key, t0, o) {
         const def = LIB[key]; if (!def) { console.warn(TAG, "unknown clip", key); return null; }
         const c = new Clip(def, o.rate); const dur = o.hold != null ? o.hold : def.dur / c.rate;
@@ -563,7 +563,7 @@ export function createTimeline(spec = {}, env = {}) {
             else g.drawImage(F, -pax * dw, -pay * dh, dw, dh);
             g.restore();
           };
-          if (o.screen) (o.over ? S.over : S.screen).push({ draw }); else S.world.push({ z: o.z == null ? 10 : o.z, draw });
+          if (o.screen) (o.over ? S.over : S.screen).push({ draw }); else S.world.push({ z: o.z == null ? 10 : typeof o.z === "function" ? o.z(tl) : o.z, draw });
         } });
         return c;
       },
@@ -803,14 +803,14 @@ export function createTimeline(spec = {}, env = {}) {
     }
     g.setTransform(dpr, 0, 0, dpr, dpr * shx, dpr * shy); g.W = W; g.H = H;
     if (S.whiteUnder > 0) {
-      g.save(); g.globalAlpha = S.whiteUnder; g.fillStyle = "#fff"; g.fillRect(-20, -20, W + 40, H + 40); g.restore();
+      g.save(); g.globalAlpha = S.whiteUnder; g.fillStyle = "#fff"; g.fillRect(-160, -160, W + 320, H + 320); g.restore();
       g.save(); boardXf(); for (const k of order) { const m = S.tok[k], T = TOK[k]; if (m.hidden || m.alpha <= 0) continue; const c = tinted(k, "#000"); if (!c) continue; const f = feet(T); g.save(); g.translate(T.x + m.dx, f.y + m.dy); g.scale(T.flip * m.sx, m.sy); g.globalAlpha = S.whiteUnder; g.drawImage(c, -T.w / 2, -T.h * T.foot, T.w, T.h); g.restore(); } g.restore();
     }
-    if (S.black > 0) { g.fillStyle = "#000"; g.globalAlpha = S.black; g.fillRect(-20, -20, W + 40, H + 40); g.globalAlpha = 1; }
+    if (S.black > 0) { g.fillStyle = "#000"; g.globalAlpha = S.black; g.fillRect(-160, -160, W + 320, H + 320); g.globalAlpha = 1; }
     for (const l of S.screen) l.draw(g);
     if (S.letterbox > 0) { g.fillStyle = "#000"; g.fillRect(-20, -20, W + 40, H * S.letterbox + 20); g.fillRect(-20, H * (1 - S.letterbox), W + 40, H * S.letterbox + 20); }
-    if (S.flash.a > 0) { g.fillStyle = S.flash.c; g.globalAlpha = S.flash.a; g.fillRect(-20, -20, W + 40, H + 40); g.globalAlpha = 1; }
-    if (S.white > 0) { g.fillStyle = "#f0eaf8"; g.globalAlpha = S.white; g.fillRect(-20, -20, W + 40, H + 40); g.globalAlpha = 1; }
+    if (S.flash.a > 0) { g.fillStyle = S.flash.c; g.globalAlpha = S.flash.a; g.fillRect(-160, -160, W + 320, H + 320); g.globalAlpha = 1; }
+    if (S.white > 0) { g.fillStyle = "#f0eaf8"; g.globalAlpha = S.white; g.fillRect(-160, -160, W + 320, H + 320); g.globalAlpha = 1; }
     for (const l of S.over) l.draw(g);
     g.setTransform(1, 0, 0, 1, 0, 0);
   }

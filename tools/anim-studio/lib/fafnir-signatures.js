@@ -1129,10 +1129,11 @@ function cruelUltimatum(opts = {}) {
     ? ["sparkring", "thunderball", "thunderall2", "thunder1", "smoke14", "dust05", "smoke12"]
     : ["fireball", "fireboom", "firepillar", "comet", "smoke14", "dust05", "smoke12"]);
   const sfx = cues(el === "bolt"
-    ? [[0, "overdrive", 0.9], [3300, "jump", 0.7], [3300, "explode", 0.5], [5000, "wind", 0.8], [7300, "thunder10", 0.5], [9500, "thunder9", 0.45], [11000, "roar", 0.6], [13000, "charge", 0.8], [15500, "thunder1", 0.5], [17200, "laser", 0.8], [18000, "hitbolt", 0.8], [20300, "boom", 0.95], [20800, "thunder5", 0.7], [23260, "roar2", 0.5], [25200, "roar5", 0.6], [29000, "downc", 0.9]]
-    : [[0, "overdrive", 0.9], [3300, "jump", 0.7], [3300, "explode", 0.5], [5000, "wind", 0.8], [7300, "thunder10", 0.5], [9500, "thunder9", 0.45], [11000, "roar", 0.6], [13000, "charge", 0.7], [15500, "thunder1", 0.5], [17200, "fire", 0.85], [18000, "laser", 0.5], [20300, "boom", 0.95], [20900, "thunder5", 0.6], [23260, "roar2", 0.5], [25200, "roar5", 0.6], [29000, "downc", 0.9]]);
-  const cfg = Object.assign({ element: el, gateMs: 20300, totalMs: 30600, totalTimeoutMs: 45000, casterFoot: 0.905, partyFoot: 0.97, sfx }, opts.cfg || {});
-  const assets = Object.assign({}, FAFNIR_ART, { clips }, opts.assets || {});
+    ? [[0, "overdrive", 0.9], [3300, "jump", 0.7], [3300, "explode", 0.5], [5000, "wind", 0.8], [7300, "thunder10", 0.5], [9500, "thunder9", 0.45], [11000, "roar", 0.6], [13000, "charge", 0.8], [15500, "thunder1", 0.5], [17200, "laser", 0.8], [18000, "hitbolt", 0.8], [20300, "boom", 0.95], [20800, "thunder5", 0.7], [23880, "thunder1", 0.6], [24490, "boom", 0.9], [24520, "roar2", 0.5], [25550, "hitbolt", 0.85], [25620, "boom", 1], [25640, "roar5", 0.6], [29900, "downc", 0.9]]
+    : [[0, "overdrive", 0.9], [3300, "jump", 0.7], [3300, "explode", 0.5], [5000, "wind", 0.8], [7300, "thunder10", 0.5], [9500, "thunder9", 0.45], [11000, "roar", 0.6], [13000, "charge", 0.7], [15500, "thunder1", 0.5], [17200, "fire", 0.85], [18000, "laser", 0.5], [20300, "boom", 0.95], [20900, "thunder5", 0.6], [23880, "laser", 0.6], [24490, "boom", 0.9], [24520, "roar2", 0.5], [25550, "fire", 0.85], [25620, "boom", 1], [25640, "roar5", 0.6], [29900, "downc", 0.9]]);
+  const cfg = Object.assign({ element: el, gateMs: 20300, totalMs: 31500, totalTimeoutMs: 45000, casterFoot: 0.905, partyFoot: 0.97, sfx }, opts.cfg || {});
+  const valley = {}; for (const k of ["Plate", "Rocks", "Debris", "Dome1", "Dome2", "Burst1", "Burst2"]) valley["v" + k] = CAMP_VFX + "Fafnir_Valley_" + k + ".webp";
+  const assets = Object.assign({}, FAFNIR_ART, { clips, portraitImg: FORGE + "Beastiary/Fafnir/Fafnir_Cut-in.png", valley }, opts.assets || {});
   return mockupShot({ key: opts.key, name: opts.name, inner: "cruel-ultimatum.inner.js", cfg, assets, gateMs: cfg.gateMs });
 }
 
