@@ -328,6 +328,10 @@
         return;
       }
       giveUp();
+      // A move along one axis only says nothing about the other, where our own
+      // steps had already gone further than the server knew.
+      const token = doc.object;
+      if (token && options?.animate !== false) Object.getPrototypeOf(token).animate.call(token, { x: doc._source.x, y: doc._source.y }, { ...(options?.animation ?? {}) });
     });
     Hooks.on("canvasTearDown", () => { if (W.active) stop({ now: true }); reset(); });
 
